@@ -10,6 +10,13 @@ release point.
 
 ## [Unreleased]
 
+### Security
+
+- The runtime image now applies Debian trixie security updates at build time (`apt-get upgrade` over the pinned
+  `python:3.12-slim` digest), fixing CVE-2026-136270 (glibc, `2.41-12+deb13u6`) and CVE-2026-107494 /
+  CVE-2026-124709 (OpenSSL, `3.5.10-1~deb13u1`) ahead of an upstream base rebuild. The `.trivyignore.yaml` exception
+  for CVE-2026-124851 (libzstd1) is removed because `1.5.7+dfsg-1+deb13u1` is now installed.
+
 ## [0.10.0] - 2026-11-27
 
 ### Added
