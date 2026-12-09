@@ -10,6 +10,15 @@ release point.
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-09
+
+### Fixed
+
+- Package metadata (`pyproject.toml`), the Dockerfile `VERSION` label default, the README Action and pre-commit pins and
+  the bundled skill now say 0.10.2. The `v0.10.1` tag was cut without a version bump, so its release run failed the
+  tag/wheel version check (`0.10.1` vs `0.10.0`) and nothing was published for it; 0.10.2 ships the changes from that
+  tag.
+
 ### Security
 
 - The runtime image now applies Debian trixie security updates at build time (`apt-get upgrade` over the pinned
@@ -831,7 +840,8 @@ registries.**
 - `--checkov-json` for pre-generated Checkov output, `--framework`
   filter, `--fail-on-severity` / `--fail-on-any` CI gating.
 
-[Unreleased]: https://github.com/44aayush/tf-eu-guard/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/44aayush/tf-eu-guard/compare/v0.10.2...HEAD
+[0.10.2]: https://github.com/44aayush/tf-eu-guard/compare/v0.10.1...v0.10.2
 [0.10.0]: https://github.com/44aayush/tf-eu-guard/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/44aayush/tf-eu-guard/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/44aayush/tf-eu-guard/compare/v0.8.0...v0.8.1

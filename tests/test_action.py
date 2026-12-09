@@ -1214,13 +1214,13 @@ def test_action_accepts_bare_workspace_for_other_workspace_inputs(tmp_path):
 
 DIGEST_REF = "ghcr.io/44aayush/tf-eu-guard@sha256:" + "a" * 64
 FALLBACK_NOTICE = (
-    "::notice::could not verify the published image ghcr.io/44aayush/tf-eu-guard:v0.10.0"
+    "::notice::could not verify the published image ghcr.io/44aayush/tf-eu-guard:v0.10.2"
 )
 
 
 def _image_run(tmp_path, bash, **extra):
     extra.setdefault("INPUT_IMAGE", "")
-    extra.setdefault("ACTION_REF", "v0.10.0")
+    extra.setdefault("ACTION_REF", "v0.10.2")
     return _run_action(tmp_path, bash, **extra)
 
 
@@ -1229,7 +1229,7 @@ def test_action_verified_image_runs_by_digest(tmp_path):
     result, argv, _ = _image_run(tmp_path, bash)
     assert result.returncode == 0, result.stderr
     assert DIGEST_REF in argv
-    assert "ghcr.io/44aayush/tf-eu-guard:v0.10.0" not in argv
+    assert "ghcr.io/44aayush/tf-eu-guard:v0.10.2" not in argv
     assert not (tmp_path / "build").exists()
     gh_argv = (tmp_path / "gh_argv").read_text(encoding="utf-8").splitlines()
     assert gh_argv[:3] == ["attestation", "verify", f"oci://{DIGEST_REF}"]
@@ -1247,7 +1247,7 @@ def test_action_verify_binds_source_ref(tmp_path):
     result, _, _ = _image_run(tmp_path, bash)
     assert result.returncode == 0, result.stderr
     gh_argv = (tmp_path / "gh_argv").read_text(encoding="utf-8").splitlines()
-    assert gh_argv[gh_argv.index("--source-ref") + 1] == "refs/tags/v0.10.0"
+    assert gh_argv[gh_argv.index("--source-ref") + 1] == "refs/tags/v0.10.2"
 
 
 def test_action_unverified_image_falls_back_to_local_build(tmp_path):
@@ -1274,7 +1274,7 @@ def test_action_verify_image_false_uses_tag(tmp_path, value):
     bash = _bash_or_skip()
     result, argv, _ = _image_run(tmp_path, bash, INPUT_VERIFY_IMAGE=value, STUB_GH_EXIT="1")
     assert result.returncode == 0, result.stderr
-    assert "ghcr.io/44aayush/tf-eu-guard:v0.10.0" in argv
+    assert "ghcr.io/44aayush/tf-eu-guard:v0.10.2" in argv
     assert not (tmp_path / "gh_argv").exists()
     assert not (tmp_path / "build").exists()
 
@@ -1298,7 +1298,7 @@ def test_action_notice_names_the_failed_stage_and_hides_gh_output(tmp_path):
 def test_action_explicit_image_skips_verification(tmp_path):
     bash = _bash_or_skip()
     result, argv, _ = _run_action(
-        tmp_path, bash, INPUT_IMAGE="img:test", ACTION_REF="v0.10.0", STUB_GH_EXIT="1"
+        tmp_path, bash, INPUT_IMAGE="img:test", ACTION_REF="v0.10.2", STUB_GH_EXIT="1"
     )
     assert result.returncode == 0, result.stderr
     assert "img:test" in argv
