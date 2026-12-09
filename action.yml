@@ -226,7 +226,7 @@ runs:
         if is_true "$INPUT_UPLOAD_SARIF"; then upload_sarif=true; fi
 
         # Prefer the release image published to GHCR by publish.yml (tagged
-        # with the action ref, e.g. v0.10.0). The tag is mutable, so the pulled
+        # with the action ref, e.g. v0.10.2). The tag is mutable, so the pulled
         # digest must carry a build-provenance attestation from that workflow
         # (gh attestation verify) and the scan then runs by digest. If the pull,
         # the digest lookup or the verification fails (ref is a branch or SHA,
