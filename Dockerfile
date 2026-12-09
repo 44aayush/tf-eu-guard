@@ -33,6 +33,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
+# Take Debian security fixes that are newer than the pinned base. Docker Hub
+# rebuilds python:3.12-slim on its own schedule, and the image-scan gate fails
+# on any fixable HIGH/CRITICAL. Refresh the FROM digest when upstream catches up.
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /src
 COPY requirements.lock /tmp/requirements.lock
 RUN python -m pip install --no-cache-dir --require-hashes -r /tmp/requirements.lock \

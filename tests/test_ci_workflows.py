@@ -753,6 +753,19 @@ def test_dockerfile_stages_share_one_pinned_base():
     assert re.fullmatch(r"python:3\.12-slim@sha256:[0-9a-f]{64}", bases[0])
 
 
+def test_runtime_stage_applies_debian_security_updates():
+    text = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    build, runtime = re.split(r"^FROM\s+\S+.*$", text, flags=re.MULTILINE)[1:]
+    assert "apt-get" not in build  # build stage is not shipped
+    upgrade = (
+        "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends"
+    )
+    assert upgrade in runtime
+    assert "rm -rf /var/lib/apt/lists/*" in runtime
+    assert runtime.index(upgrade) < runtime.index("USER tfeguard")
+    assert runtime.index(upgrade) < runtime.index("pip install")
+
+
 LOCALSTACK_IMAGE = (
     "localstack/localstack@sha256:59373b4a27dba3ec15c4db0b7455f0cb68c8a42300e2cbbe362b440f9a131697"
 )
