@@ -8,6 +8,7 @@ rejected by GitHub Code Scanning.
 
 import json
 import re
+import shutil
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote
@@ -391,13 +392,17 @@ def test_cli_source_scan_uses_repository_relative_locations(
     monkeypatch, tmp_path, repo_root, capsys, validator
 ):
     """A source scan keeps Checkov's /file.tf paths anchored to the scan root."""
+    checkout = tmp_path / "repo"
+    scan_dir = checkout / "examples" / "vulnerable-aws"
+    shutil.copytree(repo_root / "examples" / "vulnerable-aws", scan_dir)
+    (checkout / ".git").mkdir()
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
         "sys.argv",
         [
             "tf-eu-guard",
             "scan",
-            str(repo_root / "examples" / "vulnerable-aws"),
+            str(scan_dir),
             "--checkov-json",
             str(repo_root / "tests/fixtures/checkov-vulnerable-tf.json"),
             "--output",
@@ -414,7 +419,7 @@ def test_cli_source_scan_uses_repository_relative_locations(
     ]
     assert "examples/vulnerable-aws/iam.tf" in repository_uris
     assert all(".." not in uri and not uri.startswith("/") for uri in repository_uris)
-    assert all((repo_root / unquote(uri)).is_file() for uri in repository_uris)
+    assert all((checkout / unquote(uri)).is_file() for uri in repository_uris)
 
 
 def test_cli_sarif_output_file(monkeypatch, tmp_path, repo_root, capsys, validator):
