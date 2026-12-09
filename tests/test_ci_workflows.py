@@ -289,6 +289,8 @@ def test_ci_lint_runs_the_same_commands_as_the_dev_hook():
     ):
         assert command in commands
         assert command in hook
+    assert "python tools/check_comments.py" in commands
+    assert '"$VENV_PYTHON" tools/check_comments.py' in hook
 
 
 def test_sdist_uses_an_explicit_include_list():

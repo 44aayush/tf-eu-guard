@@ -48,6 +48,10 @@ jobs:
         run: |
           mypy --ignore-missing-imports tf_eu_guard tools
 
+      - name: Check the comment ratchet
+        run: |
+          python tools/check_comments.py
+
       - name: Install hashed workflow-lint tooling (zizmor)
         run: |
           python -m venv "$RUNNER_TEMP/ci-tools"
