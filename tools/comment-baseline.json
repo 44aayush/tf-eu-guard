@@ -84,15 +84,13 @@
     "tf_eu_guard/reporting/styles.py": 13,
     "tf_eu_guard/residency.py": 14,
     "tf_eu_guard/waivers.py": 4,
-    "tools/check_cloud_region_tables.py": 1,
-    "tools/check_doc_counts.py": 16,
+    "tools/check_doc_counts.py": 8,
     "tools/checkov_triage.yaml": 3,
     "tools/compile-locks.sh": 20,
     "tools/generate_checkov_coverage.py": 4,
-    "tools/hook_smoke_dispatch.py": 23,
+    "tools/hook_smoke_dispatch.py": 7,
     "tools/install-git-hooks.sh": 1,
-    "tools/make_cast.py": 3,
-    "tools/smoke_check.py": 17
+    "tools/smoke_check.py": 15
   },
   "version": 1
 }

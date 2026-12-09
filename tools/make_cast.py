@@ -22,7 +22,7 @@ def main() -> None:
     )
     ansi = src.read_text()
 
-    events: list[list] = []  # [elapsed, "o", data]
+    events: list[list] = []
     t = 0.0
 
     def emit(data: str, dt: float) -> None:
@@ -30,13 +30,11 @@ def main() -> None:
         t += dt
         events.append([round(t, 6), "o", data])
 
-    # Prompt + typed command (fast human typing, jittered)
     emit("$ ", 0.3)
     for ch in command:
         emit(ch, 0.03 + (0.05 if ch == " " else 0.0) + (hash(ch) % 7) / 200)
     emit("\r\n", 0.2)
 
-    # Report output: stream line groups, faster than reading speed
     lines = ansi.splitlines(keepends=True)
     chunk: list[str] = []
     for i, line in enumerate(lines):

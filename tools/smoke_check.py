@@ -34,7 +34,6 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 from tf_eu_guard.constants import SUPPORTED_IAC_TYPES  # noqa: E402
 
-#: IaC types with a baseline entry. "all" fans out over every key.
 IAC_TYPES = SUPPORTED_IAC_TYPES
 
 # CLI flag to pass for each IaC type. "terraform" is the CLI default, but
@@ -115,7 +114,6 @@ def check_iac_type(iac_type: str) -> list[str]:
                 f"that the example got compliant."
             )
         elif count != spec["expected"]:
-            # Within the floor but off the measured count — note it, don't fail.
             print(
                 f"note: {path} ({iac_type}) returned {count} findings; "
                 f"baseline says {spec['expected']}. If intentional, update "
