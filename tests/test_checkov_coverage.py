@@ -98,7 +98,6 @@ def test_render_summary_counts():
     assert "Checkov 9.9.9" in doc
     assert "| AWS | 3 | 1 | 1 | 1 |" in doc
     assert "| Azure | 1 | 0 | 0 | 1 |" in doc
-    # Sorted by ID with the number compared numerically.
     assert doc.index("| CKV_AWS_1 |") < doc.index("| CKV_AWS_2 |") < doc.index("| CKV_AWS_10 |")
 
 

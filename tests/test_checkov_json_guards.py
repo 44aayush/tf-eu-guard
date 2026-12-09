@@ -137,7 +137,7 @@ def test_allow_partial_in_source_mode(monkeypatch, tmp_path, capsys):
     with allow_partial_results(True):
         assert validate_scan_output(data, "terraform") is data
     assert "1 parsing error(s)" in capsys.readouterr().err
-    with pytest.raises(CheckovRuntimeError):  # flag does not leak
+    with pytest.raises(CheckovRuntimeError):
         validate_scan_output(data, "terraform")
 
 
@@ -145,9 +145,6 @@ def test_existing_fixture_still_scans(monkeypatch, tmp_path, capsys):
     code = run_cli(monkeypatch, tmp_path, "--checkov-json", ABS_FIXTURE)
     assert code == EXIT_OK
     assert "no EUGUARD_* result appears" in capsys.readouterr().err
-
-
-# --- T-14 -------------------------------------------------------------------
 
 
 def test_json_output_file_written_utf8(monkeypatch, tmp_path, capsys):

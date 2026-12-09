@@ -94,7 +94,6 @@ def test_uv_development_hook_bootstraps_tools_and_runs_quality_gate(repo_root: P
     assert "-m ruff format ." not in hook
     assert "-m ruff check ." in hook
     assert "-m mypy --ignore-missing-imports tf_eu_guard tools" in hook
-    # Dependencies are installed only when the venv is missing.
     assert hook.index('if [ -z "$VENV_PYTHON" ]') < hook.index("uv pip install")
     assert "-m pytest" not in hook
 

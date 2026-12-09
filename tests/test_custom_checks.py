@@ -73,10 +73,9 @@ _EUSC_REGIONS = {"eusc-de-east-1"}
 @pytest.mark.parametrize(
     "region, expected",
     [
-        # EU Sovereign Cloud regions — the allowlist
         ("eusc-de-east-1", CheckResult.PASSED),  # Brandenburg, Germany
-        ("EUSC-DE-EAST-1", CheckResult.PASSED),  # case-insensitive
-        ("  eusc-de-east-1  ", CheckResult.PASSED),  # surrounding whitespace
+        ("EUSC-DE-EAST-1", CheckResult.PASSED),
+        ("  eusc-de-east-1  ", CheckResult.PASSED),
         # Commercial EU regions: GDPR-permissible, but outside the Sovereign
         # Cloud — this project's policy fails them.
         ("eu-central-1", CheckResult.FAILED),  # Frankfurt
@@ -85,11 +84,10 @@ _EUSC_REGIONS = {"eusc-de-east-1"}
         ("eu-north-1", CheckResult.FAILED),  # Stockholm
         ("eu-south-1", CheckResult.FAILED),  # Milan
         ("eu-south-2", CheckResult.FAILED),  # Spain
-        ("EU-WEST-1", CheckResult.FAILED),  # case-insensitive failure too
+        ("EU-WEST-1", CheckResult.FAILED),
         # "eu-" is a geographic label, not EU membership
         ("eu-west-2", CheckResult.FAILED),  # London, UK (Brexit)
         ("eu-central-2", CheckResult.FAILED),  # Zurich, Switzerland
-        # Non-EU regions
         ("us-east-1", CheckResult.FAILED),
         ("ap-southeast-2", CheckResult.FAILED),
         ("me-south-1", CheckResult.FAILED),
@@ -116,9 +114,9 @@ def test_region_literal_pass_fail(region, expected):
     "conf",
     [
         {},  # no region → inherited at apply time
-        {"region": []},  # empty
-        {"region": ["   "]},  # blank
-        {"region": [None]},  # non-string
+        {"region": []},
+        {"region": ["   "]},
+        {"region": [None]},
     ],
 )
 def test_region_undecidable_is_unknown(conf):
@@ -201,13 +199,9 @@ def test_region_aliased_providers_live(repo_root):
     assert "aws.zurich" in flagged
     # Commercial EU region: GDPR-permissible, but outside the Sovereign Cloud.
     assert "aws.frankfurt" in flagged
-    # The Sovereign Cloud region stays passing (absent from failed_checks).
     assert "aws.sovereign" not in flagged
     # Unresolved variable with no default: fail closed, don't silently pass.
     assert "aws.bare_variable" in flagged
-
-
-# --- EUGUARD_NIS2_001: hardcoded secrets (resource check) ----------------------
 
 
 def _run_secret_check(entity_type: str, conf: dict) -> CheckResult:
@@ -281,9 +275,9 @@ def test_normalized_reference_passes_for_every_database_and_cache_shape(entity_t
 @pytest.mark.parametrize(
     "conf",
     [
-        {"storage_encrypted": [False]},  # no secret field present
-        {"password": [""]},  # empty literal
-        {"password": ["   "]},  # blank literal
+        {"storage_encrypted": [False]},
+        {"password": [""]},
+        {"password": ["   "]},
     ],
 )
 def test_no_hardcoded_secret_passes(conf):
@@ -291,7 +285,6 @@ def test_no_hardcoded_secret_passes(conf):
 
 
 def test_unsupported_field_name_ignored():
-    # A literal in an argument we don't classify as a secret must not fail.
     assert _run_secret_check("aws_db_instance", {"username": ["admin"]}) == CheckResult.PASSED
 
 
@@ -411,17 +404,11 @@ def test_secret_check_scope_excludes_stock_check_shapes():
     assert "provider aws credentials" not in check.supported_resources
 
 
-# --- Cross-check: custom check IDs are mapped in the registry ------------------
-
-
 def test_custom_check_ids_are_registered(registry):
     """Every custom check's id must have a registry entry, or its findings
     would be silently dropped by enrich_findings."""
     for check in (EURegionEnforcement(), ThirdCountryTransferReview(), HardcodedSecrets()):
         assert check.id in registry, f"{check.id} has no registry.yaml mapping"
-
-
-# --- EUGUARD_NIS2_002 (Kubernetes variant) -------------------------------------
 
 
 def _run_k8s_secret_check(conf: dict) -> CheckResult:
@@ -436,9 +423,6 @@ def _run_k8s_env_check(conf: dict) -> CheckResult:
     return check.scan_spec_conf(conf)
 
 
-# Secret-manifest variant
-
-
 @pytest.mark.parametrize(
     "field",
     ["stringData", "data"],
@@ -451,15 +435,12 @@ def test_k8s_secret_manifest_literal_fails(field):
     "conf",
     [
         {"metadata": {"name": "app-credentials"}},  # no data at all (operator-managed)
-        {"data": {}, "stringData": {}},  # empty data
-        {"data": {"password": ""}},  # blank value
+        {"data": {}, "stringData": {}},
+        {"data": {"password": ""}},
     ],
 )
 def test_k8s_secret_manifest_clean_passes(conf):
     assert _run_k8s_secret_check(conf) == CheckResult.PASSED
-
-
-# Container-env variant
 
 
 @pytest.mark.parametrize(
@@ -531,9 +512,6 @@ def test_k8s_checks_identity():
     assert K8sSecretManifestHardcodedSecrets().id != K8sContainerEnvHardcodedSecrets().id
     assert "Secret" in K8sSecretManifestHardcodedSecrets().supported_specs
     assert "Pod" in K8sContainerEnvHardcodedSecrets().supported_specs
-
-
-# --- K8s data-residency scope decision -----------------------------------------
 
 
 def test_k8s_data_residency_is_scoped_out():

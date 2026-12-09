@@ -173,7 +173,7 @@ def test_secrets_merge_sums_checks_and_resources(monkeypatch, tmp_path, capsys):
     prov = json.loads(capsys.readouterr().out)["provenance"]
     assert prov["checks"] == {"passed": 5, "failed": 5, "skipped": 1}
     assert prov["resources_scanned"] == 11
-    assert doc[0]["summary"]["failed"] == 2  # input not mutated
+    assert doc[0]["summary"]["failed"] == 2
 
 
 def _git_repo(tmp_path, marker):

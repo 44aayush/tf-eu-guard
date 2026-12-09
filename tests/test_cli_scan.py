@@ -343,17 +343,14 @@ def test_scan_invalid_framework_exits(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("sys.argv", ["tf-eu-guard", "scan", "x/", "--framework", "bogus"])
     with pytest.raises(SystemExit):
-        main()  # argparse rejects invalid choice with code 2
+        main()
 
 
 def test_scan_invalid_iac_type_exits(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("sys.argv", ["tf-eu-guard", "scan", "x/", "--iac-type", "bogus"])
     with pytest.raises(SystemExit):
-        main()  # argparse rejects invalid choice with code 2
-
-
-# --- --iac-type (which IaC language to scan) ---
+        main()
 
 
 def test_scan_iac_type_and_framework_both_apply(monkeypatch, tmp_path, repo_root, capsys):
@@ -364,7 +361,7 @@ def test_scan_iac_type_and_framework_both_apply(monkeypatch, tmp_path, repo_root
             "failed_checks": [
                 {
                     # a registry-mapped K8s check that cites both frameworks
-                    "check_id": "EUGUARD_NIS2_002",  # Kubernetes-specific registry mapping
+                    "check_id": "EUGUARD_NIS2_002",
                     "check_name": "check",
                     "resource": "Secret/app",
                     "file_path": "/secret.yaml",
@@ -394,7 +391,6 @@ def test_scan_iac_type_and_framework_both_apply(monkeypatch, tmp_path, repo_root
     data = json.loads(capsys.readouterr().out)
     assert len(data) == 1
     assert data[0]["resource"] == "Secret/app"
-    # --framework nis2 removes the excluded GDPR article from each finding.
     assert {"NIS2"} == {a["framework"] for a in data[0]["articles"]}
 
 
@@ -420,7 +416,7 @@ def test_scan_iac_type_selects_matching_element(monkeypatch, tmp_path, repo_root
         "results": {
             "failed_checks": [
                 {
-                    "check_id": "CKV_AWS_18",  # same ID, kubernetes element
+                    "check_id": "CKV_AWS_18",
                     "check_name": "check",
                     "resource": "Pod/x",
                     "file_path": "/p.yaml",
@@ -469,12 +465,10 @@ def test_scan_terraform_plan_takes_path_not_checkov_json(monkeypatch, tmp_path, 
             },
         }
 
-    # cli.py imports run_checkov from checkov_runner at scan time, so
-    # patching the module attribute intercepts it.
     monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", fake_run_checkov)
 
     plan = tmp_path / "plan.json"
-    plan.write_text("{}")  # contents don't matter: run_checkov is stubbed
+    plan.write_text("{}")
     rc = run_cli(
         monkeypatch, tmp_path, str(plan), "--iac-type", "terraform_plan", "--output", "json"
     )
@@ -501,9 +495,7 @@ def test_scan_terraform_plan_fixture(monkeypatch, tmp_path, repo_root, capsys):
     assert rc == 0
     data = json.loads(capsys.readouterr().out)
     assert len(data) > 0
-    # plan-mode findings keep Terraform resource addresses...
     assert any(f["resource"].startswith("aws_") for f in data)
-    # ...and cite both frameworks (same registry entries as source-mode checks)
     assert {a["framework"] for f in data for a in f["articles"]} == {"NIS2", "GDPR"}
 
 
@@ -524,11 +516,9 @@ def test_scan_kubernetes_fixture(monkeypatch, tmp_path, repo_root, capsys):
     assert len(data) > 0
     # K8s resources render as Kind.namespace.name
     assert any(f["resource"].startswith("Pod.") for f in data)
-    # the K8s registry namespace is mapped
     assert any(
         f["check_id"].startswith("CKV_K8S") or f["check_id"].startswith("CKV2_K8S") for f in data
     )
-    # the custom K8s secrets check fires and enriches
     assert any(f["check_id"] == "EUGUARD_NIS2_002" for f in data)
     assert any(f["check_id"] == "EUGUARD_NIS2_003" for f in data)
 
@@ -558,7 +548,7 @@ def test_cli_iac_type_choices_match_constants(monkeypatch, tmp_path, capsys):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("sys.argv", ["tf-eu-guard", "scan", "x/", "--iac-type", "bogus"])
     with pytest.raises(SystemExit) as exc:
-        main()  # argparse rejects the bogus choice with code 2
+        main()
     assert exc.value.code == 2
     err = capsys.readouterr().err
     assert "invalid choice: 'bogus'" in err

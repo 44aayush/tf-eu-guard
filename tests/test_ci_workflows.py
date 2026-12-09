@@ -85,7 +85,7 @@ def test_every_uses_is_pinned_to_a_sha_with_a_version_comment():
                 continue
             ref = match.group("ref")
             if ref.startswith("./"):
-                continue  # local action or reusable workflow in this repository
+                continue
             seen += 1
             where = f"{path.name}:{number}"
             assert SHA_PIN.match(ref), f"{where}: not pinned to a 40-hex SHA: {ref}"
@@ -315,8 +315,6 @@ def test_dependency_exceptions_carry_reachability_notes():
             assert "--network none" in record["reachability"]
 
 
-# --- Hashed locks, lock-check and Python alignment (T-26, T-27) ---------------
-
 LOCK_FILES = ("requirements.lock", "requirements-dev.lock", "requirements-ci.lock")
 
 
@@ -403,7 +401,6 @@ def test_compile_script_covers_every_lock_and_contributing_documents_it():
 def test_every_lock_requirement_carries_hashes():
     for lock in LOCK_FILES:
         text = (ROOT / lock).read_text(encoding="utf-8")
-        # Join continuation lines, then check each requirement entry.
         entries = [
             e for e in text.replace("\\\n", " ").splitlines() if re.match(r"^[A-Za-z0-9]", e)
         ]
@@ -437,7 +434,7 @@ def test_dev_lock_matches_the_dev_extra_and_is_constrained_by_the_runtime_lock()
 
     runtime, dev = pins("requirements.lock"), pins("requirements-dev.lock")
     shared = runtime.keys() & dev.keys()
-    assert shared  # e.g. typing-extensions
+    assert shared
     for name in shared:
         assert dev[name] <= runtime[name], name
 
@@ -471,9 +468,6 @@ def test_lock_python_versions_match_the_dockerfile():
         version = _lock_python_version(lock)
         assert version[:2] == minimum, lock
         assert version[:2] <= docker, lock
-
-
-# --- Workflow hygiene (T-36, T-39) ---------------------------------------------
 
 
 def _workflows() -> dict[str, dict]:
@@ -521,7 +515,6 @@ def test_every_permissions_block_is_commented():
                 continue
             above = lines[number - 1].strip()
             assert above.startswith("#"), f"{path.name}:{number + 1}: undocumented permissions"
-            # Write scopes additionally explain themselves inline.
             for entry in lines[number + 1 :]:
                 if not entry.startswith(" " * (len(line) - len(line.lstrip()) + 2)):
                     break

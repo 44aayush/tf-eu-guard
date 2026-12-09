@@ -47,9 +47,6 @@ def skipped_only_path(repo_root, tmp_path) -> str:
     return str(path)
 
 
-# --- parsing and validation -------------------------------------------------
-
-
 def test_extract_skipped_checks_carries_reason(repo_root):
     data = json.loads((repo_root / FIXTURE).read_text())
     skipped = extract_skipped_checks(data)
@@ -66,7 +63,6 @@ def test_extract_skipped_checks_carries_reason(repo_root):
     # Checkov's "No comment provided" placeholder means no reason was given.
     assert reasons["CKV_AWS_145"] is None
     assert reasons["CKV_AWS_15"] is None
-    # Failed checks are unaffected.
     assert [c["check_id"] for c in extract_failed_checks(data)] == ["CKV_AWS_24"]
 
 
@@ -110,9 +106,6 @@ def test_malformed_skipped_checks_are_rejected(skipped, message):
         validate_checkov_output(data)
 
 
-# --- models -----------------------------------------------------------------
-
-
 def _finding(**overrides) -> EnrichedFinding:
     values = {
         "check_id": "CKV_AWS_18",
@@ -135,9 +128,6 @@ def test_finding_suppression_defaults():
     assert skipped.suppressed is True and skipped.suppression_reason == "why"
 
 
-# --- CLI: reports -----------------------------------------------------------
-
-
 def test_json_output_marks_suppressed(monkeypatch, tmp_path, capsys, fixture_path):
     rc = run_cli(monkeypatch, tmp_path, "--checkov-json", fixture_path, "--output", "json")
     assert rc == EXIT_OK
@@ -150,7 +140,6 @@ def test_json_output_marks_suppressed(monkeypatch, tmp_path, capsys, fixture_pat
     assert entries["CKV_AWS_18"]["suppression_reason"] == REASON_18
     assert entries["CKV_AWS_145"]["suppressed"] is True
     assert entries["CKV_AWS_145"]["suppression_reason"] is None
-    # Unmapped suppressed checks are noted on stderr, like unmapped active ones.
     assert "2 unmapped Checkov finding(s) suppressed" in captured.err
 
 
@@ -300,9 +289,6 @@ def test_sarif_marks_suppressed_results(monkeypatch, tmp_path, capsys, fixture_p
     assert results["CKV_AWS_15"]["suppressions"] == [{"kind": "inSource"}]
 
 
-# --- CLI: gating and framework filter ---------------------------------------
-
-
 @pytest.mark.parametrize("gate", [["--fail-on-any"], ["--fail-on-severity", "INFO"]])
 def test_suppressed_findings_do_not_trip_severity_gates(
     monkeypatch, tmp_path, skipped_only_path, gate
@@ -421,7 +407,6 @@ def test_framework_filter_applies_to_suppressed(monkeypatch, tmp_path, capsys, s
 def test_fail_on_suppressed_honors_framework_filter(monkeypatch, tmp_path, repo_root):
     data = json.loads((repo_root / FIXTURE).read_text())
     data["results"]["failed_checks"] = []
-    # Keep only the NIS2-only suppressed check.
     data["results"]["skipped_checks"] = [
         c for c in data["results"]["skipped_checks"] if c["check_id"] == "CKV_AWS_18"
     ]
@@ -430,9 +415,6 @@ def test_fail_on_suppressed_honors_framework_filter(monkeypatch, tmp_path, repo_
     args = ("--checkov-json", str(path), "--output", "json", "--fail-on-suppressed")
     assert run_cli(monkeypatch, tmp_path, *args, "--framework", "gdpr") == EXIT_OK
     assert run_cli(monkeypatch, tmp_path, *args, "--framework", "nis2") == EXIT_FINDINGS
-
-
-# --- end to end with real Checkov -------------------------------------------
 
 
 def test_real_checkov_inline_skip_is_reported_as_suppressed(monkeypatch, tmp_path, capsys):
@@ -457,9 +439,8 @@ def test_real_checkov_inline_skip_is_reported_as_suppressed(monkeypatch, tmp_pat
     assert entries["CKV_AWS_18"]["suppressed"] is True
     assert entries["CKV_AWS_18"]["suppression_reason"] == "access logging handled centrally"
     assert entries["CKV_AWS_18"]["resource"] == "aws_s3_bucket.logs"
-    # Other, unsuppressed checks on the same resource remain active.
     assert any(not e["suppressed"] for e in entries.values())
-    assert rc == EXIT_FINDINGS  # from the active findings, not the suppressed one
+    assert rc == EXIT_FINDINGS
 
     rc = run_cli(monkeypatch, tmp_path, str(target), "--output", "json", "--fail-on-suppressed")
     assert rc == EXIT_FINDINGS

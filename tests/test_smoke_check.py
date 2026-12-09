@@ -49,9 +49,6 @@ def fake_scan(monkeypatch):
     return counts
 
 
-# --- vulnerable examples: min is a floor ------------------------------------------
-
-
 def test_vulnerable_below_min_fails(baseline_file, fake_scan):
     baseline = json.loads(baseline_file.read_text())
     baseline["terraform"]["vulnerable"]["examples/vuln"] = {"expected": 52, "min": 30}
@@ -93,9 +90,6 @@ def test_vulnerable_above_expected_passes_with_note(baseline_file, fake_scan, ca
     assert "returned 60 findings; baseline says 52" in capsys.readouterr().err
 
 
-# --- compliant examples: max is a ceiling -----------------------------------------
-
-
 def test_compliant_above_max_fails(baseline_file, fake_scan):
     baseline = json.loads(baseline_file.read_text())
     baseline["terraform"]["compliant"]["examples/clean"] = {"expected": 0, "max": 0}
@@ -117,9 +111,6 @@ def test_compliant_at_max_passes(baseline_file, fake_scan):
 def test_unknown_iac_type_is_an_error(baseline_file, fake_scan):
     with pytest.raises(RuntimeError, match="no baseline entry"):
         smoke_check.check_iac_type("dockerfile")
-
-
-# --- main() exit codes ------------------------------------------------------------
 
 
 def _run_main(monkeypatch, argv):
@@ -175,9 +166,6 @@ def test_main_all_fans_out_over_every_type(monkeypatch, baseline_file, fake_scan
 def test_main_requires_iac_type(monkeypatch):
     with pytest.raises(SystemExit):
         _run_main(monkeypatch, [])
-
-
-# --- _scan: the CLI subprocess wrapper (mocked subprocess) -----------------------
 
 
 def test_scan_counts_json_findings(monkeypatch):

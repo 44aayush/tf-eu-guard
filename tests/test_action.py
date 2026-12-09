@@ -525,7 +525,7 @@ def test_action_fails_closed_when_stop_token_cannot_be_created(tmp_path):
     result, argv, _ = _run_action(tmp_path, bash)
     assert result.returncode == 3, result.stderr
     assert "could not create stop-commands token" in result.stdout
-    assert argv == []  # docker run never started
+    assert argv == []
 
 
 def test_action_brackets_container_output_with_stop_commands(tmp_path):
@@ -577,7 +577,6 @@ def test_action_writes_job_summary_and_count_outputs(tmp_path):
     assert "--summary-file" in argv
     assert "/out/.tf-eu-guard/summary.md" in argv
     assert "--counts-file" in argv
-    # The scratch directory is not copied back into the workspace.
     assert not (tmp_path / "ws" / ".tf-eu-guard").exists()
 
 

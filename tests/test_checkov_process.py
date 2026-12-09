@@ -406,9 +406,6 @@ def test_run_checkov_passes_target_to_workdir(monkeypatch, tmp_path):
     assert seen["t"] == plan.resolve()
 
 
-# --- T-09..T-12: network, scrubbed environment, guards, excludes, modules -----
-
-
 def _capture_cmd(monkeypatch):
     captured = {}
 

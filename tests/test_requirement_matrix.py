@@ -109,7 +109,7 @@ def test_auditor_report_lists_every_requirement():
     html = generate_auditor_report([], requirements=rows)
     assert "Requirement evidence" in html
     section = html.split("Requirement evidence", 1)[1].split("</table>", 1)[0]
-    assert section.count("<tr>") == 16  # header + 15 rows
+    assert section.count("<tr>") == 16
     assert section.count("No mapped check was evaluated") == 15
 
 

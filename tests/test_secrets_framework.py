@@ -79,7 +79,7 @@ def test_normalize_merges_secrets_element():
     assert FAKE_KEY not in json.dumps(merged)
     assert "code_block" not in secret and "details" not in secret
     assert "0123456789abcdef" not in secret["resource"]
-    assert len(data[1]["results"]["failed_checks"]) == 1  # input not mutated
+    assert len(data[1]["results"]["failed_checks"]) == 1
     assert "code_block" in data[1]["results"]["failed_checks"][0]
 
 

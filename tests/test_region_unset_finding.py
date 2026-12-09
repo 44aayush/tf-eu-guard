@@ -342,9 +342,6 @@ def test_check_name_matches_registry():
     assert finding["check_name"] == registry["EUGUARD_POLICY_005"].check_name
 
 
-# --- EUGUARD_POLICY_006: the GCP counterpart ---
-
-
 def _policy_006(report):
     return [f for f in report["findings"] if f["check_id"] == "EUGUARD_POLICY_006"]
 

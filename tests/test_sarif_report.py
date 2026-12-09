@@ -439,9 +439,6 @@ def test_cli_sarif_output_file(monkeypatch, tmp_path, repo_root, capsys, validat
     assert "SARIF report written" in capsys.readouterr().out
 
 
-# --- T-13: Code Scanning fields -------------------------------------------
-
-
 @pytest.mark.parametrize(
     ("severity", "score"),
     [

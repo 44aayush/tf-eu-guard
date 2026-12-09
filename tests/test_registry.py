@@ -36,9 +36,6 @@ from tf_eu_guard.models import Framework, Severity
 # paragraph). Project policy references use the same registry article field but
 # are explicitly outside the regulatory article inventory.
 ARTICLE_RE = re.compile(r"^(?:Art\. \d+(\(\d+\))?(\([a-z]\))?|Policy [A-Za-z0-9_.-]+)$")
-# Stock Checkov ids ("CKV_AWS_18", "CKV2_AWS_6", "CKV_K8S_16", "CKV2_K8S_6")
-# plus tf-eu-guard's custom EU-compliance checks ("EUGUARD_GDPR_001",
-# "EUGUARD_GDPR_002", "EUGUARD_NIS2_001").
 CHECK_ID_RE = re.compile(
     r"^(CKV2?_(AWS|AZURE|GCP|K8S|TF)_\d+|CKV_SECRET_\d+|EUGUARD_[A-Z0-9]+_\d+)$"
 )
@@ -168,9 +165,6 @@ def test_encryption_maps_to_nis2_h_and_gdpr_a(registry, cid):
         pytest.skip(f"{cid} not in registry")
     assert "Art. 21(2)(h)" in _nis2(registry[cid]), f"{cid} NIS2 = {_nis2(registry[cid])}"
     assert "Art. 32(1)(a)" in _gdpr(registry[cid]), f"{cid} GDPR = {_gdpr(registry[cid])}"
-
-
-# --- Phase 3: custom EU-specific checks are mapped -----------------------------
 
 
 @pytest.mark.parametrize(
@@ -316,7 +310,7 @@ def test_all_registry_files_schema_valid(repo_root):
     """Every registry-*.yaml must pass schema validation (CI regression)."""
     counts = validate_all(repo_root / "tf_eu_guard" / "mapping")
     assert counts, "no registry files found"
-    assert sum(counts.values()) > 100  # AWS alone has 116
+    assert sum(counts.values()) > 100
 
 
 def test_registry_schema_rejects_bad_entry(tmp_path):
@@ -496,9 +490,6 @@ def test_registry_ids_exist_in_checkov(repo_root):
 # CI instead of silently degrading that scan to unmapped.
 
 END2END_FIXTURE = "tests/fixtures/checkov-end2end-tf.json"
-# Raw Checkov output for the stack. tf-eu-guard's own scan adds its custom
-# EUGUARD_* checks on top of the stock findings; the exact custom count is
-# asserted by the live CLI fixture test rather than duplicated in this comment.
 
 
 def test_end2end_findings_are_all_mapped(repo_root, registry):

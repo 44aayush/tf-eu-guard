@@ -125,9 +125,6 @@ def test_unused_waiver_reported():
     assert result.unused == [waiver] and len(result.active) == 1
 
 
-# --- CLI ---------------------------------------------------------------------
-
-
 def _doc(failed=(), skipped=()):
     def check(cid, resource):
         return {
@@ -465,7 +462,6 @@ def test_cli_max_waiver_days_trips_gate(monkeypatch, tmp_path, capsys):
         "Warning: waiver for CKV_AWS_16 aws_db_instance.app_db expires 9999-12-31, "
         "more than 90 days ahead (--max-waiver-days); not applied" in err
     )
-    # Without the limit the same waiver clears the gate.
     assert run_cli(monkeypatch, tmp_path, *args, "--fail-on-severity", "HIGH") == 0
 
 

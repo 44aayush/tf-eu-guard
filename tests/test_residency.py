@@ -82,9 +82,6 @@ def test_parse_allowed_regions_normalises_and_validates():
         parse_allowed_regions("eu west")
 
 
-# --- resource-level collection and checks ------------------------------------
-
-
 def _res(rtype, conf):
     return collect_regions(rtype, conf)
 
@@ -159,9 +156,6 @@ def test_check_identities():
     assert "configured residency policy" in EURegionEnforcement().name
 
 
-# --- environment propagation -------------------------------------------------
-
-
 def test_checkov_environment_drops_ambient_and_sets_explicit(monkeypatch):
     monkeypatch.setenv(POLICY_ENV_VAR, "custom")
     monkeypatch.setenv(ALLOWED_REGIONS_ENV_VAR, "us-east-1")
@@ -208,9 +202,6 @@ def test_cli_propagates_policy_to_subprocess_env(monkeypatch, tmp_path, repo_roo
     assert captured["env"][ALLOWED_REGIONS_ENV_VAR] == "eu-north-1,eu-west-1"
 
 
-# --- CLI parsing --------------------------------------------------------------
-
-
 @pytest.mark.parametrize(
     "extra",
     [
@@ -253,9 +244,6 @@ def test_deprecated_gdpr_001_alias_maps_from_checkov_json(monkeypatch, tmp_path,
     assert findings[0]["articles"] == [{"framework": "POLICY", "article": "Policy RESIDENCY-001"}]
 
 
-# --- real Checkov ---------------------------------------------------------------
-
-
 def test_resource_regions_live(monkeypatch, tmp_path, repo_root, capsys):
     args = (tmp_path, str(repo_root / RESOURCES), "--output", "json")
     run_cli(monkeypatch, *args, "--residency-policy", "eusc")
@@ -269,7 +257,7 @@ def test_resource_regions_live(monkeypatch, tmp_path, repo_root, capsys):
         "aws_secretsmanager_secret.replicated",
     ):
         assert {"EUGUARD_POLICY_002", "EUGUARD_GDPR_003"} <= by_resource[resource], resource
-    assert "aws.default" not in by_resource  # eusc provider passes
+    assert "aws.default" not in by_resource
 
 
 def test_default_policy_provider_and_clean_fixture_live(monkeypatch, tmp_path, repo_root, capsys):

@@ -28,8 +28,6 @@ if str(TOOLS_DIR) not in sys.path:
 
 import generate_coverage_doc  # noqa: E402
 
-# --- Inventory completeness -------------------------------------------------
-
 
 def test_inventory_covers_all_nis2_21_2_letters():
     """NIS2 Art. 21(2)(a)–(j) — every letter, no more, no less."""
@@ -48,9 +46,6 @@ def test_every_requirement_is_classified():
     for entry in REQUIREMENTS:
         assert isinstance(entry["category"], CoverageCategory)
         assert entry["rationale"].strip()
-
-
-# --- Classification against the live registries ----------------------------
 
 
 def test_no_automated_requirement_without_checks(registry):
@@ -106,7 +101,6 @@ def test_check_counts_computed_from_live_registry(registry):
     extra_h = next(r for r in extra_coverage if r.article == "21(2)(h)")
     assert extra_h.check_count == h.check_count + 1
     assert "CKV_TEST_EXTRA" in extra_h.checks
-    # the real registry is untouched
     assert "CKV_TEST_EXTRA" not in registry
 
 
@@ -136,9 +130,6 @@ def test_coverage_summary_counts_every_requirement(registry):
     coverage = compute_coverage(registry)
     summary = coverage_summary(coverage)
     assert sum(summary.values()) == len(coverage) == len(REQUIREMENTS)
-
-
-# --- Generated doc -----------------------------------------------------------
 
 
 def test_doc_generator_renders_every_requirement(registry):

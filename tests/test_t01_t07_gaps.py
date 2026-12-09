@@ -30,9 +30,6 @@ def _json_findings(capsys) -> list[dict]:
     return json.loads(capsys.readouterr().out)
 
 
-# --- T-01: Kubernetes checkov.io/skip through real Checkov -----------------------
-
-
 def test_k8s_checkov_io_skip_is_reported_as_suppressed(monkeypatch, tmp_path, capsys, repo_root):
     rc = run_cli(
         monkeypatch,
@@ -49,7 +46,6 @@ def test_k8s_checkov_io_skip_is_reported_as_suppressed(monkeypatch, tmp_path, ca
     # An annotation without "=reason" is suppressed with no stated reason.
     assert entries["CKV_K8S_9"]["suppressed"] is True
     assert entries["CKV_K8S_9"]["suppression_reason"] is None
-    # Checks not named in the annotations stay active.
     assert any(not e["suppressed"] for e in entries.values())
     assert rc == EXIT_OK  # default gate: suppressed findings never fail the run
 
@@ -72,9 +68,6 @@ def test_k8s_skip_fail_on_suppressed_and_dev_report(monkeypatch, tmp_path, capsy
         "--fail-on-suppressed",
     )
     assert rc == EXIT_FINDINGS
-
-
-# --- T-01: suppressed findings x --framework for every output format -----------
 
 
 @pytest.fixture
@@ -114,9 +107,6 @@ def test_framework_filter_applies_to_suppressed_in_every_format(
     gdpr = _render(monkeypatch, tmp_path, capsys, skipped_only, output, "gdpr")
     assert "CKV_AWS_145" in gdpr
     assert "CKV_AWS_18" not in gdpr.replace("CKV_AWS_145", "")
-
-
-# --- T-06: --allowed-regions edge cases ---------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -159,16 +149,11 @@ def test_custom_policy_live_with_messy_allowlist(monkeypatch, tmp_path, capsys, 
     by_check: dict[str, set[str]] = {}
     for f in _json_findings(capsys):
         by_check.setdefault(f["check_id"], set()).add(f["resource"])
-    # The eu-central-1 provider is outside the custom allowlist.
     assert by_check["EUGUARD_POLICY_001"] == {"aws.default"}
-    # Offshore destinations are now allowed; the EU ones are not.
     assert by_check["EUGUARD_POLICY_002"] == {
         "aws_backup_plan.inside_eu",
         "aws_ecr_replication_configuration.inside_eu",
     }
-
-
-# --- T-07: Backup ARN and ECR destination -----------------------------------------
 
 
 def _backup(arn) -> list:
@@ -254,7 +239,6 @@ def test_ecr_destinations_multiple_and_other_type_ignored():
         "eu-north-1",
     ]
     assert collect_regions("aws_ecr_repository", conf) == []
-    # Unresolved / empty destination region names nothing.
     empty = {"replication_configuration": [{"rule": [{"destination": [{"region": [""]}]}]}]}
     assert collect_regions("aws_ecr_replication_configuration", empty) == []
 
@@ -267,12 +251,8 @@ def test_backup_and_ecr_residency_live(monkeypatch, tmp_path, capsys, repo_root)
     offshore = {"aws_backup_plan.offshore", "aws_ecr_replication_configuration.offshore"}
     assert by_check["EUGUARD_POLICY_002"] == offshore
     assert by_check["EUGUARD_GDPR_003"] == offshore
-    # Unresolved ARN and EU destinations produce nothing under the default policy.
     flagged = by_check["EUGUARD_POLICY_002"] | by_check["EUGUARD_GDPR_003"]
     assert not any("unresolved" in r or "inside_eu" in r for r in flagged)
-
-
-# --- T-05: Secret mixing ENC[ and plain values (real Checkov) ------------------------
 
 
 def test_k8s_secret_mixing_enc_and_plain_live(monkeypatch, tmp_path, capsys, repo_root):
@@ -287,9 +267,6 @@ def test_k8s_secret_mixing_enc_and_plain_live(monkeypatch, tmp_path, capsys, rep
     )
     flagged = [f for f in _json_findings(capsys) if f["check_id"] == "EUGUARD_NIS2_002"]
     assert [f["resource"] for f in flagged] == ["Secret.default.mixed"]
-
-
-# --- T-02: UNC working directory -----------------------------------------------------
 
 
 def _fake_drive(monkeypatch, mapping):
@@ -332,9 +309,6 @@ def test_trusted_workdir_unc_vs_different_unc_share(monkeypatch, tmp_path):
     other = "\\\\fileserver\\other"
     _fake_drive(monkeypatch, {str(default): UNC, str(tmp_path): other})
     assert process.trusted_checkov_workdir(tmp_path) == Path(other + os.sep)
-
-
-# --- T-03: UTF-8 stream reconfiguration (stdout and stderr) ---------------------------
 
 
 class _Stream:
@@ -381,10 +355,10 @@ def test_stdout_utf8_stderr_other_only_stderr_reconfigured(monkeypatch):
 @pytest.mark.parametrize("error", [ValueError("closed"), OSError("bad"), None])
 def test_reconfigure_failures_and_missing_method_are_tolerated(monkeypatch, error):
     broken = _Stream("cp1252", error=error, has_reconfigure=error is not None)
-    plain = _Stream(None, has_reconfigure=False)  # no encoding, no reconfigure
+    plain = _Stream(None, has_reconfigure=False)
     monkeypatch.setattr(sys, "stdout", broken)
     monkeypatch.setattr(sys, "stderr", plain)
-    _ensure_utf8_streams()  # must not raise
+    _ensure_utf8_streams()
 
 
 def test_dev_report_survives_ascii_redirect_end_to_end(tmp_path, repo_root):
@@ -414,9 +388,6 @@ def test_dev_report_survives_ascii_redirect_end_to_end(tmp_path, repo_root):
         )
     assert proc.returncode == EXIT_OK, err_file.read_text(errors="replace")
     assert "═" in out_file.read_text(encoding="utf-8")
-
-
-# --- T-01: reporting helpers and edge branches -------------------------------------
 
 
 def _item(**overrides):
@@ -544,9 +515,6 @@ def test_sarif_stdout_notes_unmapped_on_stderr_only(monkeypatch, tmp_path, capsy
     assert "unmapped Checkov finding(s) included" in captured.err
 
 
-# --- T-04 / T-05: defensive shapes of the shared secret predicates -----------------------
-
-
 @pytest.mark.parametrize("value", [None, 5, True, [], {}, "", "   "])
 def test_secret_predicates_reject_non_strings_and_blank(value):
     from tf_eu_guard.checks.nis2.secret_names import (
@@ -595,10 +563,8 @@ def test_k8s_container_env_defensive_shapes():
     check.entity_type = "containers"
     assert check.scan_container_conf({}, {}) == CheckResult.PASSED
     assert check.scan_container_conf({}, {"env": "nope"}) == CheckResult.PASSED
-    # Non-dict entries and non-string values are skipped, not crashed on.
     mixed = ["junk", {"name": "DB_PASS", "value": 5}, {"name": "DB_PASS", "value": True}]
     assert check.scan_container_conf({}, {"env": mixed}) == CheckResult.PASSED
-    # A real literal after the junk is still found.
     mixed.append({"name": "DB_PASS", "value": "Sup3rS3cret!"})
     assert check.scan_container_conf({}, {"env": mixed}) == CheckResult.FAILED
 
@@ -627,9 +593,6 @@ def test_codebuild_env_defensive_shapes():
     assert check.scan_resource_conf(nested) == CheckResult.PASSED
 
 
-# --- T-06 / T-07: provider-level residency defensive shapes ------------------------------
-
-
 @pytest.mark.parametrize("region", [None, "", "   ", 5, ["", ""]])
 def test_provider_region_unset_or_malformed_is_unknown(region):
     from checkov.common.models.enums import CheckResult
@@ -641,7 +604,6 @@ def test_provider_region_unset_or_malformed_is_unknown(region):
 
 
 def test_collect_regions_nested_list_without_dicts_and_blank_regions():
-    # Non-dict list members and blank / non-string region values are ignored.
     assert collect_regions("aws_s3_bucket", {"region": [["x"]]}) == []
     assert collect_regions("aws_s3_bucket", {"region": ["  "]}) == []
     assert collect_regions("aws_dynamodb_table", {"replica": ["junk", {"region_name": [""]}]}) == []

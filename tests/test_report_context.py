@@ -17,9 +17,8 @@ from tf_eu_guard.cli.report_context import ReportContext
 GOLDEN_DIR = Path(__file__).parent / "fixtures" / "report-golden"
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# Each case: (golden name, extension, CLI arguments after --output-file/--output).
 CASES = [
-    ("dev", "txt", ["--output", "dev"]),  # terminal report: stdout only
+    ("dev", "txt", ["--output", "dev"]),
     ("security", "html", ["--output", "security"]),
     ("auditor", "html", ["--output", "auditor"]),
     ("sarif", "json", ["--output", "sarif"]),
@@ -28,14 +27,13 @@ CASES = [
     ("markdown", "md", ["--output", "markdown"]),
     ("csv", "csv", ["--output", "csv"]),
 ]
-# Formats that can also print the report to stdout.
 STDOUT_CASES = [case for case in CASES if case[0] not in ("security", "auditor")]
 FILE_CASES = [case for case in CASES if case[0] != "dev"]
 
 _VOLATILE = re.compile(
-    r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z"  # ISO timestamps
-    r"|\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC"  # report-header timestamps
-    r"|\b[0-9a-f]{32}\b"  # uuid4 hex
+    r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z"
+    r"|\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC"
+    r"|\b[0-9a-f]{32}\b"
     # Registry SHA-256 (changes with every registry edit). Anchored on its keys: SARIF
     # partialFingerprints are 64-hex too, are deterministic, and must stay in the goldens.
     r'|(?<="registry_sha256": ")[0-9a-f]{64}'
@@ -183,7 +181,7 @@ def test_report_context_from_result_copies_fields(registry):
     for name in (f.name for f in dataclasses.fields(ReportContext) if f.name != "args"):
         assert getattr(ctx, name) is getattr(result, name), name
     assert ctx.target == "checkov-json:x.json"
-    assert ctx.known_findings is None  # no --baseline given
+    assert ctx.known_findings is None
     assert ctx.suppressed_total == 2
     with pytest.raises(dataclasses.FrozenInstanceError):
         ctx.findings = []  # type: ignore[misc]
