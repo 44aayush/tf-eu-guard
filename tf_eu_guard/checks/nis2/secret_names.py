@@ -2,10 +2,6 @@
 
 import re
 
-# Checkov hands the check unresolved Terraform expressions as text.  It strips
-# a lone ``"${var.x}"`` wrapper down to ``var.x`` and rewrites ``try(var.x, null)``
-# as ``try(var.x,None)``, but keeps ``prod-${var.env}-Hunter2`` verbatim, so the
-# predicate has to cope with bare expressions, wrapped ones and mixed strings.
 _IDENT = r"[A-Za-z_][A-Za-z0-9_-]*"
 _INDEX = r"\[[^\[\]]*\]"
 _TRAVERSAL = re.compile(rf"^{_IDENT}(?:\.{_IDENT}|{_INDEX})+$")
@@ -70,10 +66,6 @@ def _is_reference_expression(expr: str) -> bool:
         root = re.match(_IDENT, expr).group(0)  # type: ignore[union-attr]
         if root in _REFERENCE_ROOTS:
             return True
-        # Outside Terraform namespaces a traversal must look like a resource
-        # address: a ``provider_type`` root and at least three segments
-        # (type, name, attribute; an index counts as a segment).  This rejects
-        # literals such as ``db_admin.Password1``.
         segments = 1 + len(_SEGMENT.findall(expr))
         return bool(_RESOURCE_TYPE.fullmatch(root)) and segments >= 3
     if _FUNCTION_CALL.fullmatch(expr):
@@ -81,8 +73,6 @@ def _is_reference_expression(expr: str) -> bool:
     return False
 
 
-# Match complete underscore-delimited tokens, not arbitrary substrings: a
-# name such as ``MONKEY`` is not a credential merely because it ends in KEY.
 _SENSITIVE_TOKENS = frozenset(
     {
         "PASSWORD",
@@ -102,10 +92,7 @@ _SENSITIVE_TOKENS = frozenset(
     }
 )
 _NON_SECRET_EXACT_NAMES = frozenset({"PWD", "OLDPWD"})
-# Names that contain a sensitive token but are clearly not secrets: public
-# keys, key-name prefixes, lifetimes/lengths and DynamoDB-style key schema
-# attributes.  ``*_KEY_ID`` is deliberately NOT here (AWS_ACCESS_KEY_ID stays
-# sensitive); the conservative choice is to exclude only what is unambiguous.
+# ADR-0003
 _NON_SECRET_NAME_SUFFIXES = (
     "PUBLIC_KEY",
     "_KEY_PREFIX",
@@ -146,8 +133,6 @@ def is_sensitive_env_name(name: str) -> bool:
     sensitive = sensitive or any(c in normalized for c in _SENSITIVE_COMPOUNDS)
     if normalized.endswith(_NON_SECRET_SUFFIXES) or normalized.endswith(_NON_SECRET_NAME_SUFFIXES):
         return False
-    # A generic identifier is not a secret; names with an explicit credential
-    # token (for example AWS_ACCESS_KEY_ID) remain sensitive.
     if normalized.endswith("_ID") and not sensitive:
         return False
     return sensitive
@@ -233,8 +218,6 @@ def is_secret_env_variable(name: object, value: object) -> bool:
     text = str(name or "")
     if not is_sensitive_env_name(text):
         return False
-    # A DSN is an https URL that embeds its key, so the plain-URL exemption
-    # does not apply to it.
     if "DSN" in re.split(r"[^A-Z0-9]+", text.upper()):
         return is_literal_secret_value(value)
     return is_literal_env_value(value)

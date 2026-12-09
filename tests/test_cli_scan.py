@@ -183,8 +183,6 @@ def test_region_policy_and_transfer_review_are_distinct_live_cli_findings(
     ]
     assert not rows("aws.sovereign")
 
-    # A GDPR-only report contains the third-country review, not the separate
-    # project-policy finding for the commercial EU region.
     run_cli(
         monkeypatch,
         tmp_path,
@@ -292,7 +290,7 @@ def test_scan_html_reports(monkeypatch, tmp_path, repo_root):
         )
         assert rc == 0
     htmls = list(tmp_path.glob("reports/*.html"))
-    assert len(htmls) == 6  # two each of dev, security, auditor; no overwrite
+    assert len(htmls) == 6
 
 
 @pytest.mark.parametrize("output", ["security", "auditor"])
@@ -360,7 +358,6 @@ def test_scan_iac_type_and_framework_both_apply(monkeypatch, tmp_path, repo_root
         "results": {
             "failed_checks": [
                 {
-                    # a registry-mapped K8s check that cites both frameworks
                     "check_id": "EUGUARD_NIS2_002",
                     "check_name": "check",
                     "resource": "Secret/app",
@@ -401,7 +398,7 @@ def test_scan_iac_type_selects_matching_element(monkeypatch, tmp_path, repo_root
         "results": {
             "failed_checks": [
                 {
-                    "check_id": "CKV_AWS_18",  # registry-mapped
+                    "check_id": "CKV_AWS_18",
                     "check_name": "check",
                     "resource": "aws_x.y",
                     "file_path": "/a.tf",
@@ -454,7 +451,7 @@ def test_scan_terraform_plan_takes_path_not_checkov_json(monkeypatch, tmp_path, 
             "results": {
                 "failed_checks": [
                     {
-                        "check_id": "CKV_AWS_293",  # registry-mapped
+                        "check_id": "CKV_AWS_293",
                         "check_name": "check",
                         "resource": "aws_db_instance.main",
                         "file_path": "/plan.json",
@@ -514,7 +511,6 @@ def test_scan_kubernetes_fixture(monkeypatch, tmp_path, repo_root, capsys):
     assert rc == 0
     data = json.loads(capsys.readouterr().out)
     assert len(data) > 0
-    # K8s resources render as Kind.namespace.name
     assert any(f["resource"].startswith("Pod.") for f in data)
     assert any(
         f["check_id"].startswith("CKV_K8S") or f["check_id"].startswith("CKV2_K8S") for f in data
@@ -552,10 +548,6 @@ def test_cli_iac_type_choices_match_constants(monkeypatch, tmp_path, capsys):
     assert exc.value.code == 2
     err = capsys.readouterr().err
     assert "invalid choice: 'bogus'" in err
-    # The usage line renders the choices metavar as {a,b,c} — stable across
-    # Python versions, unlike the error text whose quoting format changed
-    # in 3.14. Asserting it against SUPPORTED_IAC_TYPES keeps the constants
-    # module the single source of truth.
     expected_metavar = "{" + ",".join(SUPPORTED_IAC_TYPES) + "}"
     assert f"--iac-type {expected_metavar}" in err
 
@@ -739,7 +731,6 @@ def test_explicit_json_format_does_not_warn(monkeypatch, tmp_path, repo_root, ca
 
 
 def test_implicit_json_format_warns_once_for_all(monkeypatch, tmp_path, repo_root, capsys):
-    # --output all writes HTML reports only, never a JSON report, so it must not warn.
     run_cli(
         monkeypatch,
         tmp_path,

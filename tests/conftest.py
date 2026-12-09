@@ -11,8 +11,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-# This insert must stay above the first ``tf_eu_guard`` import, or the
-# no-editable-install fallback described above cannot work.
+# ADR-0012
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 

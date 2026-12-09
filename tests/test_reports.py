@@ -121,7 +121,6 @@ class TestNonTerraformFormats:
 
     @staticmethod
     def _no_zero_line_ref(doc: str) -> bool:
-        # A rendered location is "file:lines" or bare "file" — never "file:0-0".
         return ":0-0" not in doc
 
     def test_security_report_omits_zero_lines(self):
@@ -459,8 +458,6 @@ def test_html_reports_still_link_safe_guidelines():
     ):
         assert f'href="{url}"' in doc
         assert 'class="doc"' in doc
-    # Auditor includes a versioned public mapping-document link, but does
-    # not turn the untrusted Checkov guideline into an external link.
     auditor = generate_auditor_report(findings)
     assert 'href="https://docs.prismacloud.io' not in auditor
     assert f'href="https://github.com/44aayush/tf-eu-guard/blob/v{__version__}/docs/' in auditor

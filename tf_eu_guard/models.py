@@ -72,8 +72,6 @@ class EnrichedFinding:
     remediation: str = ""
     severity: Severity = Severity.MEDIUM
 
-    # Inline suppression (``#checkov:skip=ID:reason`` / ``checkov.io/skip``).
-    # Suppressed findings are reported but never counted as active findings.
     suppressed: bool = False
     suppression_reason: str | None = None
 

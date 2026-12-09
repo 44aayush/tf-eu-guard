@@ -138,8 +138,7 @@ def finding_card(finding: EnrichedFinding) -> str:
             '  <div class="remediation"><h4>Remediation</h4>'
             f"<pre>{esc(finding.remediation.strip())}</pre></div>"
         )
-    # Scheme-validated: a javascript:/data: guideline must not render as a
-    # clickable link (esc() alone neutralizes markup, not URL schemes).
+    # ADR-0004
     guideline = safe_guideline(finding.guideline)
     if guideline:
         parts.append(

@@ -50,13 +50,11 @@ def test_action_docker_run_is_hardened():
         "--security-opt no-new-privileges",
     ):
         assert flag in block, flag
-    # The scanned workspace is read-only at its host path; only /out is writable.
     assert '-v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE:ro"' in block
     assert '-w "$GITHUB_WORKSPACE"' in block
     assert '-v "$out_host:/out"' in block
     assert ":/workspace" not in block
     assert ":rw" not in block
-    # Python/Checkov need a writable HOME on a read-only root filesystem.
     assert "HOME=/tmp" in block
 
 
@@ -121,7 +119,6 @@ def test_publish_requires_tests_and_main_ancestry_before_building():
     assert checkout["with"]["fetch-depth"] == 0
     commands = "\n".join(step.get("run", "") for step in verify["steps"])
     assert 'git merge-base --is-ancestor "$GITHUB_SHA" origin/main' in commands
-    # ci.yml must be callable for the reuse above.
     assert "workflow_call" in _load(WORKFLOWS / "ci.yml")[True]
 
 
@@ -327,7 +324,7 @@ def _job_commands(job: dict) -> str:
 
 
 def test_ci_workflow_keeps_workflow_call():
-    on = _load(WORKFLOWS / "ci.yml")[True]  # PyYAML reads the bare key `on` as True
+    on = _load(WORKFLOWS / "ci.yml")[True]
     assert "workflow_call" in on
 
 
@@ -342,7 +339,6 @@ def test_ci_jobs_install_from_hashed_locks_without_resolving():
     commands = _job_commands(jobs["example-scan"])
     assert "pip install --require-hashes -r requirements.lock" in commands
     assert "pip install --no-deps -e ." in commands
-    # No job may resolve dependencies from PyPI at install time again.
     for name, job in jobs.items():
         for line in _job_commands(job).splitlines():
             assert 'pip install -e ".[dev]"' not in line, name
@@ -370,7 +366,6 @@ def _git_index_mode(rel_path: str) -> str:
 
 
 def test_git_index_mode_detects_non_executable(monkeypatch):
-    # Red proof: a 100644 index entry must fail the executable-bit assertion.
     fake = subprocess.CompletedProcess([], 0, stdout="100644 abc 0\tx.sh\n", stderr="")
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: fake)
     assert not _git_index_mode("x.sh").startswith("100755")
@@ -455,10 +450,7 @@ def _lock_python_version(lock: str) -> tuple[int, ...]:
 
 def test_lock_python_versions_match_the_dockerfile():
     docker = _dockerfile_python()
-    # The image-only tooling lock is resolved for exactly the image's Python.
     assert _lock_python_version("requirements-ci.lock")[:2] == docker
-    # Runtime and dev locks are universal and start at the oldest supported
-    # Python, so the image's interpreter must be inside their range.
     requires = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"][
         "requires-python"
     ]
@@ -478,14 +470,13 @@ def test_every_job_has_a_timeout_except_reusable_workflow_calls():
     for name, workflow in _workflows().items():
         for job_id, job in workflow["jobs"].items():
             if "uses" in job:
-                assert "timeout-minutes" not in job  # not allowed on a workflow call
+                assert "timeout-minutes" not in job
                 continue
             assert isinstance(job.get("timeout-minutes"), int), f"{name}:{job_id}"
             assert 1 <= job["timeout-minutes"] <= 60, f"{name}:{job_id}"
 
 
 def test_every_job_has_an_explicit_name_equal_to_its_id_or_matrix_form():
-    # Explicit names keep required-status-check names stable and satisfy zizmor.
     for name, workflow in _workflows().items():
         for job_id, job in workflow["jobs"].items():
             assert "name" in job, f"{name}:{job_id}"
@@ -499,11 +490,10 @@ def test_workflows_limit_concurrency_and_only_cancel_pull_requests():
         assert "github.ref" in concurrency["group"], name
         cancel = concurrency["cancel-in-progress"]
         if name == "publish.yml":
-            assert cancel is False  # never cancel a release
+            assert cancel is False
         else:
             assert cancel == "${{ github.event_name == 'pull_request' }}", name
     groups = [w["concurrency"]["group"] for w in _workflows().values()]
-    # publish.yml calls ci.yml; a shared group would deadlock the call.
     assert len(set(groups)) == len(groups)
 
 
@@ -548,10 +538,8 @@ def test_lint_job_runs_zizmor_and_actionlint_pinned():
     commands = _job_commands(lint)
     assert "--require-hashes -r requirements-ci.lock" in commands
     assert "bin/zizmor" in commands and "--persona auditor" in commands
-    # zizmor is in the hashed CI lock and its input.
     assert re.search(r"^zizmor==[\d.]+$", (ROOT / "requirements-ci.in").read_text(), re.M)
     assert re.search(r"^zizmor==[\d.]+ \\$", (ROOT / "requirements-ci.lock").read_text(), re.M)
-    # actionlint is a release binary verified against a pinned sha256.
     env = next(s for s in lint["steps"] if "ACTIONLINT_SHA256" in s.get("env", {}))["env"]
     assert re.fullmatch(r"\d+\.\d+\.\d+", env["ACTIONLINT_VERSION"])
     assert re.fullmatch(r"[0-9a-f]{64}", env["ACTIONLINT_SHA256"])
@@ -605,8 +593,6 @@ def test_obsolete_test_scripts_are_gone_and_unreferenced():
         assert script not in (ROOT / "README.md").read_text(encoding="utf-8")
 
 
-# --- EUGUARD IDs expected by the workflows must be live, current checks ------
-
 EUGUARD_ID = re.compile(r"\bEUGUARD_[A-Z0-9_]+\b")
 EXPECTED_LOOP = re.compile(r"for\s+\w+\s+in\s+([^;\n]+?)\s*;\s*do")
 CHECK_ID_DECL = re.compile(r"""(?:check_id\s*=\s*|\bid\s*=\s*)["'](EUGUARD_[A-Z0-9_]+)["']""")
@@ -654,7 +640,6 @@ def _live_registry_ids() -> tuple[set[str], set[str]]:
 
 
 def test_workflow_parser_finds_eu_ids():
-    # Guard the guard: a broken regex must not make the check below vacuous.
     found = _workflow_expected_eu_ids()
     assert "action-e2e.yml" in found
     assert "EUGUARD_NIS2_001" in found["action-e2e.yml"]
@@ -749,7 +734,7 @@ def test_dockerfile_stages_share_one_pinned_base():
 def test_runtime_stage_applies_debian_security_updates():
     text = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     build, runtime = re.split(r"^FROM\s+\S+.*$", text, flags=re.MULTILINE)[1:]
-    assert "apt-get" not in build  # build stage is not shipped
+    assert "apt-get" not in build
     upgrade = "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends"
     assert upgrade in runtime
     assert "rm -rf /var/lib/apt/lists/*" in runtime
@@ -767,7 +752,7 @@ def test_emulator_job_is_pinned_read_only_and_runs_the_opt_in_tier():
     assert job["runs-on"] == "ubuntu-24.04"
     assert job["timeout-minutes"] == 20
     assert job["needs"] == ["lint"]
-    assert "permissions" not in job  # inherits the read-only workflow default
+    assert "permissions" not in job
     service = job["services"]["localstack"]
     assert service["image"] == LOCALSTACK_IMAGE
     assert service["ports"] == ["4566:4566"]

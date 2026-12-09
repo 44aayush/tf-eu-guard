@@ -1,12 +1,3 @@
-# =============================================================================
-# GCP Compliance Mapping Registry: Checkov Check ID -> EU Regulations
-# =============================================================================
-# NIS2 Art. 21(2) and GDPR Art. 32(1)/44 mappings for Checkov GCP checks.
-# Article letters verified against Directive (EU) 2022/2555 and Regulation
-# (EU) 2016/679. Severity is authored here (Checkov leaves it null).
-# Check IDs confirmed to exist in Checkov 3.3.29's Terraform policy registry.
-# =============================================================================
-
 CKV_GCP_62:
   check_name: "Bucket should log access"
   articles:
@@ -425,14 +416,6 @@ CKV_GCP_23:
       ip_allocation_policy { }
     }
   severity: MEDIUM
-
-# -----------------------------------------------------------------------------
-# Custom tf-eu-guard checks (checks/gdpr/gcp_residency.py)
-#   EUGUARD_POLICY_004  provider region / resource location within the residency policy
-#   EUGUARD_POLICY_006  no GCP provider region or resource location in source: injected by the
-#                       scan pipeline (residency.gcp_region_unset_finding), not a Checkov check class
-#   EUGUARD_GDPR_005    known third-country GCP location: Chapter V review
-# -----------------------------------------------------------------------------
 
 EUGUARD_POLICY_004:
   check_name: "Ensure GCP regions and locations are within the configured residency policy"

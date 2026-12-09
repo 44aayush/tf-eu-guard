@@ -110,7 +110,6 @@ def test_collect_regions_shapes():
         "rule": [{"copy_action": [{"destination_vault_arn": ["aws_backup_vault.x.arn"]}]}]
     }
     assert _res("aws_backup_plan", unresolved) == []
-    # S3 replication destinations are not resolvable statically.
     s3 = {"rule": [{"destination": [{"bucket": ["arn:aws:s3:::other"]}]}]}
     assert _res("aws_s3_bucket_replication_configuration", s3) == []
     assert _res("aws_s3_bucket", {"bucket": ["x"]}) == []
@@ -181,7 +180,7 @@ def _capture_env(monkeypatch):
 def test_cli_propagates_policy_to_subprocess_env(monkeypatch, tmp_path, repo_root, capsys):
     (tmp_path / "scan").mkdir()
     (tmp_path / "scan" / "main.tf").write_text('resource "aws_x" "y" {}\n')
-    monkeypatch.setenv(POLICY_ENV_VAR, "eusc")  # ambient value must not leak
+    monkeypatch.setenv(POLICY_ENV_VAR, "eusc")  # ADR-0002
     captured = _capture_env(monkeypatch)
     args = [str(tmp_path / "scan"), "--output", "json"]
     run_cli(monkeypatch, tmp_path, *args)
@@ -265,7 +264,6 @@ def test_default_policy_provider_and_clean_fixture_live(monkeypatch, tmp_path, r
     findings = json.loads(capsys.readouterr().out)
     assert not [f for f in findings if f["check_id"].startswith("EUGUARD_P")]
     assert not [f for f in findings if f["check_id"] == "EUGUARD_GDPR_003"]
-    # eu-central-1 provider fails only under the eusc policy.
     run_cli(
         monkeypatch,
         tmp_path,
@@ -336,8 +334,6 @@ def test_aws_region_unset_warning_silent_when_no_euguard_check_ran():
 
 
 def test_region_warning_live_scan_without_any_euguard_result_fires():
-    # No provider block: every EUGUARD check is UNKNOWN and omitted, so a live scan (which
-    # loads the custom checks itself) legitimately has no EUGUARD_* result.
     output = _aws_output()
     output["results"]["passed_checks"] = []
     warning = aws_region_unset_warning(output, custom_checks_loaded=True)
@@ -395,7 +391,6 @@ def test_gcp_region_unset_warning_silent_when_policy_004_ran():
 
 
 def test_gcp_region_unset_warning_checkov_json_semantics():
-    # --checkov-json without any EUGUARD_* result: the custom checks may not have run.
     assert gcp_region_unset_warning(_gcp_output()) is None
     other = _gcp_output({"check_id": "EUGUARD_POLICY_003", "resource": "azurerm_x.y"})
     assert gcp_region_unset_warning(other) is not None

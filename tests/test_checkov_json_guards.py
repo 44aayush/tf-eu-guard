@@ -37,7 +37,6 @@ def _doc(*, parsing_errors=0, version=None, euguard=True, failed=None, skipped=N
     }
     if euguard:
         results["passed_checks"].append(EUGUARD_CHECK)
-        # A provider region result, so the no-region finding (EUGUARD_POLICY_005) stays silent.
         results["passed_checks"].append(
             dict(EUGUARD_CHECK, check_id="EUGUARD_POLICY_001", resource="aws.default")
         )
@@ -279,9 +278,6 @@ def test_schema_rejects_bad_documents():
     assert list(validator.iter_errors({"schema_version": "1"}))
 
 
-# --- Strict input when a gate is set (T-10, TEG-09) ---------------------------------
-
-#: The shape of the forged file from REVIEW.md E13: no checks at all, zero resources.
 FORGED = {
     "check_type": "terraform",
     "results": {
@@ -424,5 +420,5 @@ def test_checkov_json_gate_complete_input_passes(monkeypatch, tmp_path, capsys):
     code = run_cli(
         monkeypatch, tmp_path, "--checkov-json", COMPLETE_FIXTURE, "--fail-on-severity", "CRITICAL"
     )
-    assert code in (EXIT_OK, 1)  # a finding may trip the gate; the input itself is accepted
+    assert code in (EXIT_OK, 1)
     assert "cannot trust it" not in capsys.readouterr().err

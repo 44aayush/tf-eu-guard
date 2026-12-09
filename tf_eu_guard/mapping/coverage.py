@@ -44,11 +44,7 @@ class RequirementCoverage:
     letter: str
     title: str
     category: CoverageCategory
-    #: Free-text justification; for Manual/Not covered this IS the
-    #: documentation of why, for Partial it names what IaC covers vs. not.
     rationale: str
-    #: Registry check IDs mapped to this requirement — populated at load
-    #: time by :func:`compute_coverage`, never hand-typed.
     checks: tuple[str, ...] = ()
 
     @property

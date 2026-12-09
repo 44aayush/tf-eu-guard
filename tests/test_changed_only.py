@@ -62,7 +62,7 @@ def _check(check_id, path, resource):
 def test_changed_files_lists_committed_and_staged_not_unstaged(repo):
     (repo / "c.tf").write_text("c\n")
     _git(repo, "add", "c.tf")
-    (repo / "b.tf").write_text("b2\n")  # unstaged: needs a worktree diff, which can run filters
+    (repo / "b.tf").write_text("b2\n")
     assert changed_files(repo, "base") == {(repo / n).resolve() for n in ("a.tf", "c.tf")}
 
 

@@ -207,16 +207,13 @@ runs:
             *) return 1 ;;
           esac
         }
-        # Verification is switched off only by an explicit false value.
         is_false() {
           case "$1" in
             [Ff][Aa][Ll][Ss][Ee]|0|[Nn][Oo]) return 0 ;;
             *) return 1 ;;
           esac
         }
-        # Normalised values for the upload steps' `if:` conditions. Both start
-        # false so every early exit leaves uploads disabled; the real values
-        # are written after the scan, once the upload targets are checked.
+        # ADR-0008
         echo "upload-reports=false" >> "$GITHUB_OUTPUT"
         echo "upload-sarif=false" >> "$GITHUB_OUTPUT"
         upload_reports=false
@@ -224,15 +221,6 @@ runs:
         if is_true "$INPUT_UPLOAD_REPORTS"; then upload_reports=true; fi
         if is_true "$INPUT_UPLOAD_SARIF"; then upload_sarif=true; fi
 
-        # Prefer the release image published to GHCR by publish.yml (tagged
-        # with the action ref, e.g. v0.10.2). The tag is mutable, so the pulled
-        # digest must carry a build-provenance attestation from that workflow
-        # (gh attestation verify) and the scan then runs by digest. If the pull,
-        # the digest lookup or the verification fails (ref is a branch or SHA,
-        # image not published yet, no gh, registry unreachable) the notice names
-        # the failed stage (never gh's own output) and the action falls back to
-        # building the image from the action's own source. An explicit `image`
-        # input (for example a @sha256 digest) is used as given and never falls back.
         local_image="tf-eu-guard:action-${GITHUB_RUN_ID:-local}"
         if [ -n "$INPUT_IMAGE" ]; then
           docker pull --quiet "$INPUT_IMAGE" >/dev/null
@@ -271,29 +259,19 @@ runs:
           fi
         fi
 
-        # Refusal: also disable the always() upload steps so a symlink target
-        # is never published.
         refuse_symlink() {
           echo "upload-reports=false" >> "$GITHUB_OUTPUT"
           echo "upload-sarif=false" >> "$GITHUB_OUTPUT"
           echo "exit-code=2" >> "$GITHUB_OUTPUT"
-          # Encode like @actions/core so a newline in the name cannot start a command.
+          # ADR-0008
           msg=${1//'%'/%25}; msg=${msg//$'\r'/%0D}; msg=${msg//$'\n'/%0A}
           echo "::error::refusing to copy reports through a symlink in the workspace: $msg"
           exit 2
         }
 
-        # Writable output area. The workspace is mounted read-only (the scanned
-        # code is untrusted); every report is written under /out and copied
-        # back into the workspace after the scan, so later steps (artifact and
-        # SARIF upload) keep finding them at the usual relative paths.
         out_host="$(mktemp -d "${RUNNER_TEMP_DIR:-${TMPDIR:-/tmp}}/tf-eu-guard-out.XXXXXX")"
         trap 'rm -rf "$out_host"' EXIT
 
-        # Map a user-supplied output location to a path under /out. A leading
-        # $GITHUB_WORKSPACE/ (the workspace is mounted at its host path) or
-        # /workspace/ (the old container path) is accepted as
-        # workspace-relative; any other absolute path is rejected.
         out_rel() {
           local value="$1"
           if [ "$value" = "$GITHUB_WORKSPACE" ] || [ "$value" = "/workspace" ]; then
@@ -311,8 +289,6 @@ runs:
           printf '/out/%s' "$value"
         }
 
-        # Same validation for inputs that read from the (read-only) workspace
-        # mount: map to the host path, which is also the container path.
         ws_rel() {
           local value
           value="$(out_rel "$1")" || exit 2
@@ -332,9 +308,6 @@ runs:
           --output "$INPUT_OUTPUT"
           --framework "$INPUT_FRAMEWORK"
         )
-        # An empty fail-on-severity input means "no gating" — the CLI
-        # accepts '' with that meaning too, but omitting the flag entirely
-        # is what the input description promises.
         if [ -n "$INPUT_FAIL_ON_SEVERITY" ]; then
           args+=(--fail-on-severity "$INPUT_FAIL_ON_SEVERITY")
         fi
@@ -373,9 +346,6 @@ runs:
           --counts-file /out/.tf-eu-guard/counts.txt
         )
         mounts=()
-        # provenance.commit: the HEAD of the scanned checkout. GITHUB_SHA is not that commit under
-        # pull_request_target or a checkout with ref:/repository:/path:, so it is only the fallback.
-        # git runs on the untrusted checkout: no fsmonitor or hooks, and discovery stops at the workspace.
         scan_dir="$GITHUB_WORKSPACE"
         if [ -z "$INPUT_CHECKOV_JSON" ]; then
           scan_dir="$scan_path"
@@ -385,9 +355,6 @@ runs:
         fi
         commit=""
         if command -v git >/dev/null 2>&1; then
-          # The checkout is untrusted: drop any inherited git redirection, refuse bare repositories
-          # planted inside it, and accept the HEAD only when the repository's top level is the workspace
-          # (or inside it).
           ws_real="$(cd "$GITHUB_WORKSPACE" 2>/dev/null && pwd -P || true)"
           git_safe() {
             env -u GIT_DIR -u GIT_WORK_TREE -u GIT_COMMON_DIR -u GIT_INDEX_FILE \
@@ -424,8 +391,7 @@ runs:
           echo "::error::set only one of config and trusted-config" >&2
           exit 2
         fi
-        # The scanned directory is attacker-controlled in pull requests, so
-        # its .tf-eu-guard*.yaml files are ignored unless discovery is opted in.
+        # ADR-0008
         if ! is_true "$INPUT_DISCOVER_CONFIG"; then
           args+=(--no-discovery)
         fi
@@ -443,7 +409,6 @@ runs:
             echo "::error::trusted-config must be an absolute path to an existing file (no ':' or ','): $INPUT_TRUSTED_CONFIG" >&2
             exit 2
           fi
-          # Resolve symlinks first: a link outside the checkout can point into it.
           trusted_real="$(readlink -f "$INPUT_TRUSTED_CONFIG")"
           case "$trusted_real" in
             *:*|*,*) trusted_real="" ;;
@@ -452,7 +417,6 @@ runs:
             echo "::error::trusted-config must resolve to an existing file (no ':' or ','): $INPUT_TRUSTED_CONFIG" >&2
             exit 2
           fi
-          # A file inside the checkout is controlled by the pull request.
           ws_phys="$(cd "$GITHUB_WORKSPACE" && pwd -P)"
           case "$trusted_real" in
             "$ws_phys"/*)
@@ -480,8 +444,6 @@ runs:
           baseline_path="$(ws_rel "$INPUT_BASELINE")" || exit 2
           args+=(--baseline "$baseline_path")
         fi
-        # SARIF always lands in the workspace (not just stdout) so later
-        # steps — and the Code Scanning upload below — can consume it.
         if [ -n "$INPUT_OUTPUT_FILE" ]; then
           out_file_path="$(out_rel "$INPUT_OUTPUT_FILE")" || exit 2
           args+=(--output-file "$out_file_path")
@@ -489,16 +451,8 @@ runs:
           args+=(--output-file /out/tf-eu-guard.sarif)
         fi
 
-        # The Python runner executes the installed Checkov package from a
-        # trusted directory and ignores checkout .checkov.yml filters. Keep
-        # the mounted workspace available only as the scan target.
-
-        # The scan's exit code IS the gate (1 = findings at/above
-        # threshold, 2 = bad invocation, 3 = tool failure); let it
-        # propagate.
         set +e
-        # The container output is untrusted: stop workflow-command processing
-        # until the random token is echoed back after the scan.
+        # ADR-0008
         stop_token="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
         case "$stop_token" in
           *[!0-9a-f]*|"") stop_token="" ;;
@@ -508,13 +462,7 @@ runs:
           exit 3
         fi
         echo "::stop-commands::$stop_token"
-        # Hardening: the scanned code is untrusted and Checkov evaluates
-        # Terraform expressions from it (asteval), so the container has no
-        # network (Checkov runs with --skip-download), a read-only root
-        # filesystem, no capabilities, no privilege escalation, and a
-        # read-only workspace. Only /tmp (tmpfs) and /out are writable. The
-        # workspace is mounted at its host path so absolute runner paths in
-        # `path` and `checkov-json` resolve inside the container.
+        # ADR-0008
         docker run --rm \
           --network none \
           --read-only \
@@ -534,10 +482,6 @@ runs:
         echo "::$stop_token::"
         set -e
 
-        # Publish the summary and counts. The container processed untrusted
-        # input, so only well-formed count lines reach $GITHUB_OUTPUT. Files
-        # are absent when the scan failed before writing them.
-        # The container can plant symlinks; never follow them on the host.
         meta="$out_host/.tf-eu-guard"
         if [ ! -L "$meta" ] && [ -d "$meta" ]; then
           if is_true "$INPUT_JOB_SUMMARY" && [ ! -L "$meta/summary.md" ] && [ -f "$meta/summary.md" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
@@ -553,9 +497,6 @@ runs:
           find "$out_host" -type l -exec rm -f {} +
         fi
 
-        # The upload steps follow symlinks and include every descendant of a
-        # matched directory, so each upload target must be absent or a regular
-        # file. Runs even when nothing was written or the scan failed.
         not_regular() {
           [ -L "$1" ] || { [ -e "$1" ] && [ ! -f "$1" ]; }
         }
@@ -596,8 +537,6 @@ runs:
         fi
 
         if [ -n "$(ls -A "$out_host")" ]; then
-          # The checkout is attacker-controlled: a committed symlink at any
-          # destination (directory or file) would redirect the copy elsewhere.
           while IFS= read -r -d '' src; do
             rel="${src#"$out_host"/}"
             refuse_symlink_in_path "$rel"
@@ -610,8 +549,6 @@ runs:
         exit "$status"
 
     - name: Upload HTML reports as artifact
-      # always(): the reports are exactly what you want to inspect when
-      # the severity gate failed the scan step.
       if: ${{ always() && steps.scan.outputs.upload-reports == 'true' && (inputs.output == 'all' || ((inputs.output == 'security' || inputs.output == 'auditor') && inputs.output-file == '')) }}
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:

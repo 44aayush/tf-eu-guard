@@ -539,7 +539,6 @@ def test_exclude_honoured_by_guards(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         run_checkov(tmp_path)
     assert run_checkov(tmp_path, exclude=("fixtures",))["results"]["failed_checks"]
-    # regex semantics, as Checkov's --skip-path
     assert run_checkov(tmp_path, exclude=(r"fix.ures$",))["results"]["failed_checks"]
 
 

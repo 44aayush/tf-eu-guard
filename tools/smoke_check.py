@@ -27,17 +27,12 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BASELINE_FILE = REPO_ROOT / "tools" / "smoke_baselines.json"
 
-# Importable like the tests are (conftest.py does the same sys.path insert):
-# the script may run from anywhere, so make the repo root importable before
-# pulling the single source of truth for the supported IaC types.
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 from tf_eu_guard.constants import SUPPORTED_IAC_TYPES  # noqa: E402
 
 IAC_TYPES = SUPPORTED_IAC_TYPES
 
-# CLI flag to pass for each IaC type. "terraform" is the CLI default, but
-# pass it explicitly so the invocation is self-documenting in any output.
 IAC_TYPE_FLAG = {
     "terraform": ["--iac-type", "terraform"],
     "terraform_plan": ["--iac-type", "terraform_plan"],
@@ -67,8 +62,6 @@ def _scan(path: str, iac_type: str) -> int:
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
-        # --output json prints findings on stdout; exit code 0 without
-        # --fail-on-* flags even when findings exist.
         check=False,
     )
     if result.returncode != 0:
@@ -99,12 +92,6 @@ def check_iac_type(iac_type: str) -> list[str]:
 
     for path, spec in baselines[iac_type].get("vulnerable", {}).items():
         count = _scan(path, iac_type)
-        # Guard against the exact shipped bug: a code path that silently
-        # returns nothing. min is a floor so legitimate registry/check growth
-        # doesn't fail the guard; a vulnerable example must always yield at
-        # least ONE finding, even if the baseline's min was set to 0 (per the
-        # baselines file's own "and > 0" contract). expected is reported for
-        # context.
         floor = max(spec["min"], 1)
         if count < floor:
             failures.append(
@@ -156,8 +143,6 @@ def main() -> int:
         return 1
 
     if all_failures:
-        # Multi-line, specific, with counts — never just "smoke check failed".
-        # Claude Code shows this to the user because we exit 2.
         print("SMOKE CHECK FAILED:", file=sys.stderr)
         for failure in all_failures:
             print(f"  - {failure}", file=sys.stderr)

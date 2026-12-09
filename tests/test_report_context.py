@@ -34,8 +34,6 @@ _VOLATILE = re.compile(
     r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z"
     r"|\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC"
     r"|\b[0-9a-f]{32}\b"
-    # Registry SHA-256 (changes with every registry edit). Anchored on its keys: SARIF
-    # partialFingerprints are 64-hex too, are deterministic, and must stay in the goldens.
     r'|(?<="registry_sha256": ")[0-9a-f]{64}'
     r"|(?<=Registry SHA-256</th><td><code>)[0-9a-f]{64}"
 )
@@ -96,9 +94,6 @@ def test_stdout_reports_are_byte_identical(monkeypatch, tmp_path, capsys, name, 
     _check_golden(f"stdout-{name}", extension, capsys.readouterr().out)
 
 
-# Second golden input: mapped and unmapped findings, inline-suppressed ones of each kind and a
-# passed EUGUARD_POLICY_001 (so no region finding is injected). The baseline lists one mapped
-# and one unmapped finding of it.
 BASELINE_INPUT = REPO_ROOT / "tests" / "fixtures" / "checkov-baseline-tf.json"
 BASELINE_FILE = REPO_ROOT / "tests" / "fixtures" / "report-baseline.json"
 SCENARIOS = [

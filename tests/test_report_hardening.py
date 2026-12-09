@@ -81,7 +81,6 @@ def test_html_reports_carry_csp_and_reference_nothing_external(generator):
     assert f'<meta http-equiv="Content-Security-Policy" content="{CSP}">' in html
     assert "<script" not in html.lower()
     assert "<svg" not in html.lower()
-    # No resource loads: the only URLs are user-facing documentation hrefs.
     assert not re.search(r"\b(src|srcset)\s*=", html)
     assert "<link" not in html.lower()
     assert "@import" not in html and "url(" not in html

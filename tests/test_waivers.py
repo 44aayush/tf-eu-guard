@@ -360,7 +360,6 @@ def test_waived_stderr_count_follows_framework(monkeypatch, tmp_path, capsys):
 def _source_root(monkeypatch, tmp_path):
     def fake_run_checkov(*_a, **_k):
         doc = _doc([LOGS])
-        # A provider region result, so the no-region finding (EUGUARD_POLICY_005) stays silent.
         doc["results"]["passed_checks"] = [
             {
                 "check_id": "EUGUARD_POLICY_001",
@@ -403,9 +402,6 @@ def test_no_discovery_keeps_explicit_waivers_and_config(monkeypatch, tmp_path, c
     )
     assert rc == 0
     assert "ignored" not in capsys.readouterr().err
-
-
-# --- bounds (TEG-01) -----------------------------------------------------------
 
 
 def test_waiver_beyond_max_days_is_not_applied():

@@ -19,7 +19,7 @@ from tf_eu_guard.mapping.loader import load_registry
 from tf_eu_guard.mapping.schema import CHECK_ID_RE
 
 FAKE_KEY = "AKIAFAKEFAKEFAKEFAKE"
-SECRET_HASH = "0123456789abcdef0123456789abcdef01234567"  # Checkov's ``resource`` for secrets
+SECRET_HASH = "0123456789abcdef0123456789abcdef01234567"
 
 
 def _element(check_type, failed=(), parsing_errors=0, passed=(), skipped=()):

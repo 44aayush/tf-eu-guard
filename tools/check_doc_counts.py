@@ -49,8 +49,6 @@ def compute_counts() -> dict[str, int]:
 
     counts["tf_nis2"] = framework_count(TF_CLOUD_REGISTRIES, "NIS2")
     counts["tf_gdpr"] = framework_count(TF_CLOUD_REGISTRIES, "GDPR")
-    # GDPR Art. 32(1) specifically: cloud entries citing an "Art. 32" article.
-    # The Art. 44-only custom checks have their own scope-table row.
     counts["tf_gdpr_32"] = sum(
         1
         for name in TF_CLOUD_REGISTRIES
@@ -80,10 +78,7 @@ def compute_counts() -> dict[str, int]:
     return counts
 
 
-#: (file, regex, expected, what-it-is). ``expected`` names one count key per
-#: capture group; a tuple means several keys in one documented sentence.
-#: Keep in sync with the wording in the docs; if you reword a line, update its
-#: pattern here in the same commit.
+# ADR-0011
 CountKey = str | tuple[str, ...]
 CHECKS: list[tuple[str, re.Pattern[str], CountKey, str]] = [
     ("README.md", re.compile(r"mappings-(\d+)-orange"), "total", "badge total mappings"),
@@ -106,8 +101,6 @@ CHECKS: list[tuple[str, re.Pattern[str], CountKey, str]] = [
     ("README.md", re.compile(r"\*\*Azure\*\* \((\d+)\)"), "azure", "Azure bullet"),
     ("README.md", re.compile(r"\*\*GCP\*\* \((\d+)\)"), "gcp", "GCP bullet"),
     ("README.md", re.compile(r"\*\*Kubernetes\*\* \((\d+)\)"), "kubernetes", "Kubernetes bullet"),
-    # Scope table (row-anchored so column reordering can't silently detach a
-    # number from its row).
     (
         "README.md",
         re.compile(r"\*\*NIS2 Article 21\(2\)\*\* \| ✅ (\d+) cloud check mappings"),

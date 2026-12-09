@@ -250,11 +250,10 @@ def test_no_region_finding_waivable_and_baselined(monkeypatch, tmp_path, capsys)
     )
     report = json.loads(capsys.readouterr().out)
     assert [w["check_id"] for w in report["waived"]] == ["EUGUARD_POLICY_005"]
-    assert code == 1  # CKV_AWS_18 still fails; the region finding no longer does
+    assert code == 1
     assert all(f["check_id"] != "EUGUARD_POLICY_005" for f in report["findings"])
 
     baseline = tmp_path / "baseline.json"
-    # The report carries the real wall-clock timestamp; the baseline must not post-date the pinned day.
     first_report = json.loads(first)
     first_report["scan"]["timestamp"] = "2026-06-01T00:00:00Z"
     baseline.write_text(json.dumps(first_report))
@@ -285,7 +284,6 @@ def _resources_output(*resources, passed=("EUGUARD_GDPR_002",)):
 
 
 def test_module_named_aws_bridge_wrapping_gcp_has_no_aws_finding():
-    # Only the resource-type segment counts: a module called aws_bridge is not an AWS resource.
     output = _resources_output("module.aws_bridge.google_storage_bucket.b")
     assert aws_region_unset_finding(output, custom_checks_loaded=True) is None
     assert aws_region_unset_warning(output, custom_checks_loaded=True) is None
@@ -304,7 +302,7 @@ def test_gcp_warning_ignores_module_named_google_wrapping_aws():
         "module.x.aws_s3_bucket.b",
         'module.x["k"].aws_s3_bucket.b',
         "module.x[0].module.y.aws_s3_bucket.b",
-        "data.aws_iam_policy_document.d",  # data sources counted before, kept consistent
+        "data.aws_iam_policy_document.d",
     ],
 )
 def test_aws_resource_shapes_still_count(resource):
@@ -355,7 +353,7 @@ def _gcp_resources_output(*resources, passed=("EUGUARD_GDPR_005",)):
     for check in output["results"]["passed_checks"]:
         check["check_result"] = {"result": "PASSED"}
     for check in output["results"]["failed_checks"]:
-        check["check_id"] = "CKV_GCP_62"  # a mapped check, so plan mode still has findings
+        check["check_id"] = "CKV_GCP_62"
         check["check_result"] = {"result": "FAILED"}
     output["check_type"] = "terraform"
     output["summary"] = {
@@ -395,7 +393,6 @@ def _gcp_output_with_policy_003():
         (_gcp_resources_output("google_storage_bucket.b", passed=("EUGUARD_POLICY_004",)), True, False),
         (_gcp_resources_output("google_storage_bucket.b", passed=()), False, False),
         (_gcp_resources_output("google_storage_bucket.b", passed=()), True, True),
-        # an EUGUARD result for another cloud (policy 003) proves the custom checks ran
         (_gcp_output_with_policy_003(), False, True),
         (_gcp_resources_output("module.google_bridge.aws_s3_bucket.b"), True, False),
         (_gcp_resources_output("module.aws_bridge.google_storage_bucket.b"), True, True),
@@ -530,8 +527,6 @@ def test_gcp_no_region_finding_on_source_scan(monkeypatch, tmp_path, capsys):
     assert found[0]["resource"] == "provider.google"
 
 
-# --- global (location-less) GCP resource types never imply an unset region ---
-
 _GLOBAL_GCP_RESOURCES = (
     "google_service_account.sa",
     "google_project_iam_member.m",
@@ -548,7 +543,6 @@ _GLOBAL_GCP_RESOURCES = (
 )
 
 
-# Types that carry an optional location, region or zone (falling back to the provider) stay counted.
 _LOCATED_GCP_RESOURCES = (
     "google_cloud_run_v2_service_iam_member.m",
     "google_compute_instance_iam_binding.b",
@@ -566,9 +560,6 @@ def test_gcp_types_with_a_location_argument_still_count(resource):
     assert gcp_region_unset_finding(output, custom_checks_loaded=True) is not None
 
 
-# Compute types whose provider docs (resource pages on the provider's main branch) show no top-level
-# region, location or zone argument. Not listed: google_compute_instance_template (optional region),
-# google_compute_image (storage_locations) and google_compute_snapshot (storage_locations, zone).
 _NEW_GLOBAL_GCP_TYPES = (
     "compute_route",
     "compute_url_map",

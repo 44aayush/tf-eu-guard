@@ -20,7 +20,7 @@ def tracked_markdown_files() -> list[Path]:
 
 def test_markdown_has_no_html_styled_code():
     for path in tracked_markdown_files():
-        if not path.exists():  # tracked but deleted in the working tree
+        if not path.exists():
             continue
         text = path.read_text(encoding="utf-8")
         assert "<pre><code>" not in text, path

@@ -43,11 +43,10 @@ def test_k8s_checkov_io_skip_is_reported_as_suppressed(monkeypatch, tmp_path, ca
     entries = {e["check_id"]: e for e in _json_findings(capsys)}
     assert entries["CKV_K8S_8"]["suppressed"] is True
     assert entries["CKV_K8S_8"]["suppression_reason"] == "liveness probe handled by the sidecar"
-    # An annotation without "=reason" is suppressed with no stated reason.
     assert entries["CKV_K8S_9"]["suppressed"] is True
     assert entries["CKV_K8S_9"]["suppression_reason"] is None
     assert any(not e["suppressed"] for e in entries.values())
-    assert rc == EXIT_OK  # default gate: suppressed findings never fail the run
+    assert rc == EXIT_OK
 
 
 def test_k8s_skip_fail_on_suppressed_and_dev_report(monkeypatch, tmp_path, capsys, repo_root):
@@ -91,7 +90,6 @@ def _render(monkeypatch, tmp_path, capsys, source, output, framework) -> str:
         out_file = tmp_path / f"{output}-{framework}.html"
         run_cli(monkeypatch, tmp_path, *args, "--output", output, "--output-file", str(out_file))
         return out_file.read_text()
-    # dev-html is only produced by --output all
     out_dir = tmp_path / f"all-{framework}"
     run_cli(monkeypatch, tmp_path, *args, "--output", "all", "--output-dir", str(out_dir))
     return next(out_dir.glob("dev_report_*.html")).read_text()
@@ -101,7 +99,6 @@ def _render(monkeypatch, tmp_path, capsys, source, output, framework) -> str:
 def test_framework_filter_applies_to_suppressed_in_every_format(
     monkeypatch, tmp_path, capsys, skipped_only, output
 ):
-    # CKV_AWS_18: NIS2 only. CKV_AWS_145: NIS2 and GDPR.
     nis2 = _render(monkeypatch, tmp_path, capsys, skipped_only, output, "nis2")
     assert "CKV_AWS_18" in nis2 and "CKV_AWS_145" in nis2
     gdpr = _render(monkeypatch, tmp_path, capsys, skipped_only, output, "gdpr")
@@ -511,7 +508,7 @@ def test_sarif_stdout_notes_unmapped_on_stderr_only(monkeypatch, tmp_path, capsy
         "sarif",
     )
     captured = capsys.readouterr()
-    json.loads(captured.out)  # stdout stays pure SARIF
+    json.loads(captured.out)
     assert "unmapped Checkov finding(s) included" in captured.err
 
 
@@ -588,7 +585,6 @@ def test_codebuild_env_defensive_shapes():
         ]
     }
     assert check.scan_resource_conf(nested) == CheckResult.FAILED
-    # A secret-manager typed variable is a reference, not plaintext.
     nested["environment"][0]["environment_variable"][0][0]["type"] = ["SECRETS_MANAGER"]
     assert check.scan_resource_conf(nested) == CheckResult.PASSED
 

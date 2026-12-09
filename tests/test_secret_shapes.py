@@ -24,7 +24,7 @@ REFERENCES = [
     "random_password.db[0].result",
     'var.passwords["db"]',
     "try(var.pw, null)",
-    "try(var.pw,None)",  # Checkov's normalised form
+    "try(var.pw,None)",
     "sensitive(var.pw)",
     "${var.x}",
     "${var.a}${var.b}",

@@ -36,9 +36,6 @@ class RegistryValidationError(ValueError):
     """Raised when a registry file violates the mapping schema."""
 
 
-# These namespaces are part of the runtime contract: a package with one of
-# them missing cannot produce a complete compliance report, even if the YAML
-# files that remain are individually valid.
 EXPECTED_REGISTRY_NAMESPACES = ("aws", "azure", "gcp", "kubernetes")
 
 
@@ -155,7 +152,7 @@ def _validate_entry(
             and framework is Framework.POLICY
             and article["article"].startswith("Policy ")
         ):
-            continue  # overlay policy articles are user-defined; any title is fine
+            continue
         canonical = canonical_article_title(framework, article["article"])
         if canonical is None:
             elsewhere = sorted(
@@ -261,7 +258,6 @@ class LoadedRegistry:
     mappings: dict[str, ComplianceMapping]
     overridden: list[str] = dataclasses.field(default_factory=list)
     file_stats: dict[Path, tuple[int, int]] = dataclasses.field(default_factory=dict)
-    # every file read, bundled first then overlays, in load order (provenance digest)
     files: list[Path] = dataclasses.field(default_factory=list)
 
     @property

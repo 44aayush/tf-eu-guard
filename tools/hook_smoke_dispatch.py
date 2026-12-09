@@ -42,8 +42,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SMOKE_CHECK = REPO_ROOT / "tools" / "smoke_check.py"
 
-# Make the package importable (conftest.py does the same sys.path insert) so
-# the IaC-type list has a single source of truth.
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 from tf_eu_guard.constants import SUPPORTED_IAC_TYPES  # noqa: E402
@@ -106,10 +104,8 @@ def main() -> int:
         payload = json.load(sys.stdin)
     except json.JSONDecodeError as exc:
         print(f"hook_smoke_dispatch: could not parse tool input JSON: {exc}", file=sys.stderr)
-        return 0  # Malformed hook input is never a finding — don't block the user.
+        return 0
 
-    # PostToolUse payload: {"tool_name": ..., "tool_input": {"file_path": ...},
-    # "tool_response": ...}. Older MultiEdit used "edits"; accept both.
     tool_input = payload.get("tool_input") or {}
     file_path = (
         tool_input.get("file_path")
@@ -129,8 +125,6 @@ def main() -> int:
     if not iac_types:
         return 0
 
-    # One smoke_check.py invocation per IaC type (keeps the "scoped to one
-    # --iac-type" contract: each check only scans that type's examples).
     worst_exit = 0
     for iac_type in iac_types:
         print(

@@ -60,7 +60,6 @@ def test_extract_skipped_checks_carries_reason(repo_root):
     reasons = {c["check_id"]: c["suppression_reason"] for c in skipped}
     assert reasons["CKV_AWS_18"] == REASON_18
     assert reasons["CKV_AWS_13"] == REASON_13
-    # Checkov's "No comment provided" placeholder means no reason was given.
     assert reasons["CKV_AWS_145"] is None
     assert reasons["CKV_AWS_15"] is None
     assert [c["check_id"] for c in extract_failed_checks(data)] == ["CKV_AWS_24"]
@@ -154,7 +153,6 @@ def test_dev_report_lists_suppressed_section(monkeypatch, tmp_path, capsys, fixt
     assert REASON_18 in out
     assert REASON_13 in out
     assert NO_REASON in out
-    # The summary counts only the active finding.
     assert "Total Findings: 1" in out
 
 
@@ -186,7 +184,6 @@ def test_dev_report_clean_message_kept_without_suppressions(monkeypatch, tmp_pat
 def test_html_reports_list_suppressed(monkeypatch, tmp_path, fixture_path, output):
     out_file = tmp_path / "report.html"
     if output == "dev-html":
-        # The dev HTML report is produced by --output all.
         rc = run_cli(
             monkeypatch,
             tmp_path,
@@ -284,7 +281,6 @@ def test_sarif_marks_suppressed_results(monkeypatch, tmp_path, capsys, fixture_p
     assert results["CKV_AWS_13"]["suppressions"] == [
         {"kind": "inSource", "justification": REASON_13}
     ]
-    # No stated reason: still suppressed, but no invented justification.
     assert results["CKV_AWS_145"]["suppressions"] == [{"kind": "inSource"}]
     assert results["CKV_AWS_15"]["suppressions"] == [{"kind": "inSource"}]
 
@@ -381,7 +377,6 @@ def test_fail_on_suppressed_off_by_default_and_without_suppressions(
 
 
 def test_framework_filter_applies_to_suppressed(monkeypatch, tmp_path, capsys, skipped_only_path):
-    # CKV_AWS_18 maps to NIS2 only; CKV_AWS_145 maps to NIS2 and GDPR.
     def suppressed_ids(framework):
         run_cli(
             monkeypatch,

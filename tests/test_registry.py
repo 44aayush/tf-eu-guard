@@ -31,10 +31,6 @@ from tf_eu_guard.mapping.loader import (
 from tf_eu_guard.mapping.requirements import ARTICLE_TITLES
 from tf_eu_guard.models import Framework, Severity
 
-# "Art. 21(2)(i)", "Art. 32(1)(a)", the sub-point-less "Art. 21(2)", or a bare
-# top-level article like "Art. 44" (GDPR Chapter V transfers have no numbered
-# paragraph). Project policy references use the same registry article field but
-# are explicitly outside the regulatory article inventory.
 ARTICLE_RE = re.compile(r"^(?:Art\. \d+(\(\d+\))?(\([a-z]\))?|Policy [A-Za-z0-9_.-]+)$")
 CHECK_ID_RE = re.compile(
     r"^(CKV2?_(AWS|AZURE|GCP|K8S|TF)_\d+|CKV_SECRET_\d+|EUGUARD_[A-Z0-9]+_\d+)$"
@@ -46,8 +42,6 @@ def test_registry_loads_nonempty(registry):
 
 
 def test_registry_has_expected_volume(registry):
-    # Phase 2 target was 15-20; the shipped registry exceeds it. A floor guards
-    # against accidental mass-deletion without being brittle to future growth.
     assert 20 <= len(registry) <= 300, f"unexpected mapping count: {len(registry)}"
 
 
@@ -456,8 +450,6 @@ def test_registry_ids_exist_in_checkov(repo_root):
         graph_dir = Path(checkov.__file__).parent / framework / "checks" / "graph_checks"
         if not graph_dir.is_dir():
             continue
-        # Graph checks may sit directly in graph_checks/ (kubernetes) or in
-        # per-provider subdirectories (terraform).
         for jf in graph_dir.rglob("*.json"):
             try:
                 data = json.loads(jf.read_text())
@@ -470,7 +462,6 @@ def test_registry_ids_exist_in_checkov(repo_root):
     for rf in mapping_dir.glob("registry-*.yaml"):
         registry_ids.update(yaml.safe_load(rf.read_text()))
 
-    # Secrets checks are generated from Checkov's own type-to-ID table.
     from checkov.secrets.runner import SECRET_TYPE_TO_ID
 
     checkov_ids.update(SECRET_TYPE_TO_ID.values())
@@ -482,12 +473,6 @@ def test_registry_ids_exist_in_checkov(repo_root):
         f"Checkov (rename/removal upstream?): {missing}"
     )
 
-
-# --- end2end stack: every check that fires is mapped (zero unmapped) ------------
-# The claim "a scan of examples/end2end/ produces zero unmapped findings" is
-# repeated across the docs. This test makes it executable from a committed
-# real-Checkov capture, so a registry edit that drops an end2end check fails
-# CI instead of silently degrading that scan to unmapped.
 
 END2END_FIXTURE = "tests/fixtures/checkov-end2end-tf.json"
 
@@ -512,13 +497,6 @@ def test_end2end_findings_are_all_mapped(repo_root, registry):
         f"now reports them as unmapped: {unmapped}"
     )
 
-
-# --- Registry expansion: CloudTrail / CodeBuild / ECS / ElastiCache / Aurora ---
-# These IDs were originally confirmed from the historical Checkov 3.3.13
-# capture of the corresponding examples/end2end/*.tf fixtures, then authored.
-# Current runtime verification uses live Checkov 3.4.5 scans. The tests guard
-# the mapping (not the capture): if an entry is removed, the finding goes back
-# to being unmapped.
 
 EXPANSION_IDS = {
     # cloudtrail.tf

@@ -16,8 +16,6 @@ from pathlib import Path
 
 import pytest
 
-# tools/ is not a package; put it on sys.path to import its modules (and let
-# ``--cov=tools`` measure them).
 TOOLS_DIR = Path(__file__).resolve().parents[1] / "tools"
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
@@ -135,7 +133,7 @@ def test_main_failure_exits_two(monkeypatch, baseline_file, fake_scan, capsys):
     assert _run_main(monkeypatch, ["--iac-type", "terraform"]) == 2
     err = capsys.readouterr().err
     assert "SMOKE CHECK FAILED:" in err
-    assert "examples/vuln" in err  # specific, with counts — never just "failed"
+    assert "examples/vuln" in err
 
 
 def test_main_error_exits_one(monkeypatch, baseline_file, fake_scan, capsys):

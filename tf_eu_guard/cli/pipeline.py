@@ -44,13 +44,10 @@ class ScanFindings:
     registry: LoadedRegistry | None = None
     passed: list[EnrichedFinding] = field(default_factory=list)
     waived: list[EnrichedFinding] = field(default_factory=list)
-    # Human-readable settings that reduce findings; every report prints them.
     weakening_settings: list[str] = field(default_factory=list)
     baselined: list[EnrichedFinding] = field(default_factory=list)
     baselined_unmapped: list[dict[str, Any]] = field(default_factory=list)
     checkov_summary: dict[str, Any] = field(default_factory=dict)
-    # (active + baselined, suppressed, waived) before --changed-since filtering; the
-    # requirement matrix must not change with that flag. None means no filtering.
     matrix_inputs: (
         tuple[list[EnrichedFinding], list[EnrichedFinding], list[EnrichedFinding]] | None
     ) = None
@@ -58,7 +55,6 @@ class ScanFindings:
     provenance: dict[str, Any] = field(default_factory=dict)
     waiver_path: Path | None = None
     baseline_origin: str = ""
-    # False when the --baseline is an array report, which cannot record unmapped findings.
     baseline_covers_unmapped: bool = True
 
 
@@ -211,10 +207,8 @@ def load_scan_findings(
                 download_external_modules=getattr(args, "download_external_modules", False),
                 secrets=bool(extra_types),
             )
-    findings = checkov_runner.extract_failed_checks(checkov_output)  # also validates the shape
+    findings = checkov_runner.extract_failed_checks(checkov_output)
     if args.iac_type == "terraform":
-        # The warning stays for the CI log (it carries the plan-mode hint); the same condition
-        # also becomes one registry-backed finding per cloud, so a gate can act on it.
         region_findings = []
         for finding_fn, warning_fn in (
             (aws_region_unset_finding, aws_region_unset_warning),
@@ -228,7 +222,7 @@ def load_scan_findings(
             if region_finding:
                 region_findings.append(region_finding)
         if region_findings:
-            # Appended after both predicates ran, so one injected finding cannot steer the other.
+            # ADR-0002
             checkov_output["results"].setdefault("failed_checks", []).extend(region_findings)
             findings = checkov_runner.extract_failed_checks(checkov_output)
     skipped = checkov_runner.extract_skipped_checks(checkov_output)
@@ -265,8 +259,6 @@ def load_scan_findings(
     baseline_path = getattr(args, "baseline", None)
     if baseline_path:
         baseline = load_baseline(baseline_path)
-        # A mapping change between scans (registry overlay or upgrade) must not make a
-        # known finding look new, so both sides match against every baseline key.
         known_keys = baseline.keys | baseline.unmapped_keys
         baseline_covers_unmapped = baseline.covers_unmapped
         if not baseline_covers_unmapped:

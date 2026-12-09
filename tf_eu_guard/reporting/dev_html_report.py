@@ -146,7 +146,6 @@ def _render(
             "Checkov run.</p></div>"
         )
     else:
-        # Group by file; files sorted alphabetically for a stable, navigable layout.
         by_file: dict[str, list[EnrichedFinding]] = {}
         for f in findings:
             by_file.setdefault(f.file_path, []).append(f)

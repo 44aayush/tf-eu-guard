@@ -37,10 +37,6 @@ from tf_eu_guard.checks.nis2.secrets_in_code import (
 )  # noqa: E402
 from tf_eu_guard.regions import EUSC_REGIONS
 
-# --- EUGUARD_POLICY_001: residency policy enforcement (provider check) --
-# The tests below pin the strict ``eusc`` policy (the 0.7.x behaviour); the
-# default eu-eea policy and custom allowlists are covered in test_residency.py.
-
 
 @pytest.fixture(autouse=True)
 def _eusc_policy(monkeypatch):
@@ -48,12 +44,6 @@ def _eusc_policy(monkeypatch):
     monkeypatch.delenv("TF_EU_GUARD_ALLOWED_REGIONS", raising=False)
 
 
-# Every "eu"-prefixed region in AWS's commercial partition (verified against
-# the AWS "Regions and Zones" reference and botocore's partition data,
-# 2026-09). Under this project's EUSC-only policy ALL of them fail: the six
-# EU/EEA ones are GDPR-permissible but not part of the Sovereign Cloud, and
-# London/Zurich are GDPR third countries on top of that. When AWS launches
-# a new eu- region, add it here to force the classification decision.
 _COMMERCIAL_EU_PREFIXED_REGIONS = {
     "eu-central-1",
     "eu-central-2",
@@ -65,8 +55,6 @@ _COMMERCIAL_EU_PREFIXED_REGIONS = {
     "eu-west-3",
 }
 
-# The only acceptable deployment targets: regions of the AWS European
-# Sovereign Cloud (EUSC partition in botocore's endpoint data).
 _EUSC_REGIONS = {"eusc-de-east-1"}
 
 
@@ -76,8 +64,6 @@ _EUSC_REGIONS = {"eusc-de-east-1"}
         ("eusc-de-east-1", CheckResult.PASSED),  # Brandenburg, Germany
         ("EUSC-DE-EAST-1", CheckResult.PASSED),
         ("  eusc-de-east-1  ", CheckResult.PASSED),
-        # Commercial EU regions: GDPR-permissible, but outside the Sovereign
-        # Cloud — this project's policy fails them.
         ("eu-central-1", CheckResult.FAILED),  # Frankfurt
         ("eu-west-1", CheckResult.FAILED),  # Ireland
         ("eu-west-3", CheckResult.FAILED),  # Paris
@@ -85,21 +71,15 @@ _EUSC_REGIONS = {"eusc-de-east-1"}
         ("eu-south-1", CheckResult.FAILED),  # Milan
         ("eu-south-2", CheckResult.FAILED),  # Spain
         ("EU-WEST-1", CheckResult.FAILED),
-        # "eu-" is a geographic label, not EU membership
-        ("eu-west-2", CheckResult.FAILED),  # London, UK (Brexit)
-        ("eu-central-2", CheckResult.FAILED),  # Zurich, Switzerland
+        ("eu-west-2", CheckResult.FAILED),
+        ("eu-central-2", CheckResult.FAILED),
         ("us-east-1", CheckResult.FAILED),
         ("ap-southeast-2", CheckResult.FAILED),
         ("me-south-1", CheckResult.FAILED),
-        # Air-gapped partition sharing the eu- prefix — not commercial AWS
         ("eu-isoe-west-1", CheckResult.FAILED),
-        # Invalid / non-existent region strings fail closed
         ("eu-garbage-9", CheckResult.FAILED),
-        ("eusc-de-1", CheckResult.FAILED),  # wrong EUSC code — pinned exactly
-        # Unresolved variable references fail closed: a deployment target
-        # that can't be proven statically is flagged, not waved through.
-        # Checkov renders a bare reference as raw text ("var.region") —
-        # no ${} wrapper.
+        ("eusc-de-1", CheckResult.FAILED),
+        # ADR-0002
         ("var.region", CheckResult.FAILED),
         ("${var.region}", CheckResult.FAILED),
         ("local.region", CheckResult.FAILED),
@@ -113,7 +93,7 @@ def test_region_literal_pass_fail(region, expected):
 @pytest.mark.parametrize(
     "conf",
     [
-        {},  # no region → inherited at apply time
+        {},
         {"region": []},
         {"region": ["   "]},
         {"region": [None]},
@@ -194,19 +174,16 @@ def test_region_aliased_providers_live(repo_root):
     )
     flagged = {c["resource"] for c in findings if c["check_id"] == "EUGUARD_POLICY_001"}
 
-    # eu-prefixed third countries must produce findings on their own alias.
     assert "aws.london" in flagged
     assert "aws.zurich" in flagged
-    # Commercial EU region: GDPR-permissible, but outside the Sovereign Cloud.
     assert "aws.frankfurt" in flagged
     assert "aws.sovereign" not in flagged
-    # Unresolved variable with no default: fail closed, don't silently pass.
     assert "aws.bare_variable" in flagged
 
 
 def _run_secret_check(entity_type: str, conf: dict) -> CheckResult:
     check = HardcodedSecrets()
-    check.entity_type = entity_type  # set by Checkov's scan_entity_conf in real runs
+    check.entity_type = entity_type
     return check.scan_resource_conf(conf)
 
 
@@ -434,7 +411,7 @@ def test_k8s_secret_manifest_literal_fails(field):
 @pytest.mark.parametrize(
     "conf",
     [
-        {"metadata": {"name": "app-credentials"}},  # no data at all (operator-managed)
+        {"metadata": {"name": "app-credentials"}},
         {"data": {}, "stringData": {}},
         {"data": {"password": ""}},
     ],
@@ -507,7 +484,6 @@ def test_k8s_checks_identity():
     """K8s variants use their own registry entry so Terraform remediation
     cannot leak into Kubernetes reports."""
     assert K8sSecretManifestHardcodedSecrets().id == "EUGUARD_NIS2_002"
-    # The container-env check has its own ID so a report can tell the rules apart.
     assert K8sContainerEnvHardcodedSecrets().id == "EUGUARD_NIS2_003"
     assert K8sSecretManifestHardcodedSecrets().id != K8sContainerEnvHardcodedSecrets().id
     assert "Secret" in K8sSecretManifestHardcodedSecrets().supported_specs

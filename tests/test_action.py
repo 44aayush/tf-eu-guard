@@ -179,8 +179,6 @@ def test_upload_conditions_use_normalised_boolean_outputs():
     assert "inputs.upload-sarif ==" not in text
     assert "steps.scan.outputs.upload-sarif == 'true'" in text
     run = _scan_run()
-    # Uploads start disabled; the real values are written only after the
-    # upload-target check passes.
     assert run.index('echo "upload-reports=false"') < run.index("docker run")
     assert run.index('echo "upload-sarif=false"') < run.index("docker run")
     assert run.rindex('echo "upload-reports=$upload_reports"') > run.index("docker run")
@@ -190,7 +188,7 @@ def test_upload_conditions_use_normalised_boolean_outputs():
 def _shell_helpers() -> str:
     """The is_true and out_rel functions, extracted verbatim from the Action."""
     run = _scan_run()
-    is_true = run[run.index("is_true() {") : run.index("# Normalised values")]
+    is_true = run[run.index("is_true() {") : run.index('echo "upload-reports=false"')]
     out_rel = run[run.index("out_rel() {") : run.index("args=()")]
     return is_true + out_rel
 
@@ -361,7 +359,6 @@ def _run_action(tmp_path, bash, no_gh=False, **extra):
     stub.chmod(0o755)
     path = os.environ["PATH"]
     if no_gh:
-        # A real gh may sit beside the coreutils, so PATH becomes symlinks to just the tools used.
         tools_dir = tmp_path / "tools"
         tools_dir.mkdir(exist_ok=True)
         for (
@@ -413,7 +410,6 @@ def _run_action(tmp_path, bash, no_gh=False, **extra):
     return result, argv, out.read_text(encoding="utf-8") if out.exists() else ""
 
 
-# The copy-back step uses GNU `cp --remove-destination`; the Action supports Linux runners only.
 needs_gnu_cp = pytest.mark.skipif(
     sys.platform == "darwin", reason="copy-back needs GNU cp (Linux runners only)"
 )
@@ -421,8 +417,6 @@ needs_gnu_cp = pytest.mark.skipif(
 
 def _bash_or_skip() -> str:
     if sys.platform == "win32":
-        # The scan script targets Linux runners only (Linux Docker); Git Bash on
-        # Windows mangles the -c script, ':'-joined PATH, drive paths and symlinks.
         pytest.skip("action scan script runs only on Linux runners")
     bash = _find_bash()
     if bash is None:
@@ -571,7 +565,6 @@ def test_action_writes_job_summary_and_count_outputs(tmp_path):
     assert "critical=1" in gh_output
     assert "total=3" in gh_output
     assert "exit-code=1" in gh_output
-    # Only validated lines are forwarded from the (untrusted) container output.
     assert "rm -rf" not in gh_output
     assert "high=x" not in gh_output
     assert "--summary-file" in argv
@@ -581,7 +574,6 @@ def test_action_writes_job_summary_and_count_outputs(tmp_path):
 
 
 def test_action_baselined_output_unchanged(tmp_path):
-    # Both groups non-empty: `baselined` stays the mapped count, the unmapped one is separate.
     bash = _bash_or_skip()
     result, _, gh_output = _run_action(tmp_path, bash, STUB_EXIT="1")
     assert result.returncode == 1, result.stderr
@@ -984,7 +976,6 @@ def test_action_refusal_message_neutralises_workflow_commands_in_filenames(tmp_p
     result, _, _ = _run_action(tmp_path, bash, INPUT_UPLOAD_REPORTS="true")
     assert result.returncode == 2
     lines = (result.stdout + result.stderr).splitlines()
-    # The Action's own bracket (32 hex digits) is expected; a filename must not add another.
     forged = [
         ln
         for ln in lines

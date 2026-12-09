@@ -32,17 +32,13 @@ _INVALID_INPUT_ERRORS = (
 
 def exit_code_for(error: Exception) -> int:
     """Map an exception to the documented invalid-input or runtime exit code."""
-    # The registry ships with the tool, so a malformed registry is a runtime
-    # failure rather than invalid user input (it is a ValueError subclass).
+    # ADR-0006
     if isinstance(error, (RegistryValidationError, CheckovRuntimeError)):
         return EXIT_RUNTIME_FAILURE
-    # An encode failure outside output writing is an internal bug, not input.
     if isinstance(error, UnicodeEncodeError):
         return EXIT_RUNTIME_FAILURE
     if isinstance(error, _INVALID_INPUT_ERRORS):
         return EXIT_INVALID_INPUT
-    # Remaining ValueErrors are raised by explicit argument validation
-    # (unsupported iac_type, wrong target kind, bad region list).
     if isinstance(error, ValueError):
         return EXIT_INVALID_INPUT
     return EXIT_RUNTIME_FAILURE
@@ -60,7 +56,7 @@ def handle_scan_error(error: Exception) -> int:
     detail = str(error)
     stderr = getattr(error, "stderr", None)
     if stderr:
-        # Checkov stderr echoes scanned content: indent so no line starts with "::".
+        # ADR-0004
         relayed = "\n".join(f"  {sanitize(line)}" for line in str(stderr).rstrip().splitlines())
         detail += f"\nCheckov stderr:\n{relayed}"
     print(f"Error ({label}): {detail}", file=sys.stderr)

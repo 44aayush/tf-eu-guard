@@ -64,7 +64,7 @@ def test_git_commit_has_no_dirty_suffix(tmp_path):
     clean = git_commit(tmp_path)
     assert clean and re.fullmatch(r"[0-9a-f]{40}", clean)
     (tmp_path / "f.txt").write_text("2", encoding="utf-8")
-    assert git_commit(tmp_path / "f.txt") == clean  # no status: it can run filters
+    assert git_commit(tmp_path / "f.txt") == clean
 
 
 def test_json_object_has_provenance(monkeypatch, tmp_path, capsys):
@@ -143,7 +143,6 @@ def test_evidence_dir_allows_existing_empty_and_keeps_output(monkeypatch, tmp_pa
 
 
 def test_checkov_json_run_records_no_commit(monkeypatch, tmp_path, capsys):
-    # The fixture sits inside this git repo; its commit must not be claimed as the scan's.
     run_cli(
         monkeypatch, tmp_path, "--checkov-json", _abs(FIXTURE),
         "--output", "json", "--json-format", "object",
@@ -295,7 +294,7 @@ def _filter_repo(tmp_path, marker):
     git("commit", "-q", "-m", "x")
     git("config", "filter.evil.clean", f"touch '{marker.as_posix()}'; cat")
     (repo / "a.tf").write_text("bbbb\n")
-    os.utime(repo / ".git" / "index", (1, 1))  # nonzero: git treats mtime 0 as "not racy"
+    os.utime(repo / ".git" / "index", (1, 1))
     return repo
 
 

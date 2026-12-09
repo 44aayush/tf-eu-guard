@@ -85,7 +85,6 @@ def collect_regions(resource_type: str, conf: dict[str, Any]) -> list[RegionRef]
         for raw, key in _walk(conf, path, ""):
             arn = _as_region(raw)
             match = _BACKUP_ARN_RE.match(arn) if arn else None
-            # An unresolved ARN (variable or interpolation) names no region.
             if match:
                 refs.append(RegionRef(match.group(1), key))
     return refs

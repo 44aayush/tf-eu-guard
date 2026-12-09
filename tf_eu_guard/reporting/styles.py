@@ -21,8 +21,6 @@ SEVERITY_ORDER: list[Severity] = [
     Severity.INFO,
 ]
 
-# Accessible, print-friendly palette (works on white backgrounds and in PDF export)
-# for the HTML reports.
 SEVERITY_COLOR: dict[Severity, str] = {
     Severity.CRITICAL: "#c0392b",
     Severity.HIGH: "#e67e22",
@@ -39,8 +37,6 @@ SEVERITY_COLOR_TERMINAL: dict[Severity, str] = {
     Severity.INFO: "dim",
 }
 
-# Text color per severity badge, chosen so the text/background pair reaches at
-# least 4.5:1 (WCAG AA). White fails on the light HIGH/MEDIUM/INFO fills.
 BADGE_TEXT_COLOR: dict[Severity, str] = {
     Severity.CRITICAL: "#ffffff",
     Severity.HIGH: "#1a1a1a",
@@ -49,27 +45,19 @@ BADGE_TEXT_COLOR: dict[Severity, str] = {
     Severity.INFO: "#1a1a1a",
 }
 
-# Restrictive Content-Security-Policy for the self-contained HTML reports.
-# They use embedded CSS (including style attributes) and no scripts, images
-# or other external resources, so everything else is denied.
+# ADR-0004
 CSP_META = (
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
     "style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'\">"
 )
 
 FRAMEWORK_ORDER: list[Framework] = [Framework.NIS2, Framework.GDPR, Framework.POLICY]
-# Public documentation links must work for users running an installed wheel;
-# the repository's docs/ files are not included in the distribution. The
-# report's installed version selects its matching source tag.
 FRAMEWORK_DOC: dict[Framework, str] = {
     Framework.NIS2: "nis2-mapping.md",
     Framework.GDPR: "gdpr-mapping.md",
     Framework.POLICY: "DECISIONS.md",
 }
 
-# Per-report embedded stylesheets. Each is layout-specific (the security
-# report groups by severity, the auditor report by article, the dev HTML
-# report by file) — deliberately NOT merged into one base stylesheet.
 SECURITY_CSS = """
   :root { color-scheme: light dark; }
   * { box-sizing: border-box; }

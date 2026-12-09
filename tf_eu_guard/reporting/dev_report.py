@@ -90,8 +90,7 @@ def generate_dev_report(
         baselined_unmapped: Unmapped findings already in the ``--baseline`` report;
             counted as known, listed in full when ``list_baselined_unmapped`` is set
     """
-    # soft_wrap: never let Rich re-wrap a line, which could move text to column 0;
-    # emoji=False: no :code: substitution inside untrusted names
+    # ADR-0004
     console = Console(soft_wrap=True, emoji=False)
 
     def print_unmapped() -> None:
@@ -127,7 +126,6 @@ def generate_dev_report(
         console.print(line)
 
     if not findings and not unmapped_count:
-        # Only suppressed/waived findings — not a clean bill of health.
         console.print(
             f"[yellow]No active findings; {len(suppressed_list)} suppressed by "
             f"inline comment, {len(waived_list)} waived, {known_total} known in "
@@ -139,8 +137,6 @@ def generate_dev_report(
         return
 
     if not findings:
-        # Unmapped findings only — the scan is NOT clean, say so explicitly
-        # instead of printing the "no findings" success banner.
         console.print(
             f"[yellow]No mapped compliance findings, but {unmapped_count} unmapped "
             f"Checkov finding(s) exist (no current EU regulatory mapping):[/yellow]"
@@ -231,9 +227,7 @@ def generate_dev_report(
                 for line in finding.remediation.strip().split("\n"):
                     console.print(f"      [dim]{escape(line)}[/dim]")
 
-            # Guideline link — scheme-validated: a javascript: guideline must
-            # not become a clickable link in terminal markup either, and Rich
-            # [link=...] interpolates the value raw (no markup escaping).
+            # ADR-0004
             guideline = safe_guideline(finding.guideline)
             if guideline:
                 console.print(f"\n    [link={escape(guideline)}]→ Documentation[/link]")

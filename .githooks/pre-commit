@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Local quality gate. Runs the same checks as the CI lint job (ruff check,
-# ruff format --check, mypy) and does not modify files or run the test suite.
-# The development environment is created only when it is missing.
-
 set -euo pipefail
 
 REPO_ROOT="$(git rev-parse --show-toplevel)"
@@ -43,7 +39,6 @@ run_check() {
   fi
 }
 
-# Keep these commands identical to the lint job in .github/workflows/ci.yml.
 run_check ruff "$VENV_PYTHON" -m ruff check .
 run_check "ruff format --check" "$VENV_PYTHON" -m ruff format --check .
 run_check mypy "$VENV_PYTHON" -m mypy --ignore-missing-imports tf_eu_guard tools

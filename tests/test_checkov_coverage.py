@@ -49,15 +49,12 @@ def test_untriaged_is_not_an_error():
 
 def test_stale_registry_id_fails_check():
     mapped = {"CKV_AWS_1", "CKV_AWS_999", "EUGUARD_POLICY_001", "CKV_SECRET_6"}
-    # Custom and secrets IDs are outside the Checkov catalogue prefixes.
     assert gcc.stale_ids(CATALOGUE, mapped) == ["CKV_AWS_999"]
     assert any("CKV_AWS_999" in p for p in gcc.problems(CATALOGUE, mapped, {}, {}))
     assert gcc.problems(CATALOGUE, mapped, {}, {"CKV_AWS_999": "removed upstream"}) == []
 
 
 def test_triage_id_absent_from_catalogue_fails():
-    # Neither list may keep an ID that Checkov no longer defines, unless it is still in a registry
-    # (a known_stale entry for an ID the registry still maps stays allowed).
     found = gcc.problems(CATALOGUE, set(), {"CKV_AWS_998": "gone"}, {"CKV_AWS_997": "gone"})
     assert any("CKV_AWS_998" in p for p in found)
     assert any("CKV_AWS_997" in p for p in found)

@@ -77,11 +77,9 @@ class EURegionEnforcement(BaseProviderCheck):
         """
         region = unwrap_checkov_scalar(conf.get("region"))
 
-        # Region not set on this provider block → inherited at apply time.
         if region is None:
             return CheckResult.UNKNOWN
 
-        # Blank / non-string → no usable signal either way.
         if not isinstance(region, str) or not region.strip():
             return CheckResult.UNKNOWN
 

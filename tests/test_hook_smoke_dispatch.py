@@ -16,8 +16,6 @@ from pathlib import Path
 
 import pytest
 
-# tools/ is not a package; put it on sys.path to import its modules (and let
-# ``--cov=tools`` measure them).
 TOOLS_DIR = Path(__file__).resolve().parents[1] / "tools"
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
@@ -35,7 +33,7 @@ def test_runner_and_cli_route_to_all_types():
     assert hook_smoke_dispatch.types_for_path("tf_eu_guard/cli/app.py") == ALL_TYPES
     assert hook_smoke_dispatch.types_for_path("tf_eu_guard/checkov/process.py") == ALL_TYPES
     assert hook_smoke_dispatch.types_for_path("tf_eu_guard/mapping/loader.py") == ALL_TYPES
-    assert hook_smoke_dispatch.types_for_path("tf_eu_guard/cli.py") is None  # module is gone
+    assert hook_smoke_dispatch.types_for_path("tf_eu_guard/cli.py") is None
 
 
 def test_every_routed_prefix_exists_in_repo():

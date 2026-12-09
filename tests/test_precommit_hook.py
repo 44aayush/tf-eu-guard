@@ -46,8 +46,6 @@ def _bin_available(name: str) -> bool:
     return shutil.which(name) is not None or (Path(sys.executable).parent / name).exists()
 
 
-# Only the subprocess-based integration tests are conditional; the hermetic
-# wiring test below always runs.
 integration_skip = pytest.mark.skipif(
     not (
         _bin_available("pre-commit")
@@ -69,13 +67,10 @@ def test_hook_definition_wiring(repo_root: Path):
     assert isinstance(hook, list) and len(hook) == 1
     entry = hook[0]
     assert entry["id"] == "tf-eu-guard"
-    # The linchpin: without this, pre-commit appends every matched .tf file as
-    # a positional argument and the CLI errors out.
+    # ADR-0006
     assert entry["pass_filenames"] is False
     assert "HIGH or CRITICAL mapped findings" in entry["description"]
-    # The entry + args must be exactly what the CLI can parse with no path.
     assert entry["entry"] == "tf-eu-guard scan"
-    # Keep the hook's HIGH-or-worse mapped-finding threshold explicit.
     assert entry["args"] == ["--output", "dev", "--fail-on-severity", "HIGH"]
 
 
@@ -86,10 +81,8 @@ def test_uv_development_hook_bootstraps_tools_and_runs_quality_gate(repo_root: P
     assert hook.startswith("#!/usr/bin/env bash")
     assert "uv venv --python 3.11" in hook
     assert 'uv pip install --python "$VENV_PYTHON" -e ".[dev]"' in hook
-    # Windows venvs use Scripts/python.exe; POSIX venvs use bin/python.
     assert "$VENV_DIR/Scripts/python.exe" in hook
     assert "$VENV_DIR/bin/python" in hook
-    # Check-only: the hook must not rewrite files during a commit.
     assert "ruff format --check ." in hook
     assert "-m ruff format ." not in hook
     assert "-m ruff check ." in hook
@@ -158,8 +151,6 @@ def _make_fixture_repo(
 
 def _run_precommit(repo: Path) -> subprocess.CompletedProcess:
     env = os.environ.copy()
-    # Make the running interpreter's scripts (incl. tf-eu-guard) resolvable by
-    # the language: system hook.
     env["PATH"] = f"{Path(sys.executable).parent}{os.pathsep}{env.get('PATH', '')}"
     env.setdefault("HOME", str(Path.home()))
     return subprocess.run(
