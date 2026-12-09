@@ -131,9 +131,6 @@ def _values_look_committed(values: dict) -> bool:
     return False
 
 
-# Each check has its own ID (EUGUARD_NIS2_002 Secret manifests, EUGUARD_NIS2_003
-# container env vars).  Keep the historical ``check`` export for Checkov's external-check loader while making
-# the reassignment explicit to the type checker.
 check: K8sSecretManifestHardcodedSecrets | K8sContainerEnvHardcodedSecrets = (
     K8sSecretManifestHardcodedSecrets()
 )

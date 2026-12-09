@@ -20,7 +20,6 @@ if TYPE_CHECKING:
 _COMMIT_ENV = "TF_EU_GUARD_COMMIT"
 _COMMIT_RE = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
 
-# Arguments that are not scan options.
 _NOT_OPTIONS = {"command", "evidence_dir"}
 
 

@@ -13,8 +13,6 @@ hex colors used by the self-contained HTML reports, while
 
 from tf_eu_guard.models import Framework, Severity
 
-# Severity display order (most to least severe). INFO is included for
-# completeness even though the registry currently only emits CRITICAL/HIGH/MEDIUM.
 SEVERITY_ORDER: list[Severity] = [
     Severity.CRITICAL,
     Severity.HIGH,
@@ -33,8 +31,6 @@ SEVERITY_COLOR: dict[Severity, str] = {
     Severity.INFO: "#7f8c8d",
 }
 
-# Rich color names for the terminal dev report — same severities, different
-# medium (terminal color names instead of HTML hex values).
 SEVERITY_COLOR_TERMINAL: dict[Severity, str] = {
     Severity.CRITICAL: "red",
     Severity.HIGH: "red",
@@ -61,8 +57,6 @@ CSP_META = (
     "style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'\">"
 )
 
-# Framework display order and the mapping-doc each framework links to
-# (auditor report).
 FRAMEWORK_ORDER: list[Framework] = [Framework.NIS2, Framework.GDPR, Framework.POLICY]
 # Public documentation links must work for users running an installed wheel;
 # the repository's docs/ files are not included in the distribution. The
@@ -261,7 +255,6 @@ DEV_HTML_CSS = """
   }
 """
 
-#: Styles for the "Suppressed by inline comment" section shared by the HTML reports.
 SUPPRESSED_CSS = """
   .suppressed { margin-top: 28px; border-top: 3px solid #b9770e; padding-top: 4px; }
   .suppressed table { border-collapse: collapse; width: 100%; font-family: system-ui, sans-serif; font-size: 0.92rem; margin: 12px 0; }

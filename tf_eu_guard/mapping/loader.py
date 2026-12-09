@@ -260,7 +260,6 @@ class LoadedRegistry:
 
     mappings: dict[str, ComplianceMapping]
     overridden: list[str] = dataclasses.field(default_factory=list)
-    # overlay file -> (entry count, number of entries replacing an existing check)
     file_stats: dict[Path, tuple[int, int]] = dataclasses.field(default_factory=dict)
     # every file read, bundled first then overlays, in load order (provenance digest)
     files: list[Path] = dataclasses.field(default_factory=list)

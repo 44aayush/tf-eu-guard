@@ -27,9 +27,7 @@ _REFERENCE_ROOTS = frozenset(
         "var",
     }
 )
-# ``aws_db_instance``-shaped provider resource type: lowercase, with an underscore.
 _RESOURCE_TYPE = re.compile(r"^[a-z][a-z0-9]*_[a-z0-9_]+$")
-# A reference embedded in a larger expression (function arguments).
 _EMBEDDED_REFERENCE = re.compile(
     r"(?<![A-Za-z0-9_.\-])(?:(?:"
     + "|".join(sorted(_REFERENCE_ROOTS))
@@ -191,7 +189,6 @@ def is_literal_secret_value(value: object) -> bool:
     return not is_reference_value(value)
 
 
-# ``scheme://user:password@host`` with a non-empty password.
 _CREDENTIAL_URL = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*://[^/\s:@]*:[^/\s@]+@\S+", re.ASCII)
 _SLACK_WEBHOOK = re.compile(r"^https://hooks\.slack\.com/(?:services|workflows|triggers)/\S+", re.I)
 

@@ -99,7 +99,6 @@ def _env_allowed(name: str, allowed: frozenset[str]) -> bool:
     return name in allowed or name.startswith("LC_")
 
 
-# Exit status of the bootstrap when the installed hcl2 is not Checkov's fork.
 HCL2_REPLACED_EXIT_CODE = 97
 HCL2_REPLACED_MARKER = "TF_EU_GUARD_HCL2_REPLACED"
 
@@ -225,7 +224,6 @@ def _is_skipped(directory: str, name: str, excludes: Sequence[str]) -> bool:
     return _is_excluded(directory, name, excludes)
 
 
-# Hidden directories that hold tooling, not infrastructure source.
 _TOOLING_DIRECTORIES = frozenset(
     {
         ".git",
@@ -550,7 +548,6 @@ def run_checkov(
         if not var_file.is_file():
             raise ValueError(f"var file does not exist or is not a file: {var_file}")
 
-    # The custom EU-compliance checks live beside the runner package.
     checks_dir = Path(__file__).resolve().parent.parent / "checks"
 
     if iac_type == "terraform_plan":

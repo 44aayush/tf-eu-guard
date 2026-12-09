@@ -21,7 +21,6 @@ class OutputWriteError(Exception):
     """
 
 
-#: Exception types that mean the user's input or invocation was unusable.
 _INVALID_INPUT_ERRORS = (
     CheckovInputError,
     json.JSONDecodeError,

@@ -28,8 +28,8 @@ class ArticleReference:
     """Reference to a specific compliance framework article."""
 
     framework: Framework
-    article: str  # e.g. "Art. 21(2)(f)"
-    title: str  # Human-readable article title
+    article: str
+    title: str
 
 
 @dataclass
@@ -67,7 +67,6 @@ class EnrichedFinding:
     file_line_range: list[int]
     guideline: str | None
 
-    # EU compliance enrichment
     articles: list[ArticleReference] = field(default_factory=list)
     risk_explanation: str = ""
     remediation: str = ""
@@ -78,7 +77,6 @@ class EnrichedFinding:
     suppressed: bool = False
     suppression_reason: str | None = None
 
-    # Set when an unexpired waiver from the waiver file covers this finding.
     waiver: Waiver | None = None
 
     @property

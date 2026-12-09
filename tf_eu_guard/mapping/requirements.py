@@ -83,7 +83,6 @@ def canonical_article_title(framework: Framework, article: str) -> str | None:
 # ---------------------------------------------------------------------------
 
 REQUIREMENTS: tuple[dict, ...] = (
-    # --- NIS2 Art. 21(2) ---
     dict(
         framework=Framework.NIS2,
         letter="a",
@@ -198,7 +197,6 @@ REQUIREMENTS: tuple[dict, ...] = (
             "communication systems, are outside what IaC shows."
         ),
     ),
-    # --- GDPR ---
     dict(
         framework=Framework.GDPR,
         letter="32(1)(a)",

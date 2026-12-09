@@ -15,7 +15,6 @@ from tf_eu_guard.checkov.types import CheckovInputError, CheckovRuntimeError
 #: Set by the CLI for ``--allow-partial``: parsing errors then warn instead of fail.
 _ALLOW_PARTIAL: ContextVar[bool] = ContextVar("tf_eu_guard_allow_partial", default=False)
 
-#: Directory of the package's custom ``EUGUARD_*`` checks.
 CUSTOM_CHECKS_DIR = Path(__file__).resolve().parent.parent / "checks"
 CUSTOM_CHECK_PREFIX = "EUGUARD_"
 
@@ -321,7 +320,6 @@ def _merge_extra_element(merged: dict[str, Any], extra: dict[str, Any]) -> None:
         return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
     summary = merged["summary"]
-    # Keep the totals (provenance) in step with the merged findings.
     for key in ("parsing_errors", "passed", "failed", "skipped", "resource_count"):
         if key == "parsing_errors" and not count(extra_summary, key):
             continue
@@ -484,7 +482,6 @@ def extract_failed_checks(checkov_output: dict[str, Any]) -> list[dict[str, Any]
     validate_checkov_output(checkov_output)
     failed = []
 
-    # Checkov JSON structure: results -> failed_checks (list)
     for check in checkov_output.get("results", {}).get("failed_checks", []):
         failed.append(
             {

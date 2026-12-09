@@ -40,8 +40,8 @@ class RequirementCoverage:
     """One requirement in the inventory and how well it is covered."""
 
     framework: Framework
-    article: str  # e.g. "21(2)(b)" or "32(1)(a)"
-    letter: str  # NIS2 letter ("b") or GDPR key ("32(1)(a)"); == article for NIS2
+    article: str
+    letter: str
     title: str
     category: CoverageCategory
     #: Free-text justification; for Manual/Not covered this IS the

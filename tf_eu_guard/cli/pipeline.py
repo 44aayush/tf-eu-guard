@@ -46,23 +46,18 @@ class ScanFindings:
     waived: list[EnrichedFinding] = field(default_factory=list)
     # Human-readable settings that reduce findings; every report prints them.
     weakening_settings: list[str] = field(default_factory=list)
-    # Active mapped findings already present in the --baseline file.
     baselined: list[EnrichedFinding] = field(default_factory=list)
-    # Active unmapped findings already present in the --baseline file.
     baselined_unmapped: list[dict[str, Any]] = field(default_factory=list)
-    # Checkov's `summary` dict (counts, resource_count) for the provenance block.
     checkov_summary: dict[str, Any] = field(default_factory=dict)
     # (active + baselined, suppressed, waived) before --changed-since filtering; the
     # requirement matrix must not change with that flag. None means no filtering.
     matrix_inputs: (
         tuple[list[EnrichedFinding], list[EnrichedFinding], list[EnrichedFinding]] | None
     ) = None
-    # Filled by run_scan (public API ``ScanResult``): matrix rows and provenance block.
     requirements: list[RequirementResult] = field(default_factory=list)
     provenance: dict[str, Any] = field(default_factory=dict)
-    # What run_scan's stderr count lines need; printed after --framework filtering.
     waiver_path: Path | None = None
-    baseline_origin: str = ""  # e.g. "from 2026-01-01 (5 days old)"; "" without --baseline
+    baseline_origin: str = ""
     # False when the --baseline is an array report, which cannot record unmapped findings.
     baseline_covers_unmapped: bool = True
 
@@ -249,7 +244,7 @@ def load_scan_findings(
         )
     active, unmapped = split_findings(findings, loaded.mappings)
     suppressed, suppressed_unmapped = split_findings(skipped, loaded.mappings)
-    passed, _ = split_findings(passed_checks, loaded.mappings)  # unmapped passes are dropped
+    passed, _ = split_findings(passed_checks, loaded.mappings)
     (active, suppressed, passed), override_lines = _apply_severity_overrides(
         getattr(args, "severity_overrides", None) or {}, loaded, [active, suppressed, passed]
     )
@@ -307,7 +302,7 @@ def load_scan_findings(
     changed_ref = getattr(args, "changed_since", None)
     if changed_ref:
         scan_root = sarif_scan_root(args.path, args.iac_type)
-        assert scan_root is not None  # --changed-since without --checkov-json always has a path
+        assert scan_root is not None
         changed = changed_files(scan_root, changed_ref)
 
         def inside(file_path: str | None) -> bool:

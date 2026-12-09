@@ -7,9 +7,6 @@
 # Check IDs confirmed to exist in Checkov 3.3.29's Terraform policy registry.
 # =============================================================================
 
-# -----------------------------------------------------------------------------
-# Storage, Cloud SQL, and audit controls
-# -----------------------------------------------------------------------------
 CKV_GCP_62:
   check_name: "Bucket should log access"
   articles:
@@ -72,9 +69,6 @@ CKV_GCP_51:
     }
   severity: MEDIUM
 
-# -----------------------------------------------------------------------------
-# Transport security / network exposure / access control
-# -----------------------------------------------------------------------------
 CKV_GCP_6:
   check_name: "Ensure all Cloud SQL database instance requires all incoming connections to use SSL"
   articles:
@@ -184,9 +178,6 @@ CKV_GCP_27:
     # an explicit google_compute_network with restricted subnets.
   severity: MEDIUM
 
-# -----------------------------------------------------------------------------
-# Kubernetes / GKE hardening
-# -----------------------------------------------------------------------------
 CKV_GCP_13:
   check_name: "Ensure client certificate authentication to Kubernetes Engine Clusters is disabled"
   articles:
@@ -324,9 +315,6 @@ CKV_GCP_22:
     }
   severity: LOW
 
-# -----------------------------------------------------------------------------
-# Compute / IAM / secrets
-# -----------------------------------------------------------------------------
 CKV_GCP_30:
   check_name: "Ensure that instances are not configured to use the default service account"
   articles:

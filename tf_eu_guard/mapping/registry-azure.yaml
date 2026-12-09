@@ -7,9 +7,6 @@
 # Check IDs confirmed to exist in Checkov 3.3.29's Terraform policy registry.
 # =============================================================================
 
-# -----------------------------------------------------------------------------
-# Encryption at rest / in transit
-# -----------------------------------------------------------------------------
 CKV_AZURE_3:
   check_name: "Ensure that 'enable_https_traffic_only' is enabled"
   articles:
@@ -90,9 +87,6 @@ CKV_AZURE_139:
     }
   severity: HIGH
 
-# -----------------------------------------------------------------------------
-# Network exposure / access control
-# -----------------------------------------------------------------------------
 CKV_AZURE_35:
   check_name: "Ensure default network access rule for Storage Accounts is set to deny"
   articles:
@@ -229,9 +223,6 @@ CKV_AZURE_103:
     }
   severity: LOW
 
-# -----------------------------------------------------------------------------
-# Logging / monitoring / detection
-# -----------------------------------------------------------------------------
 CKV_AZURE_37:
   check_name: "Ensure that Activity Log Retention is set 365 days or greater"
   articles:
@@ -336,9 +327,6 @@ CKV_AZURE_82:
     }
   severity: MEDIUM
 
-# -----------------------------------------------------------------------------
-# Compute / infrastructure hardening
-# -----------------------------------------------------------------------------
 CKV_AZURE_50:
   check_name: "Ensure Virtual Machine Extensions are not Installed"
   articles:
@@ -408,12 +396,6 @@ CKV_AZURE_49:
       }
     }
   severity: MEDIUM
-
-# -----------------------------------------------------------------------------
-# Custom tf-eu-guard checks (checks/gdpr/azure_residency.py)
-#   EUGUARD_POLICY_003  resource location within the residency policy
-#   EUGUARD_GDPR_004    known third-country resource location: Chapter V review
-# -----------------------------------------------------------------------------
 
 EUGUARD_POLICY_003:
   check_name: "Ensure Azure resource locations are within the configured residency policy"
