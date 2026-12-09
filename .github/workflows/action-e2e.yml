@@ -24,7 +24,6 @@ on:
 permissions:
   contents: read
 
-# One run per ref; superseded pull-request runs are cancelled, pushes finish.
 concurrency:
   group: action-e2e-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -97,7 +96,6 @@ jobs:
           jq -e '.runs[0].tool.driver.name == "tf-eu-guard"' \
             action-artifacts/custom-result.sarif > /dev/null
 
-      # 2. Kubernetes through the Action — the iac-type passthrough.
       - name: "Scan Kubernetes fixture (iac-type: kubernetes)"
         uses: ./
         with:
@@ -117,7 +115,6 @@ jobs:
             echo "OK: $expected present"
           done
 
-      # 3. Terraform plan JSON through the Action — the third iac-type.
       - name: "Scan plan fixture (iac-type: terraform_plan)"
         uses: ./
         with:
@@ -139,8 +136,6 @@ jobs:
             echo "OK: $expected present"
           done
 
-      # 4. All three HTML reports must be retrievable as a workflow artifact,
-      #    including when output-dir is not the CLI default.
       - name: Scan with custom-directory HTML reports and artifact upload
         uses: ./
         with:
@@ -182,8 +177,6 @@ jobs:
       - name: Assert the custom HTML report was written
         run: test -f action-artifacts/custom-security.html
 
-      # 5. The severity gate must actually fail the scan step: default
-      #    fail-on-severity (HIGH) on a fixture with HIGH findings.
       - name: Severity gate fails the scan step (default HIGH)
         id: gated
         continue-on-error: true

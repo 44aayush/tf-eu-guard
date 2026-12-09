@@ -10,7 +10,6 @@ cd "$REPO_ROOT"
 
 VENV_DIR="${UV_PROJECT_ENVIRONMENT:-.venv}"
 
-# POSIX venvs use bin/, Windows venvs (Git Bash) use Scripts/.
 find_venv_python() {
   if [ -x "$VENV_DIR/Scripts/python.exe" ]; then
     echo "$VENV_DIR/Scripts/python.exe"

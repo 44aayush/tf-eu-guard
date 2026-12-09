@@ -201,7 +201,6 @@ runs:
       run: |
         set -euo pipefail
 
-        # Boolean inputs accept true/True/TRUE/1/yes/YES (case-insensitive).
         is_true() {
           case "$1" in
             [Tt][Rr][Uu][Ee]|1|[Yy][Ee][Ss]) return 0 ;;
@@ -297,7 +296,6 @@ runs:
         # workspace-relative; any other absolute path is rejected.
         out_rel() {
           local value="$1"
-          # The bare workspace itself (a workflow passing the workspace path) is the root.
           if [ "$value" = "$GITHUB_WORKSPACE" ] || [ "$value" = "/workspace" ]; then
             value="."
           fi
@@ -364,14 +362,12 @@ runs:
         if [ -n "$INPUT_TIMEOUT" ]; then
           args+=(--timeout "$INPUT_TIMEOUT")
         fi
-        # Reports always go to the writable /out mount (default: reports/).
         output_dir="$INPUT_OUTPUT_DIR"
         if [ -z "$output_dir" ]; then
           output_dir=reports
         fi
         out_dir_path="$(out_rel "$output_dir")" || exit 2
         args+=(--output-dir "$out_dir_path")
-        # Machine-readable summary and counts go to a scratch dir under /out.
         args+=(
           --summary-file /out/.tf-eu-guard/summary.md
           --counts-file /out/.tf-eu-guard/counts.txt
@@ -563,8 +559,6 @@ runs:
         not_regular() {
           [ -L "$1" ] || { [ -e "$1" ] && [ ! -f "$1" ]; }
         }
-        # Refuse when any segment of a workspace-relative path is a symlink.
-        # Empty segments (repeated or trailing slashes) are skipped.
         refuse_symlink_in_path() {
           local rest="$1" seg walk="$GITHUB_WORKSPACE"
           while [ -n "$rest" ]; do
@@ -601,7 +595,6 @@ runs:
           refuse_symlink "$upload_file"
         fi
 
-        # Copy generated reports into the workspace for later steps.
         if [ -n "$(ls -A "$out_host")" ]; then
           # The checkout is attacker-controlled: a committed symlink at any
           # destination (directory or file) would redirect the copy elsewhere.
