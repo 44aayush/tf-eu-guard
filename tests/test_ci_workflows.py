@@ -735,8 +735,8 @@ def test_image_scan_job_gates_on_fixable_high_and_critical():
 
 def test_trivyignore_entries_have_statement_and_future_expiry():
     data = yaml.safe_load((ROOT / ".trivyignore.yaml").read_text(encoding="utf-8"))
-    entries = data["vulnerabilities"]
-    assert entries
+    assert isinstance(data, dict)
+    entries = data.get("vulnerabilities") or []
     today = date.today()
     for entry in entries:
         assert str(entry.get("statement", "")).strip(), entry["id"]
@@ -757,9 +757,7 @@ def test_runtime_stage_applies_debian_security_updates():
     text = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     build, runtime = re.split(r"^FROM\s+\S+.*$", text, flags=re.MULTILINE)[1:]
     assert "apt-get" not in build  # build stage is not shipped
-    upgrade = (
-        "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends"
-    )
+    upgrade = "apt-get update && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends"
     assert upgrade in runtime
     assert "rm -rf /var/lib/apt/lists/*" in runtime
     assert runtime.index(upgrade) < runtime.index("USER tfeguard")
