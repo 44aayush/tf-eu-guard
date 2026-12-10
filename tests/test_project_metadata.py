@@ -20,7 +20,6 @@ def test_license_is_spdx_string_with_license_file():
     project = PYPROJECT["project"]
     assert project["license"] == "MIT"
     assert project["license-files"] == ["LICENSE"]
-    # PEP 639: a license expression must not be combined with a License classifier.
     assert not any(c.startswith("License ::") for c in project["classifiers"])
 
 

@@ -194,7 +194,6 @@ def render_json_report(ctx: ReportContext) -> None:
         document: Any = build_json_object(ctx)
     else:
         document = _json_array(ctx.findings, ctx.suppressed, ctx.waived, ctx.baselined)
-        # The bare array has no room for metadata; stdout must stay pure.
         print_weakening_to_stderr(ctx.weakening_settings)
     text = json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False)
     if output_file:
@@ -208,10 +207,8 @@ def render_json_report(ctx: ReportContext) -> None:
         return
     print(text)
     if resolve_json_format(args) == "object":
-        return  # the object carries unmapped findings itself
-    # Machine-readable stdout stays a pure findings array; the unmapped count
-    # goes to stderr so pipelines parsing stdout are unaffected while humans
-    # still see it.
+        return
+    # ADR-0004
     if ctx.unmapped:
         print(
             f"Note: {len(ctx.unmapped)} unmapped Checkov finding(s) not shown above "
@@ -264,8 +261,6 @@ def render_sarif_report(ctx: ReportContext) -> None:
         return
 
     print(json.dumps(document, indent=2, sort_keys=True))
-    # Same stdout-purity policy as --output json: the unmapped note goes to
-    # stderr.
     if ctx.unmapped:
         print(
             f"Note: {len(ctx.unmapped)} unmapped Checkov finding(s) included "
@@ -279,14 +274,8 @@ def render_html_reports(ctx: ReportContext) -> None:
     args = ctx.args
     now = datetime.now(UTC)
     timestamp = now.strftime("%Y-%m-%d %H:%M UTC")
-    # Microseconds sort chronologically; the random suffix prevents concurrent
-    # scans in the same clock tick from sharing a name.
     timestamp_suffix = f"{now:%Y%m%dT%H%M%S%fZ}_{uuid4().hex}"
 
-    # Default to reports/ directory. Unique names prevent scans running
-    # concurrently from overwriting one another.
-    # The directory is created only when a default path is actually used, so
-    # an explicit --output-file leaves no empty reports/ behind.
     output_directory = args.output_dir or Path("reports")
 
     report_generators = {
@@ -299,13 +288,10 @@ def render_html_reports(ctx: ReportContext) -> None:
     written_paths = []
     for report_kind in report_kinds:
         default_name, generator = report_generators[report_kind]
-        # --output-file only overrides the destination for a single format.
         if args.output == "all" or not args.output_file:
             output_path = output_directory / default_name
         else:
             output_path = args.output_file
-        # Keep --output-file behavior consistent across report formats: custom
-        # HTML destinations may point into a directory that does not exist yet.
         output_path.parent.mkdir(parents=True, exist_ok=True)
         extra = (
             {"requirements": ctx.requirements or None, "provenance": ctx.provenance}
@@ -359,7 +345,7 @@ def render_markdown_csv_outputs(args: argparse.Namespace, result: "ScanFindings"
             print(f"{args.output.capitalize()} report written to {args.output_file}.")
         else:
             sys.stdout.write(text)
-        if args.output == "csv":  # CSV has no room for metadata; markdown carries its own section
+        if args.output == "csv":
             print_weakening_to_stderr(result.weakening_settings)
 
 

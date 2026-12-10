@@ -64,6 +64,11 @@ release point.
   2; `ConfigError`, `BaselineError`, `WaiverError` and `CheckovInputError` now derive from it (F-10).
 - The terminal report's empty result now reads `✓ No mapped findings (not a compliance determination)` instead of
   `✓ No compliance findings!`; the HTML reports keep their headings (F-08).
+- Prose comments removed from code, tests, tools and workflows; the decisions they recorded moved into ADR-0001 to
+  ADR-0013 in `docs/adr/`.
+- Comment ratchet (`tools/check_comments.py`, baseline in `tools/comment-baseline.json`) runs in the CI lint job and
+  the pre-commit hook; prose comment counts may only shrink.
+- Ruff `ERA` (commented-out code) and `FIX` (FIXME/TODO markers) rules enabled.
 
 ### Fixed
 

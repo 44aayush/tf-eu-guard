@@ -72,11 +72,10 @@ def test_severity_summary_counts():
     assert "CRITICAL: 1" in out
     assert "HIGH: 2" in out
     assert "LOW: 1" in out
-    assert "MEDIUM" not in out  # absent severity not printed
+    assert "MEDIUM" not in out
 
 
 def test_severity_sorting_within_file():
-    # Insert LOW first; report must sort CRITICAL before it.
     out = _capture(
         [
             _finding(severity=Severity.LOW),

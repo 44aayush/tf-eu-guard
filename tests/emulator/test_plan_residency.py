@@ -11,7 +11,6 @@ from tf_eu_guard import scan
 
 FIXTURE = "no-provider-region"
 
-# botocore (a locked Checkov dependency) still calls datetime.utcnow() when signing.
 pytestmark = pytest.mark.filterwarnings("ignore:datetime.datetime.utcnow:DeprecationWarning")
 
 

@@ -13,10 +13,8 @@ from typing import Any
 from tf_eu_guard.checkov.types import CheckovInputError, CheckovRuntimeError
 from tf_eu_guard.errors import InvalidInputError
 
-#: Set by the CLI for ``--allow-partial``: parsing errors then warn instead of fail.
 _ALLOW_PARTIAL: ContextVar[bool] = ContextVar("tf_eu_guard_allow_partial", default=False)
 
-#: Directory of the package's custom ``EUGUARD_*`` checks.
 CUSTOM_CHECKS_DIR = Path(__file__).resolve().parent.parent / "checks"
 CUSTOM_CHECK_PREFIX = "EUGUARD_"
 
@@ -58,8 +56,6 @@ def parsing_error_message(checkov_output: dict[str, Any]) -> str | None:
             "the scan cannot be trusted as complete"
         )
 
-    # The summary is authoritative for the count. A non-empty details list is
-    # also a failure if an output variant reports an inconsistent count.
     if parsing_errors <= 0 and not result_errors:
         return None
 
@@ -94,10 +90,7 @@ def validate_scan_output(
             f"but the requested IaC type was {iac_type!r}"
         )
 
-    # Checkov emits only summary fields when a source directory contains no
-    # files it can scan. Treat that as a scanner failure rather than a clean
-    # result, because the wrapper cannot claim that the requested source was
-    # inspected.
+    # ADR-0001
     if "results" not in checkov_output:
         raise CheckovRuntimeError(
             f"Checkov returned no {iac_type} scan results; the target may be "
@@ -125,7 +118,7 @@ def decode_json_bytes(raw: bytes, source: str = "input") -> str:
     if raw.startswith(codecs.BOM_UTF8):
         encoding = "utf-8-sig"
     elif raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
-        encoding = "utf-16"  # consumes the BOM and picks the byte order
+        encoding = "utf-16"
     else:
         encoding = "utf-8"
     try:
@@ -279,9 +272,7 @@ def _check_input_completeness(output: dict[str, Any], require_complete: bool) ->
         )
 
 
-#: The only fields copied from an extra (secrets) result. Checkov's secrets
-#: records also carry ``code_block``, ``details`` and a hash in ``resource``,
-#: all derived from the secret value, so anything not listed here is dropped.
+# ADR-0003
 _EXTRA_CHECK_FIELDS = ("check_id", "check_name", "file_path", "file_line_range", "guideline")
 
 
@@ -291,7 +282,6 @@ def _sanitize_extra_check(check: Any) -> Any:
         return check
     clean = {k: check[k] for k in _EXTRA_CHECK_FIELDS if k in check}
     if "resource" in check:
-        # Checkov's secrets ``resource`` is a hash of the secret; use the location.
         line_range = check.get("file_line_range")
         line = line_range[0] if isinstance(line_range, list) and line_range else 0
         clean["resource"] = f"secret@{check.get('file_path')}:{line}"
@@ -327,7 +317,6 @@ def _merge_extra_element(merged: dict[str, Any], extra: dict[str, Any]) -> None:
         return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
     summary = merged["summary"]
-    # Keep the totals (provenance) in step with the merged findings.
     for key in ("parsing_errors", "passed", "failed", "skipped", "resource_count"):
         if key == "parsing_errors" and not count(extra_summary, key):
             continue
@@ -414,10 +403,6 @@ def validate_checkov_output(checkov_output: dict[str, Any]) -> None:
             )
         validate_failed_check(check, index)
 
-    # ``skipped_checks`` holds findings suppressed by inline comments. Older
-    # outputs and fixtures omit it, so a missing key is accepted; a present
-    # one is validated as strictly as ``failed_checks``.
-    # ``passed_checks`` (the requirement evidence matrix) is validated the same way.
     for section in ("skipped_checks", "passed_checks"):
         checks = results.get(section)
         if checks is None:
@@ -492,7 +477,6 @@ def extract_failed_checks(checkov_output: dict[str, Any]) -> list[dict[str, Any]
     validate_checkov_output(checkov_output)
     failed = []
 
-    # Checkov JSON structure: results -> failed_checks (list)
     for check in checkov_output.get("results", {}).get("failed_checks", []):
         failed.append(
             {
@@ -508,7 +492,6 @@ def extract_failed_checks(checkov_output: dict[str, Any]) -> list[dict[str, Any]
     return failed
 
 
-#: Checkov's placeholder when a skip comment carries no reason.
 _NO_COMMENT_PLACEHOLDER = "No comment provided"
 
 

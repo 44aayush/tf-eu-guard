@@ -34,7 +34,6 @@ def test_runtime_version_comes_from_distribution_metadata():
     assert __version__ == "0.10.2"
 
 
-#: The registry data files that must ship inside the wheel, verbatim.
 REGISTRY_FILES = (
     "registry-aws.yaml",
     "registry-azure.yaml",

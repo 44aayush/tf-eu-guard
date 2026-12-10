@@ -83,16 +83,14 @@ class K8sContainerEnvHardcodedSecrets(BaseK8sContainerCheck):
             if not isinstance(entry, dict):
                 continue
             if "valueFrom" in entry:
-                continue  # secretKeyRef/configMapKeyRef — the compliant form
+                continue
             name = str(entry.get("name", "")).lower()
             value = entry.get("value")
             if not isinstance(value, str):
-                continue  # numeric/boolean values are not secrets
+                continue
             if not value.strip() or value.strip().startswith("$("):
-                continue  # empty values and $(VAR) references
+                continue
             if name.endswith(("_file", "_path")) and not has_embedded_credentials(value):
-                # The _FILE / _PATH suffix is the standard convention for a
-                # pointer to a mounted secret file, not a literal secret.
                 continue
             if is_secret_env_variable(name, value):
                 self.evaluated_container_keys = [f"env/[{idx}]/value"]
@@ -131,9 +129,6 @@ def _values_look_committed(values: dict) -> bool:
     return False
 
 
-# Each check has its own ID (EUGUARD_NIS2_002 Secret manifests, EUGUARD_NIS2_003
-# container env vars).  Keep the historical ``check`` export for Checkov's external-check loader while making
-# the reassignment explicit to the type checker.
 check: K8sSecretManifestHardcodedSecrets | K8sContainerEnvHardcodedSecrets = (
     K8sSecretManifestHardcodedSecrets()
 )

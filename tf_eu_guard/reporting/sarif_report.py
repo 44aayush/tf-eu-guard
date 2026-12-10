@@ -34,14 +34,10 @@ from tf_eu_guard.reporting.sorting import (
     unmapped_sort_key,
 )
 
-#: The OASIS SARIF 2.1.0 schema this output targets (what Code Scanning
-#: ingests). Also the ``$schema`` value written into the document itself.
 SARIF_SCHEMA_URI = (
     "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json"
 )
 
-#: Severities that map to each SARIF level. Code Scanning renders ``error``
-#: and ``warning`` prominently; ``note`` is informationally visible.
 _ERROR = (Severity.CRITICAL, Severity.HIGH)
 _NOTE = (Severity.LOW, Severity.INFO)
 
@@ -55,12 +51,6 @@ def sarif_level(severity: Severity) -> str:
     return "note"
 
 
-#: GitHub Code Scanning ranks alerts by ``properties.security-severity``, a
-#: string holding a CVSS-like 0.0-10.0 score. GitHub's bands are critical
-#: > 9.0, high 7.0-8.9, medium 4.0-6.9, low 0.1-3.9; each value below sits
-#: inside its band. Rules with no registry mapping carry no
-#: ``security-severity`` at all (they have no registry severity, and are
-#: ``note``-level), so GitHub falls back to ranking them by ``level``.
 SECURITY_SEVERITY: dict[Severity, str] = {
     Severity.CRITICAL: "9.5",
     Severity.HIGH: "8.0",
@@ -69,11 +59,9 @@ SECURITY_SEVERITY: dict[Severity, str] = {
     Severity.INFO: "0.0",
 }
 
-#: ``partialFingerprints`` key; the suffix is the hash recipe version.
+# ADR-0004
 FINGERPRINT_KEY = "tfEuGuard/v1"
 
-#: File-level fallback location for results whose source file is outside
-#: the repository (``locations`` is required by GitHub for every result).
 ROOT_URI_BASE_ID = "%SRCROOT%"
 
 _MD_SPECIAL = re.compile(r"([\\`*_\[\]<>#|~&])")
@@ -208,9 +196,7 @@ def _posix_root(value: object, base: Path | None = None) -> Path:
     path = Path(_path_text(value)).expanduser()
     if not path.is_absolute():
         path = (base or Path.cwd()) / path
-    # ``resolve(strict=False)`` also removes lexical ``..`` components and
-    # follows existing symlinks, so the repository-boundary check below is
-    # effective for both traversal and symlink escapes.
+    # ADR-0004
     return path.resolve(strict=False)
 
 
@@ -235,9 +221,6 @@ def _windows_artifact_path(
 
     raw = PureWindowsPath(ntpath.normpath(path))
     if scan is not None:
-        # Checkov's leading slash means "relative to the scan root". A drive
-        # qualified path, however, is an actual absolute path and can only be
-        # accepted when it falls under the repository.
         if path.startswith("/") and not _is_windows_absolute(path):
             candidate = scan / path.lstrip("/")
         elif raw.is_absolute():
@@ -263,8 +246,6 @@ def _windows_artifact_path(
             return None
         return relative.as_posix()
 
-    # With no root context, keep the historical behavior but make a path
-    # traversal harmless by declining to emit it.
     relative_path = ntpath.normpath(candidate.as_posix()).replace("\\", "/").lstrip("/")
     if relative_path == ".." or relative_path.startswith("../"):
         return None
@@ -287,9 +268,6 @@ def _posix_artifact_path(
     if scan is not None:
         if path.startswith("/"):
             absolute = Path(path).resolve(strict=False)
-            # A real absolute Checkov path should remain absolute only when it
-            # is already inside a known root. Otherwise a leading slash is the
-            # conventional Checkov spelling for a scan-root-relative path.
             if _is_within(absolute, scan) or (
                 repository is not None and _is_within(absolute, repository)
             ):
@@ -308,8 +286,6 @@ def _posix_artifact_path(
         else:
             candidate = (repository / path).resolve(strict=False)
     else:
-        # There is no boundary to relativize against. Normalize to a relative
-        # path rather than emitting a leading slash or traversal component.
         relative = posixpath.normpath(path.lstrip("/"))
         if relative in ("", "."):
             return ""
@@ -347,8 +323,6 @@ def _artifact_uri(
         relative = _posix_artifact_path(path, scan_root, repository_root)
     if relative is None:
         return None
-    # Keep path separators, and the Windows drive colon when no root context
-    # is available, but encode spaces and URI delimiters such as '#' and '?'.
     return quote(relative, safe="/:@")
 
 
@@ -376,8 +350,6 @@ def _physical_location(
     location: dict[str, Any] = {
         "artifactLocation": {"uri": artifact_uri},
     }
-    # Checkov emits [start, end]. Invalid, zero, negative, reversed, short,
-    # or non-integer ranges deliberately degrade to a file-level location.
     line_range = _valid_line_range(file_line_range)
     if line_range:
         location["region"] = {
@@ -508,8 +480,6 @@ def build_sarif(
         rules.append(rule)
         return rule_index[check_id]
 
-    # Build the rule registry before results. Rule indexes are then a lookup
-    # derived from the sorted, complete rule set rather than a stale position.
     mapped_by_id = {_required_check_id(finding.check_id): finding for finding in enriched}
     unmapped_by_id = {_required_check_id(check.get("check_id")): check for check in unmapped}
     for check_id in sorted(set(mapped_by_id) | set(unmapped_by_id)):

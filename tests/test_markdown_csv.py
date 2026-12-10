@@ -77,7 +77,6 @@ def test_csv_unmapped_and_suppressed_rows():
 def test_csv_neutralises_formula_cells():
     for lead in ("=", "+", "-", "@", "\t", "\r"):
         text = render_csv(ScanFindings([_finding(f'{lead}HYPERLINK("x")')], []))
-        # a leading CR is escaped to a literal backslash-r, which is no formula either
         expected = "\\rHYPERLINK" if lead == "\r" else f"'{lead}HYPERLINK"
         assert expected in text
 
@@ -95,7 +94,7 @@ def test_summary_file_written_alongside_json(monkeypatch, tmp_path, capsys):
     )
     out = capsys.readouterr().out
     assert code in (0, 1)
-    json.loads(out)  # stdout stays pure JSON
+    json.loads(out)
     assert "tf-eu-guard" in (tmp_path / "out" / "s.md").read_text(encoding="utf-8")
 
 
@@ -120,7 +119,6 @@ def test_counts_file_format(monkeypatch, tmp_path):
 
 
 def test_counts_file_follows_framework(monkeypatch, tmp_path, capsys):
-    # CKV_AWS_273 is NIS2-only, CKV_AWS_53 GDPR-only, CKV_AWS_16 both (all HIGH).
     failed = [
         {
             "check_id": cid,

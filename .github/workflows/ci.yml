@@ -4,9 +4,6 @@ name: CI
 permissions:
   contents: read
 
-# One run per ref. Superseded pull-request runs are cancelled; pushes to main
-# and release-tag runs (this workflow is also called by publish.yml) always
-# finish.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -16,7 +13,6 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  # Reused by publish.yml so a release tag runs the same checks as main.
   workflow_call:
 
 jobs:
@@ -36,14 +32,10 @@ jobs:
           python-version: "3.12"
 
       - name: Install locked dependencies
-        # Same versions as the Docker image: the hashed runtime lock, the
-        # project itself without resolving anything, then the hashed dev tools
-        # (requirements-dev.lock is constrained by requirements.lock).
         run: |
           pip install --require-hashes -r requirements.lock -r requirements-dev.lock
           pip install --no-deps -e .
 
-      # Keep these commands identical to .githooks/pre-commit.
       - name: Lint with ruff
         run: |
           ruff check .
@@ -56,24 +48,20 @@ jobs:
         run: |
           mypy --ignore-missing-imports tf_eu_guard tools
 
+      - name: Check the comment ratchet
+        run: |
+          python tools/check_comments.py
+
       - name: Install hashed workflow-lint tooling (zizmor)
-        # zizmor is pinned with hashes in requirements-ci.lock, like the other
-        # CI tools; it lives in its own venv outside the project environment.
         run: |
           python -m venv "$RUNNER_TEMP/ci-tools"
           "$RUNNER_TEMP/ci-tools/bin/python" -m pip install --require-hashes -r requirements-ci.lock
 
       - name: Audit workflows and the Action with zizmor
-        # Offline (no token, no network) and with the strictest persona so
-        # undocumented permissions and missing concurrency limits fail too.
-        # Settings live in .github/zizmor.yml.
         run: |
           "$RUNNER_TEMP/ci-tools/bin/zizmor" --offline --persona auditor --min-severity informational .
 
       - name: Install actionlint (pinned release, sha256-verified)
-        # Release binary rather than an action: the checksum below is the
-        # only trust anchor. Dependabot cannot bump it; update the version
-        # and checksum together from the release's checksums file.
         env:
           ACTIONLINT_VERSION: "1.7.12"
           ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
@@ -104,8 +92,6 @@ jobs:
           docker build -t tf-eu-guard:ci .
 
       - name: Install trivy (pinned release, sha256-verified)
-        # Same trust model as actionlint above: update the version and the
-        # checksum together from the release's checksums file.
         env:
           TRIVY_VERSION: "0.76.2"
           TRIVY_SHA256: "bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf"
@@ -138,9 +124,6 @@ jobs:
       - name: Install hashed lock tooling (uv is pinned in requirements-ci.lock)
         run: .ci-tools/bin/python -m pip install --require-hashes -r requirements-ci.lock
       - name: Regenerate the lock files
-        # uv keeps the versions already recorded in each lock, so this only
-        # changes a file when pyproject.toml or a *.in file changed without
-        # the lock being refreshed. Same command as CONTRIBUTING.md.
         run: PATH="$PWD/.ci-tools/bin:$PATH" tools/compile-locks.sh
       - name: Fail if a lock file is out of date
         run: git diff --exit-code -- requirements.lock requirements-dev.lock requirements-ci.lock
@@ -166,8 +149,6 @@ jobs:
       - name: Validate bounded dependency exceptions
         run: python tools/check_dependency_exceptions.py
       - name: Audit the runtime lock
-        # The three ignores are bounded records in dependency-exceptions.json;
-        # the validation step above makes expiry and workflow drift fatal.
         run: |
           .ci-tools/bin/pip-audit --strict --disable-pip --no-deps -r requirements.lock \
             --ignore-vuln PYSEC-2026-3807 \
@@ -217,8 +198,6 @@ jobs:
 
       - name: Create fresh wheel installation environment
         env:
-          # Keep the installed-wheel environment outside GITHUB_WORKSPACE. The
-          # smoke test rejects imports whose paths are under the checkout.
           WHEEL_VENV_DIR: ${{ runner.temp }}/tf-eu-guard-wheel-venv
         run: python -m venv "$WHEEL_VENV_DIR"
 
@@ -291,8 +270,6 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install locked dependencies
-        # The lock is universal (platform markers), so the same hashed files
-        # install on every matrix Python.
         run: |
           pip install --require-hashes -r requirements.lock -r requirements-dev.lock
           pip install --no-deps -e .
@@ -317,28 +294,18 @@ jobs:
           python -c "from tf_eu_guard.mapping.loader import validate_all; print(validate_all())"
 
       - name: Check documented mapping counts against the registries
-        # Hand-typed counts in the docs drifted before (stale 38/44/30 next to
-        # the real 116/23/22/24) — regenerate from the registry files instead.
         run: |
           python tools/check_doc_counts.py
 
       - name: Check Azure/GCP region tables against their snapshots
-        # Offline: fails when tf_eu_guard/regions.py and tools/region_snapshots/
-        # disagree, so table edits go through a reviewed snapshot update.
         run: |
           python tools/check_cloud_region_tables.py
 
       - name: Check regulatory-coverage doc against the registries
-        # docs/regulatory-coverage.md is generated (requirement-level
-        # automated/partial/manual classification); this fails if it drifts
-        # from the registries or the requirement inventory.
         run: |
           python tools/generate_coverage_doc.py --check
 
       - name: Check Checkov coverage doc against the installed Checkov
-        # docs/checkov-coverage.md lists every check of the pinned Checkov as
-        # mapped / intentionally unmapped / untriaged; a Checkov bump must
-        # regenerate it. Also fails on a registry ID Checkov no longer ships.
         run: |
           python tools/generate_checkov_coverage.py --check
 
@@ -348,10 +315,6 @@ jobs:
     runs-on: ubuntu-24.04
     needs: [lint]
 
-    # Opt-in LocalStack tier (tests/emulator): real Terraform plans and applies
-    # against an emulator, so plan-format drift and ground-truth read-backs are
-    # tested without a cloud account. 4.9 is the last community tag that runs
-    # without an auth token.
     services:
       localstack:
         image: localstack/localstack@sha256:59373b4a27dba3ec15c4db0b7455f0cb68c8a42300e2cbbe362b440f9a131697
@@ -419,9 +382,6 @@ jobs:
           test "$count" -eq 3 || { echo "::error::expected 3 HTML reports, found $count"; exit 1; }
 
       - name: Scan Azure/GCP examples
-        # Baselines live in tools/smoke_baselines.json — the same single
-        # source of truth tools/smoke_check.py (and the local Claude Code
-        # hook) read. Update the counts there, not here.
         run: |
           set -euo pipefail
           for d in vulnerable-azure vulnerable-gcp; do
@@ -436,10 +396,6 @@ jobs:
           done
 
       - name: Scan end2end test suite
-        # The full multi-service scenario. Every check that fires here is
-        # mapped, so the unmapped count must be zero — a non-zero count means
-        # a registry entry was dropped or a fixture drifted out from under
-        # its mapping.
         run: |
           set -euo pipefail
           tf-eu-guard scan examples/end2end/ --output json > end2end-scan.json
@@ -453,9 +409,6 @@ jobs:
           tf-eu-guard scan examples/end2end/ --output dev
 
       - name: Scan Terraform plan example (terraform_plan)
-        # Scan the file the README actually tells users to scan — the real
-        # end-to-end plan path (checkov -f <plan.json> --framework terraform_plan),
-        # not the pre-shaped unit fixture.
         run: |
           set -euo pipefail
           tf-eu-guard scan examples/vulnerable-aws-plan/plan.json \
@@ -480,12 +433,10 @@ jobs:
             exit 1
           fi
           echo "OK: vulnerable-kubernetes -> $count mapped findings"
-          # The custom K8s secrets check must fire on the vulnerable fixture...
           for expected in EUGUARD_NIS2_002 CKV2_K8S_6; do
             jq -e --arg id "$expected" 'any(.findings[]; .check_id == $id)' k8s-scan.json > /dev/null \
               || { echo "::error::$expected did not fire on the vulnerable fixture"; exit 1; }
           done
-          # ...and stay quiet on the compliant one.
           tf-eu-guard scan examples/compliant-kubernetes/ --iac-type kubernetes \
             --output json > k8s-clean.json
           clean=$(jq '.findings | length' k8s-clean.json)

@@ -23,11 +23,7 @@ def stderr_tail(stderr: str | None, limit: int = 20) -> str:
     return "\n".join(lines[-limit:]) or "(no stderr output)"
 
 
-# Only these variables reach Checkov (plus the explicit *extra* of
-# :func:`checkov_environment`). Checkov reads many configuration variables
-# (``CKV_*``, ``CHECKOV_*``, ``BC_*``/``PRISMA_*`` platform mode, ``LOG_LEVEL``)
-# and ``GIT_*`` can redirect its clones; an allowlist stays safe when a new
-# release adds more. The Windows entries are needed for Python and DNS to work.
+# ADR-0001
 CHECKOV_ENV_ALLOWLIST = frozenset(
     {
         "PATH",
@@ -63,14 +59,11 @@ CHECKOV_ENV_ALLOWLIST = frozenset(
         "CURL_CA_BUNDLE",
         "XDG_CACHE_HOME",
         "XDG_CONFIG_HOME",
-        # Only restrict where --download-external-modules may fetch from.
         "CHECKOV_TERRAFORM_ALLOWED_MODULE_PREFIXES",
         "VCS_ALLOWED_HOSTS",
     }
 )
 
-# Credentials and proxy identity for Checkov's module loaders; kept only with
-# --download-external-modules. PROXY_HEADER_* is an identity credential.
 CHECKOV_MODULE_DOWNLOAD_ENV = frozenset(
     {
         "PROXY_URL",
@@ -100,7 +93,6 @@ def _env_allowed(name: str, allowed: frozenset[str]) -> bool:
     return name in allowed or name.startswith("LC_")
 
 
-# Exit status of the bootstrap when the installed hcl2 is not Checkov's fork.
 HCL2_REPLACED_EXIT_CODE = 97
 HCL2_REPLACED_MARKER = "TF_EU_GUARD_HCL2_REPLACED"
 
@@ -149,8 +141,6 @@ def trusted_checkov_workdir(target: Path) -> Path:
     cwd from shadowing Checkov or injecting configuration.
     """
     purelib = Path(sysconfig.get_path("purelib"))
-    # This fallback is still package-relative and, unlike the scan target, is
-    # controlled by tf-eu-guard.
     default = purelib if purelib.is_dir() else Path(__file__).resolve().parent
     if _drive(default) == _drive(target):
         return default
@@ -181,15 +171,9 @@ def checkov_environment(
     return environment
 
 
-# Directories Checkov never descends into. Mirrors Checkov 3.3.x
-# ``checkov.common.runners.base_runner`` (default of ``CKV_IGNORED_DIRECTORIES``,
-# matched on the entry's base name) plus its hidden-name rule (any entry whose
-# name starts with '.'). Defined here rather than imported because Checkov
-# evaluates the environment variable at import time, and a user value must not
-# change what these guards consider "scanned".
+# ADR-0001
 CHECKOV_IGNORED_DIRECTORIES = ("node_modules", ".terraform", ".serverless")
 
-#: File suffixes Checkov reads per IaC type (symlink checks only matter for these).
 SOURCE_SUFFIXES: dict[str, tuple[str, ...]] = {
     "terraform": (".tf", ".tfvars", ".hcl"),
     "kubernetes": (".yaml", ".yml", ".json"),
@@ -205,7 +189,7 @@ def _compile_exclude_patterns(excludes: Sequence[str]) -> list[re.Pattern[str]]:
                 re.compile(re.escape(pattern) if re.match(r"^\.[^\.]", pattern) else pattern)
             )
         except re.error:
-            continue  # Checkov still applies the plain substring test below
+            continue
     return compiled
 
 
@@ -226,7 +210,6 @@ def _is_skipped(directory: str, name: str, excludes: Sequence[str]) -> bool:
     return _is_excluded(directory, name, excludes)
 
 
-# Hidden directories that hold tooling, not infrastructure source.
 _TOOLING_DIRECTORIES = frozenset(
     {
         ".git",
@@ -607,7 +590,6 @@ def run_checkov(
         if not var_file.is_file():
             raise InvalidInputError(f"var file does not exist or is not a file: {var_file}")
 
-    # The custom EU-compliance checks live beside the runner package.
     checks_dir = Path(__file__).resolve().parent.parent / "checks"
 
     if iac_type == "terraform_plan":

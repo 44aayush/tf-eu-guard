@@ -49,8 +49,6 @@ def compute_counts() -> dict[str, int]:
 
     counts["tf_nis2"] = framework_count(TF_CLOUD_REGISTRIES, "NIS2")
     counts["tf_gdpr"] = framework_count(TF_CLOUD_REGISTRIES, "GDPR")
-    # GDPR Art. 32(1) specifically: cloud entries citing an "Art. 32" article.
-    # The Art. 44-only custom checks have their own scope-table row.
     counts["tf_gdpr_32"] = sum(
         1
         for name in TF_CLOUD_REGISTRIES
@@ -63,8 +61,6 @@ def compute_counts() -> dict[str, int]:
     counts["k8s_nis2"] = framework_count(("registry-kubernetes",), "NIS2")
     counts["k8s_gdpr"] = framework_count(("registry-kubernetes",), "GDPR")
 
-    # Article refs: every entry of every ``articles`` list in registry-aws,
-    # per framework (a check citing two NIS2 letters counts twice).
     aws_refs = Counter(
         a["framework"] for m in entries["registry-aws"].values() for a in m["articles"]
     )
@@ -76,21 +72,15 @@ def compute_counts() -> dict[str, int]:
     counts["aws_high"] = severity["HIGH"]
     counts["aws_medium"] = severity["MEDIUM"]
     counts["aws_low"] = severity["LOW"]
-    # Stock vs custom split: custom checks are the EUGUARD_* IDs added by this
-    # project; everything else is a stock Checkov policy ID.
     aws_ids = list(entries["registry-aws"])
     counts["aws_custom"] = sum(1 for cid in aws_ids if cid.startswith("EUGUARD_"))
     counts["aws_stock"] = len(aws_ids) - counts["aws_custom"]
     return counts
 
 
-#: (file, regex, expected, what-it-is). ``expected`` names one count key per
-#: capture group; a tuple means several keys in one documented sentence.
-#: Keep in sync with the wording in the docs; if you reword a line, update its
-#: pattern here in the same commit.
+# ADR-0011
 CountKey = str | tuple[str, ...]
 CHECKS: list[tuple[str, re.Pattern[str], CountKey, str]] = [
-    # --- README.md ---
     ("README.md", re.compile(r"mappings-(\d+)-orange"), "total", "badge total mappings"),
     (
         "README.md",
@@ -111,8 +101,6 @@ CHECKS: list[tuple[str, re.Pattern[str], CountKey, str]] = [
     ("README.md", re.compile(r"\*\*Azure\*\* \((\d+)\)"), "azure", "Azure bullet"),
     ("README.md", re.compile(r"\*\*GCP\*\* \((\d+)\)"), "gcp", "GCP bullet"),
     ("README.md", re.compile(r"\*\*Kubernetes\*\* \((\d+)\)"), "kubernetes", "Kubernetes bullet"),
-    # Scope table (row-anchored so column reordering can't silently detach a
-    # number from its row).
     (
         "README.md",
         re.compile(r"\*\*NIS2 Article 21\(2\)\*\* \| ✅ (\d+) cloud check mappings"),
@@ -143,7 +131,6 @@ CHECKS: list[tuple[str, re.Pattern[str], CountKey, str]] = [
         "k8s_gdpr",
         "scope table: GDPR kubernetes mappings",
     ),
-    # --- CONTRIBUTING.md ---
     ("CONTRIBUTING.md", re.compile(r"AWS \((\d+) mappings"), "aws", "registry table: AWS"),
     ("CONTRIBUTING.md", re.compile(r"Azure \((\d+) mappings\)"), "azure", "registry table: Azure"),
     ("CONTRIBUTING.md", re.compile(r"GCP \((\d+) mappings\)"), "gcp", "registry table: GCP"),
@@ -153,7 +140,6 @@ CHECKS: list[tuple[str, re.Pattern[str], CountKey, str]] = [
         "kubernetes",
         "registry table: Kubernetes",
     ),
-    # --- docs/check-mapping-table.md ---
     (
         "docs/check-mapping-table.md",
         re.compile(r"\*\*(\d+) check IDs\*\*"),
@@ -211,7 +197,6 @@ def main() -> int:
             continue
         expected_values = expected if isinstance(expected, tuple) else (expected,)
         for match in matches:
-            # findall yields a string for a single capture group, a tuple otherwise.
             groups = match if isinstance(match, tuple) else (match,)
             actual = tuple(int(g) for g in groups)
             wanted = tuple(counts[k] for k in expected_values)

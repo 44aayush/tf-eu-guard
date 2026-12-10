@@ -8,7 +8,6 @@ from tf_eu_guard.cli import pipeline
 from tf_eu_guard.cli.app import main as _run_main
 from tf_eu_guard.cli.errors import exit_code_for
 
-# Private name kept importable from ``tf_eu_guard.cli`` for tests.
 _exit_code_for = exit_code_for
 
 

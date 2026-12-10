@@ -52,26 +52,17 @@ class ScanFindings:
     registry: LoadedRegistry | None = None
     passed: list[EnrichedFinding] = field(default_factory=list)
     waived: list[EnrichedFinding] = field(default_factory=list)
-    # Human-readable settings that reduce findings; every report prints them.
     weakening_settings: list[str] = field(default_factory=list)
-    # Active mapped findings already present in the --baseline file.
     baselined: list[EnrichedFinding] = field(default_factory=list)
-    # Active unmapped findings already present in the --baseline file.
     baselined_unmapped: list[dict[str, Any]] = field(default_factory=list)
-    # Checkov's `summary` dict (counts, resource_count) for the provenance block.
     checkov_summary: dict[str, Any] = field(default_factory=dict)
-    # (active + baselined, suppressed, waived) before --changed-since filtering; the
-    # requirement matrix must not change with that flag. None means no filtering.
     matrix_inputs: (
         tuple[list[EnrichedFinding], list[EnrichedFinding], list[EnrichedFinding]] | None
     ) = None
-    # Filled by run_scan (public API ``ScanResult``): matrix rows and provenance block.
     requirements: list[RequirementResult] = field(default_factory=list)
     provenance: dict[str, Any] = field(default_factory=dict)
-    # What run_scan's stderr count lines need; printed after --framework filtering.
     waiver_path: Path | None = None
-    baseline_origin: str = ""  # e.g. "from 2026-01-01 (5 days old)"; "" without --baseline
-    # False when the --baseline is an array report, which cannot record unmapped findings.
+    baseline_origin: str = ""
     baseline_covers_unmapped: bool = True
     baselined_suppressed_keys: frozenset[Key] = frozenset()
     baselined_suppressed_unmapped_keys: frozenset[Key] = frozenset()
@@ -227,10 +218,8 @@ def load_scan_findings(
                 download_external_modules=getattr(args, "download_external_modules", False),
                 secrets=bool(extra_types),
             )
-    findings = checkov_runner.extract_failed_checks(checkov_output)  # also validates the shape
+    findings = checkov_runner.extract_failed_checks(checkov_output)
     if args.iac_type == "terraform":
-        # The warning stays for the CI log (it carries the plan-mode hint); the same condition
-        # also becomes one registry-backed finding per cloud, so a gate can act on it.
         region_findings = []
         for finding_fn, warning_fn in (
             (aws_region_unset_finding, aws_region_unset_warning),
@@ -244,7 +233,7 @@ def load_scan_findings(
             if region_finding:
                 region_findings.append(region_finding)
         if region_findings:
-            # Appended after both predicates ran, so one injected finding cannot steer the other.
+            # ADR-0002
             checkov_output["results"].setdefault("failed_checks", []).extend(region_findings)
             findings = checkov_runner.extract_failed_checks(checkov_output)
     skipped = checkov_runner.extract_skipped_checks(checkov_output)
@@ -260,7 +249,7 @@ def load_scan_findings(
         )
     active, unmapped = split_findings(findings, loaded.mappings)
     suppressed, suppressed_unmapped = split_findings(skipped, loaded.mappings)
-    passed, _ = split_findings(passed_checks, loaded.mappings)  # unmapped passes are dropped
+    passed, _ = split_findings(passed_checks, loaded.mappings)
     (active, suppressed, passed), override_lines = _apply_severity_overrides(
         getattr(args, "severity_overrides", None) or {}, loaded, [active, suppressed, passed]
     )
@@ -285,8 +274,6 @@ def load_scan_findings(
         baseline = load_baseline(baseline_path)
         baselined_suppressed_keys = load_baseline_suppressed(baseline_path)
         baselined_suppressed_unmapped_keys = load_baseline_suppressed_unmapped(baseline_path)
-        # A mapping change between scans (registry overlay or upgrade) must not make a
-        # known finding look new, so both sides match against every baseline key.
         known_keys = baseline.keys | baseline.unmapped_keys
         baseline_covers_unmapped = baseline.covers_unmapped
         if not baseline_covers_unmapped:

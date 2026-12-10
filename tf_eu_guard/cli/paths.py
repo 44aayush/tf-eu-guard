@@ -35,8 +35,6 @@ def sarif_scan_root(path: Path | None, iac_type: str) -> Path | None:
     """Return the directory whose paths Checkov reports relative to."""
     if path is None:
         return None
-    # Plan mode scans a file, so its containing directory is the meaningful
-    # scan root for a finding such as ``/plan.json``.
     return path.parent if iac_type == "terraform_plan" else path
 
 

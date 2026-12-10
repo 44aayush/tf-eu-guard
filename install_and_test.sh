@@ -17,7 +17,6 @@ cd "$SCRIPT_DIR"
 PYTHON="${PYTHON:-python3}"
 MIN_PY="3.11"
 
-# --- Python version check -----------------------------------------------------
 PY_VER=$($PYTHON -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
 if [ "$(printf '%s\n' "$MIN_PY" "$PY_VER" | sort -V | head -n1)" != "$MIN_PY" ]; then
   echo "Error: Python $MIN_PY+ required, found $PY_VER"
@@ -25,11 +24,9 @@ if [ "$(printf '%s\n' "$MIN_PY" "$PY_VER" | sort -V | head -n1)" != "$MIN_PY" ];
 fi
 echo "Using Python $PY_VER"
 
-# --- venv ----------------------------------------------------------------------
 if [ -z "${VIRTUAL_ENV:-}" ]; then
   echo "Creating virtual environment..."
   $PYTHON -m venv .venv
-  # Windows lays the interpreter out under Scripts/ instead of bin/.
   if [ -f .venv/bin/activate ]; then
     # shellcheck disable=SC1091
     source .venv/bin/activate

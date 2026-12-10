@@ -105,7 +105,7 @@ line-length = 100
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "W", "UP", "B", "S", "SIM"]
+select = ["E", "F", "I", "N", "W", "UP", "B", "S", "SIM", "ERA", "FIX"]
 ignore = ["E501"]
 
 [tool.ruff.lint.per-file-ignores]

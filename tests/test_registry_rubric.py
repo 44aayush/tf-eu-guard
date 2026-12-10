@@ -184,7 +184,7 @@ def test_query_logging_remediations_name_checkov_parameters(registry, cid):
 @pytest.mark.parametrize("cid", ["CKV2_AWS_27", "CKV2_AWS_30"])
 def test_query_logging_remediations_clear_checkov(registry, tmp_path, cid):
     """The remediation text, written to a .tf file, must pass the check it is attached to."""
-    lines = registry[cid].remediation.splitlines()[1:]  # first line is prose
+    lines = registry[cid].remediation.splitlines()[1:]
     (tmp_path / "main.tf").write_text(textwrap.dedent("\n".join(lines)) + "\n", encoding="utf-8")
     data = run_checkov(tmp_path)
     passed = {c["check_id"] for c in data["results"]["passed_checks"]}

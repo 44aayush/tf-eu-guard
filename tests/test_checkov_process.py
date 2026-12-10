@@ -407,9 +407,6 @@ def test_run_checkov_passes_target_to_workdir(monkeypatch, tmp_path):
     assert seen["t"] == plan.resolve()
 
 
-# --- T-09..T-12: network, scrubbed environment, guards, excludes, modules -----
-
-
 def _capture_cmd(monkeypatch):
     captured = {}
 
@@ -543,7 +540,6 @@ def test_exclude_honoured_by_guards(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         run_checkov(tmp_path)
     assert run_checkov(tmp_path, exclude=("fixtures",))["results"]["failed_checks"]
-    # regex semantics, as Checkov's --skip-path
     assert run_checkov(tmp_path, exclude=(r"fix.ures$",))["results"]["failed_checks"]
 
 

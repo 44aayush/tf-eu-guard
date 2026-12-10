@@ -107,7 +107,6 @@ def apply_scan_gate(
             )
             gate_failed = True
 
-    # --fail-on-unmapped reports the same findings below; do not print two Fail lines.
     if (
         unmapped
         and unmapped_level
@@ -132,9 +131,6 @@ def apply_scan_gate(
     if gate_failed:
         return EXIT_FINDINGS
 
-    # Unmapped Checkov findings do not affect the gate unless --unmapped-severity
-    # counts them, because severity is registry-authored. Surface that policy in
-    # CI output when a gate is used.
     if (
         unmapped
         and (args.fail_on_any or args.fail_on_severity)
