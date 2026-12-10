@@ -122,13 +122,17 @@ reads `skipped_checks` and never lets a suppression disappear:
   `--fail-on-severity` / `--fail-on-any`. A scan whose only failures were
   suppressed is reported as "No active findings; N suppressed", never as a
   clean result.
-- `--fail-on-suppressed` exits 1 when any *mapped* suppressed finding exists
-  (unmapped ones never trip it; `--unmapped-severity` only affects `--fail-on-severity` / `--fail-on-any`). `--framework` filters
+- `--fail-on-suppressed` exits 1 when any *mapped* suppressed finding exists. Suppressed
+  *unmapped* ones count too when `--fail-on-unmapped` or `--unmapped-severity` is set, and
+  never otherwise. With `--baseline`, a suppression the baseline already records as
+  `suppressed` does not count (an array baseline records no unmapped entries, so none are
+  excluded for it). `--framework` filters
   suppressed findings exactly as it filters active ones, so the gate follows
   the selected framework.
 - JSON entries carry `"suppressed"` and `"suppression_reason"` (`false`/`null`
-  for active findings). Unmapped suppressed checks are, like unmapped active
-  ones, only counted on stderr in JSON. SARIF results get
+  for active findings). In the default object layout unmapped suppressed checks are
+  listed in `unmapped[]` with `"suppressed": true`; the deprecated array layout only
+  counts them on stderr. SARIF results get
   `suppressions: [{"kind": "inSource", "justification": <reason>}]`
   (`justification` is omitted when no reason was given), for mapped and
   unmapped checks alike.

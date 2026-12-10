@@ -343,7 +343,8 @@ per NIS2/GDPR requirement), `registry` (loaded overlays and overridden check IDs
 and `waived`; its JSON Schema ships in the package as
 `tf_eu_guard/schemas/report.schema.json` (`tf_eu_guard.REPORT_SCHEMA_PATH`). `--json-format object` is the default.
 `--json-format array` keeps the legacy bare array, is deprecated and prints a warning on stderr;
-scripts that expect an array read `.findings` instead (Action input `json-format`).
+scripts that expect an array read `.findings` instead, which holds the active and suppressed entries; waived and baselined
+entries are under `.waived` and `.baselined` (Action input `json-format`).
 
 ### Generate All Reports at Once
 
@@ -409,8 +410,10 @@ esac
 > comments (Terraform) or `checkov.io/skip` annotations (Kubernetes) are listed
 > in every report with check ID, resource, file and stated reason, but they do
 > not count toward `--fail-on-severity` / `--fail-on-any`. Add
-> `--fail-on-suppressed` to exit 1 when any *mapped* finding is suppressed; with `--baseline`
-> only suppressions the baseline did not already record as suppressed count.
+> `--fail-on-suppressed` to exit 1 when any *mapped* finding is suppressed (a suppressed
+> *unmapped* finding counts too when `--fail-on-unmapped` or `--unmapped-severity` is set, so an inline skip cannot hide it
+> from those gates); with `--baseline` only suppressions the baseline did not already record as suppressed count
+> (an array baseline records no unmapped ones).
 > See [`docs/limitations.md`](docs/limitations.md#inline-suppressions).
 
 ### Waivers (`--waivers`)
@@ -553,9 +556,11 @@ itself is mounted, at `/trusted/config.yaml`, so any file it references (`waiver
 (same rules as `trusted-config`: absolute, outside the workspace, mounted read-only at `/trusted/waivers.yaml` and
 `/trusted/baseline.json`). Inline `checkov:skip` comments in the pull request
 still remove findings from the gate unless `fail-on-suppressed` applies. It defaults to `auto`: on `pull_request` and
-`pull_request_target` events a pull request that adds an inline `checkov:skip` fails the Action, and other events do not gate on
-suppressions. Set `true` or `false` to override. To accept existing skips, record them in a baseline passed through
-`trusted-baseline`; only suppressions the baseline does not already hold count.
+`pull_request_target` events any mapped inline `checkov:skip` fails the Action, including skips already on the base branch,
+unless a baseline passed through `trusted-baseline` records it as suppressed; `merge_group`, comment-triggered and other events
+do not gate on suppressions. With `fail-on-unmapped` or `unmapped-severity` set, suppressed unmapped findings count the same way.
+Set `true` or `false` to override. Repositories with existing skips should publish that baseline before upgrading, or set
+`fail-on-suppressed: false`.
 `trusted-config` must be outside the workspace (it is resolved with `readlink -f`), so a separate
 checkout of the protected branch does not work. Copy the base-branch config out instead.
 Set only one of `config` and `trusted-config`, one of `waivers` and `trusted-waivers`, and one of `baseline` and
@@ -650,8 +655,9 @@ in the job log) because the Action only uploads SARIF when `upload-sarif` is
 With the default pull-by-tag, the Action verifies the pulled image against its GitHub build-provenance
 attestation (`gh attestation verify`, signed by this repository's `publish.yml` and built from the same tag as the Action ref) and runs it by digest.
 A full 40-character commit SHA ref (`uses: 44aayush/tf-eu-guard@<sha>`) pulls the `sha-<commit>` tag that `publish.yml` adds beside the release tag and
-is verified with `--source-digest` against that commit instead of a tag;
-when the image cannot be verified (no `gh`, no attestation, registry unreachable) it prints a notice naming
+is verified with `--source-digest` against that commit instead of a tag.
+`sha-<commit>` image tags exist only for releases published from 0.11 on; for any other SHA, and for any tag, whose image
+cannot be verified (no `gh`, no attestation, no such tag, registry unreachable) the Action prints a notice naming
 the failed stage (pull, digest, gh missing or attestation) and builds the image locally instead. Set
 `verify-image: false` (or `0` or `no`, any case) to run the tag as pulled; any other value, including a
 typo, keeps verification on.

@@ -20,7 +20,7 @@ release point.
 
 ### Changed
 
-- Upgrade note: `--output json` now prints the versioned object by default, not a bare array. Scripts that expect an array pass `--json-format array` or read `.findings` (F-15).
+- Upgrade note: `--output json` now prints the versioned object by default, not a bare array. Scripts that expect an array pass `--json-format array` or read `.findings`, which is not equivalent to the old array: the array held active, suppressed, waived and baselined entries, whereas the object's `.findings` holds the active and suppressed ones, and the waived and baselined ones are under `.waived` and `.baselined`. Default JSON output also now includes provenance (git lookup and option paths) (F-15).
 - `--json-format array` is deprecated and prints `Warning: --json-format array is deprecated and will be removed in a future release` on stderr. The implicit-default warning is gone, and baselines and `diff` still read both layouts. CI and `tools/smoke_check.py` count `.findings` (F-15).
 - Corrected overreaching NIS2/GDPR articles in the registries and the NIS2 Art. 21(2)(j) title (F-06). The (j) title is now "Multi-factor or continuous authentication and secured communications".
   CKV_AWS_237 and CKV_AWS_217 (create_before_destroy): NIS2 21(2)(c) to 21(2)(e), GDPR 32(1)(c) to 32(1)(b).
@@ -42,16 +42,21 @@ release point.
 - Action input `fail-on-suppressed` now defaults to `auto` (was `false`): with `auto` or an empty value it passes `--fail-on-suppressed` on
   `pull_request` and `pull_request_target` events only; `true`, `1` or `yes` always passes it, `false`, `0` or `no` never does, and any other
   value fails with exit 2 (F-01).
-  - Upgrade note: pull requests that add an inline `checkov:skip` now fail the Action. To accept existing skips, record them in a
-    baseline passed through `trusted-baseline`, or set `fail-on-suppressed: false`.
+  - Upgrade note: on `pull_request` and `pull_request_target` any mapped inline `checkov:skip` now fails the Action, including skips
+    already on the base branch, unless a baseline passed through `trusted-baseline` records it as suppressed. Repositories with existing
+    skips should publish that baseline before upgrading, or set `fail-on-suppressed: false`. With `fail-on-unmapped` or
+    `unmapped-severity` set, suppressed unmapped findings count the same way. `auto` does not cover `merge_group` or comment-triggered runs.
 - `--fail-on-suppressed` together with `--baseline` now counts only mapped findings whose inline suppression is not already
   flagged `suppressed` in the baseline (array or object report), so a repository with existing `checkov:skip` lines fails only on
   new ones. Without `--baseline` nothing changes; reports, SARIF and counts still list every suppressed finding (F-01).
+- `--fail-on-suppressed` now also counts suppressed *unmapped* findings when `--fail-on-unmapped` or `--unmapped-severity` is set, so an
+  inline `checkov:skip` can no longer hide an unmapped finding from those gates. With `--baseline`, an unmapped finding the object baseline
+  already flags `suppressed` is not counted; an array baseline records none. It prints a separate `Fail:` line (F-01).
 - Config and waiver discovery is now opt-in. The CLI reads `.tf-eu-guard.yaml` and `.tf-eu-guard-waivers.yaml` from the scan root
   only with the new `--discover` flag (`scan(discover=True)` in the API); otherwise each file found is named on stderr and ignored.
   `--no-discovery` stays accepted and wins over `--discover`. The Action passes `--discover` only when `discover-config` is
-  `true`. Because exclude patterns now come only from a trusted source, the regex-hang risk from a discovered config goes away
-  (F-02, F-13).
+  `true`. Because exclude patterns come only from a trusted source unless a run opts in with `--discover`, the regex-hang risk from a
+  discovered config is limited to those runs (F-02, F-13).
   - Upgrade note: CLI, API and pre-commit users who relied on a scan-root `.tf-eu-guard.yaml` or waiver file must add `--discover`
     (in pre-commit, through `args`), or name the files with `--config` and `--waivers`.
 - An unexpected internal `ValueError` now exits 3 (scanner or runtime failure) instead of 2. User input errors raise the new
@@ -62,14 +67,16 @@ release point.
 
 ### Fixed
 
+- `EUGUARD_POLICY_004` now reports `message_storage_policy` (not `replication`) as the evaluated key for a `google_pubsub_topic` without a storage policy (F-12).
 - The "hidden directory not scanned" warning no longer lists a hidden directory that a local module call (`./` or `../`) from a scanned
   directory evaluates, including targets reached through other local modules; a hidden directory nothing scanned calls is still listed (F-11).
 
 ### Security
 
 - The Action now mounts an empty read-only tmpfs over `$GITHUB_WORKSPACE/.git` in the scan container when it is a real directory (not a
-  symlink or a worktree pointer file), so credentials persisted by `actions/checkout` are not readable by scanned code. The README
-  `actions/checkout` examples now set `persist-credentials: false` (F-04).
+  symlink or a worktree pointer file), so credentials persisted by `actions/checkout` into that `.git` are hidden from scanned code; a checkout with `path:` puts
+  its `.git` elsewhere and is not covered. `persist-credentials: false` on the checkout is the primary fix, and the README
+  `actions/checkout` examples now set it (F-04).
 - Markdown reports now backslash-escape `\` \` * _ { } [ ] ( ) # + ! | ~` in every table cell and list item built from scanner or
   repository text, so a resource name or message can no longer inject links, images or emphasis into a pull request comment or
   step summary. A bare `https://` URL is still autolinked by GitHub, but its text stays visible (F-05).

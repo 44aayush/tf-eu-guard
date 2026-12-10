@@ -126,7 +126,7 @@ Resource and line formats differ by `--iac-type`:
 - Kubernetes: `Kind.namespace.name` identifiers (e.g. `Pod.app-ns.app`).
 
 When reporting back to the user:
-1. Give counts by severity and by framework (NIS2 vs GDPR), and the unmapped count if you have it (`dev`/`security`/`sarif` output, not plain `json`).
+1. Give counts by severity and by framework (NIS2 vs GDPR), and the unmapped count if you have it (`dev`/`security`/`sarif` output, or the `.unmapped` list in plain `json`).
 2. List the top findings (resource + file + the relevant article reference).
 3. For remediation detail, point to `docs/nis2-mapping.md` and `docs/gdpr-mapping.md`.
 

@@ -204,7 +204,7 @@ The README already embeds real captures from `docs/screenshots/`:
   severity markers and per-finding details (rich SVG → headless Chromium, via
   `tools/ansi_to_image.py`). The vulnerable capture shows the first 55 lines of the
   53-finding scan (7 CRITICAL, 15 HIGH, 23 MEDIUM, 8 LOW); the compliant capture shows
-  the single `No compliance findings!` line (0 findings)
+  the single empty-result line (0 findings; the committed image predates the current `✓ No mapped findings (not a compliance determination)` wording)
 - `security-dashboard.png` / `auditor-report.png` — Playwright captures (1280px wide viewport,
   device scale factor 2; the dashboard is cropped to the top 2400 px, the auditor report is
   full page) of the HTML reports generated from `examples/vulnerable-aws` (53 findings), including the severity summary and auditor article/resource tables,
