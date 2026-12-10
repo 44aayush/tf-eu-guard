@@ -212,3 +212,25 @@ The legal references below are from my own reading of Directive 2022/2555 (inclu
 - Inline skips that must reference an approved waiver ID.
 - A second maintainer and a slower release cadence (F-16).
 - Strict typing and the full ruff rule set (F-14).
+
+
+## 7. Remediation status (`version_0.11.0_reviews`)
+
+| Finding | Status | Commits | Evidence |
+| --- | --- | --- | --- |
+| F-01 | fixed | 3922a41, 3a797c1, dcacc12, a78b8f9, 4ae8c42 | `fail-on-suppressed` defaults to `auto` on pull requests; `--baseline` excludes known suppressions; unmapped suppressions count under an unmapped gate; baseline tests in `tests/test_baseline.py` |
+| F-02 | fixed | f196949, 5b84dc1, be16e83 | Config and waiver discovery needs `--discover`; guard tests in `tests/test_config.py` and `tests/test_waivers.py` |
+| F-03 | fixed | 59f9c7d | `trusted-waivers` and `trusted-baseline` Action inputs, mounted read-only; `tests/test_action.py` |
+| F-04 | partly fixed | 602defc, 4ae8c42 | tmpfs over `$GITHUB_WORKSPACE/.git` and `persist-credentials: false` in examples; narrowing the mount to the scan inputs is out of scope, and a checkout with `path:` is not covered |
+| F-05 | fixed | e02c5dc | `md_escape` covers links, images and emphasis; `test_md_escape_neutralises_links_and_images`; bare `https://` URLs stay autolinked (accepted) |
+| F-06 | partly fixed | 726aebf, c3be504, 7ad348d | Overreaching articles and the (j) title corrected, CKV_GCP_51 unmapped; only the review's (j) rows were re-reviewed and counsel sign-off is still open |
+| F-07 | partly fixed | 726aebf | README discloses the thin Azure and GCP registries; registry growth is deferred to its own plan |
+| F-08 | fixed | e02c5dc | Terminal empty result reads `✓ No mapped findings (not a compliance determination)` |
+| F-09 | fixed | c5a3f86, 4ae8c42 | `sha-<commit>` image tags verified with `--source-digest`; effective for releases published from 0.11 on |
+| F-10 | fixed | ed5a1ad, 225ea44 | Typed `InvalidInputError` exits 2, bare `ValueError` exits 3; `test_malformed_user_files_still_exit_2` |
+| F-11 | fixed | 126ee98 | Hidden directories reached by a local module call are not listed as unscanned |
+| F-12 | fixed | 14a7bce, 282283d, a78b8f9 | Secret Manager and Pub/Sub global defaults fail `EUGUARD_POLICY_004`, `europe` is on the EU/EEA table; `test_global_default_resources_do_not_trigger_no_region_finding` |
+| F-13 | fixed | f196949 | Closed by F-02: exclude patterns come from a discovered config only with `--discover` |
+| F-14 | partly fixed | ed7038f, dae96f6 | ruff `B`, `S` and `SIM` enabled and clean; strict mypy is deferred |
+| F-15 | fixed | f7aaed9, 3bffab7 | `--output json` defaults to the object layout; CI and skill docs read `.findings` |
+| F-16 | out of scope | none | Second maintainer and release cadence are a project decision |
