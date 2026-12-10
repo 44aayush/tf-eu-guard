@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import tf_eu_guard.checkov_runner as checkov_runner
-from tf_eu_guard.baseline import finding_key, load_baseline
+from tf_eu_guard.baseline import Key, finding_key, load_baseline, load_baseline_suppressed
 from tf_eu_guard.changed import changed_files, in_changed_scope
 from tf_eu_guard.checkov.json import allow_partial_results, checkov_version_of
 from tf_eu_guard.cli.parser import ignored_note
@@ -67,6 +67,7 @@ class ScanFindings:
     baseline_origin: str = ""  # e.g. "from 2026-01-01 (5 days old)"; "" without --baseline
     # False when the --baseline is an array report, which cannot record unmapped findings.
     baseline_covers_unmapped: bool = True
+    baselined_suppressed_keys: frozenset[Key] = frozenset()
 
 
 def _today() -> date:
@@ -270,9 +271,11 @@ def load_scan_findings(
     baseline_line: list[str] = []
     baseline_origin = ""
     baseline_covers_unmapped = True
+    baselined_suppressed_keys: frozenset[Key] = frozenset()
     baseline_path = getattr(args, "baseline", None)
     if baseline_path:
         baseline = load_baseline(baseline_path)
+        baselined_suppressed_keys = load_baseline_suppressed(baseline_path)
         # A mapping change between scans (registry overlay or upgrade) must not make a
         # known finding look new, so both sides match against every baseline key.
         known_keys = baseline.keys | baseline.unmapped_keys
@@ -364,6 +367,7 @@ def load_scan_findings(
         baseline_origin=baseline_origin,
         baseline_covers_unmapped=baseline_covers_unmapped,
         baselined_unmapped=baselined_unmapped,
+        baselined_suppressed_keys=baselined_suppressed_keys,
     )
 
 

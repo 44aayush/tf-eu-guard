@@ -18,6 +18,9 @@ release point.
 
 ### Changed
 
+- `--fail-on-suppressed` together with `--baseline` now counts only mapped findings whose inline suppression is not already
+  flagged `suppressed` in the baseline (array or object report), so a repository with existing `checkov:skip` lines fails only on
+  new ones. Without `--baseline` nothing changes; reports, SARIF and counts still list every suppressed finding (F-01).
 - Config and waiver discovery is now opt-in. The CLI reads `.tf-eu-guard.yaml` and `.tf-eu-guard-waivers.yaml` from the scan root
   only with the new `--discover` flag (`scan(discover=True)` in the API); otherwise each file found is named on stderr and ignored.
   `--no-discovery` stays accepted and wins over `--discover`. The Action passes `--discover` only when `discover-config` is

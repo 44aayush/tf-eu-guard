@@ -410,7 +410,8 @@ esac
 > comments (Terraform) or `checkov.io/skip` annotations (Kubernetes) are listed
 > in every report with check ID, resource, file and stated reason, but they do
 > not count toward `--fail-on-severity` / `--fail-on-any`. Add
-> `--fail-on-suppressed` to exit 1 when any *mapped* finding is suppressed.
+> `--fail-on-suppressed` to exit 1 when any *mapped* finding is suppressed; with `--baseline`
+> only suppressions the baseline did not already record as suppressed count.
 > See [`docs/limitations.md`](docs/limitations.md#inline-suppressions).
 
 ### Waivers (`--waivers`)
@@ -440,6 +441,8 @@ esac
 > a mapped finding (a note says so; write baselines with `--json-format object`); SARIF then
 > leaves `baselineState` off unmapped results that are not matched.
 > Waivers still never cover unmapped findings.
+> Mapped findings the baseline flagged `suppressed` (array or object report) are known suppressions:
+> `--fail-on-suppressed` ignores them and fails only on a new inline suppression.
 > The baseline's date and match counts appear under "Scan settings that reduce findings".
 > `tf-eu-guard diff OLD.json NEW.json [--json]` prints new, fixed and unchanged counts
 > and lists the new and fixed findings; it exits 1 when there are new findings, 2 on

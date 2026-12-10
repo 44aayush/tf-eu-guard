@@ -364,3 +364,22 @@ def test_one_fail_line_when_both_unmapped_gates_trip(capsys):
     fail_lines = [ln for ln in capsys.readouterr().err.splitlines() if ln.startswith("Fail:")]
     assert len(fail_lines) == 1
     assert "(--fail-on-unmapped)" in fail_lines[0]
+
+
+def _suppressed_finding(check_id="CKV_AWS_18"):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(check_id=check_id, resource="aws_s3_bucket.logs", file_path="/s3.tf")
+
+
+def test_baselined_suppressed_keys_are_not_counted(capsys):
+    from tf_eu_guard.baseline import finding_key
+
+    args = _gate_args(fail_on_suppressed=True, baseline="base.json")
+    known = frozenset({finding_key("CKV_AWS_18", "aws_s3_bucket.logs", "/s3.tf")})
+    suppressed = [_suppressed_finding(), _suppressed_finding("CKV_AWS_19")]
+    assert apply_scan_gate(args, [], [], suppressed, known) == EXIT_FINDINGS
+    assert "Fail: 1 mapped finding(s) suppressed by inline Checkov comments and not in" in (
+        capsys.readouterr().err
+    )
+    assert apply_scan_gate(args, [], [], suppressed[:1], known) == EXIT_OK

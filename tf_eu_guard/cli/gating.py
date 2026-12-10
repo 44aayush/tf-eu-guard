@@ -4,6 +4,7 @@ import argparse
 import sys
 from typing import Any
 
+from tf_eu_guard.baseline import Key, finding_key
 from tf_eu_guard.constants import EXIT_FINDINGS, EXIT_OK
 from tf_eu_guard.models import EnrichedFinding, Severity
 
@@ -49,12 +50,14 @@ def apply_scan_gate(
     findings: list[EnrichedFinding],
     unmapped: list[dict[str, Any]],
     suppressed: list[EnrichedFinding] | None = None,
+    baselined_suppressed_keys: frozenset[Key] = frozenset(),
 ) -> int:
     """Print gate messages and return the scan's findings status code.
 
     ``findings`` are the active findings only; suppressed ones never count
     toward ``--fail-on-severity`` / ``--fail-on-any`` and trip the gate only
-    through ``--fail-on-suppressed``.
+    through ``--fail-on-suppressed``; with ``--baseline`` only those whose key the
+    baseline did not already record as suppressed.
     """
     failing_findings = find_gate_failures(args, findings)
     gate_failed = False
@@ -66,10 +69,17 @@ def apply_scan_gate(
         )
         gate_failed = True
 
-    if getattr(args, "fail_on_suppressed", False) and suppressed:
+    has_baseline = bool(getattr(args, "baseline", None))
+    counted = [
+        f
+        for f in suppressed or []
+        if finding_key(f.check_id, f.resource, f.file_path) not in baselined_suppressed_keys
+    ]
+    if getattr(args, "fail_on_suppressed", False) and counted:
+        scope = " and not in the baseline" if has_baseline else ""
         print(
-            f"Fail: {len(suppressed)} mapped finding(s) suppressed by inline "
-            f"Checkov comments (--fail-on-suppressed) — see report above.",
+            f"Fail: {len(counted)} mapped finding(s) suppressed by inline "
+            f"Checkov comments{scope} (--fail-on-suppressed) — see report above.",
             file=sys.stderr,
         )
         gate_failed = True

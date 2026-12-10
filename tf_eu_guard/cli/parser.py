@@ -378,7 +378,8 @@ def build_parser() -> argparse.ArgumentParser:
         "checkov.io/skip annotations in Kubernetes). Suppressed findings are "
         "always listed in every report but never count toward "
         "--fail-on-severity / --fail-on-any. Honors --framework. Unmapped "
-        "suppressed checks are reported but do not trip this gate.",
+        "suppressed checks are reported but do not trip this gate. With --baseline, "
+        "only suppressions the baseline did not already record as suppressed count.",
     )
     parser.add_argument(
         "--unmapped-severity",

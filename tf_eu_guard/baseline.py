@@ -117,6 +117,32 @@ def _unmapped_keys_of(document: Any, path: Path) -> frozenset[Key]:
     return frozenset(keys)
 
 
+def load_baseline_suppressed(path: Path) -> frozenset[Key]:
+    """Keys of the mapped entries a previous report flagged ``suppressed``.
+
+    Both layouts carry them: the array's entries, and the object's ``findings[]``
+    (and ``baselined[]``) entries. Unmapped entries are not read.
+    """
+    document = _read_document(path)
+    if isinstance(document, list):
+        raw: list[Any] = document
+    elif isinstance(document, dict):
+        raw = []
+        for name in ("findings", "baselined"):
+            items = document.get(name, [])
+            if isinstance(items, list):
+                raw.extend(items)
+    else:
+        return frozenset()
+    return frozenset(
+        entry_key(item)
+        for item in raw
+        if isinstance(item, dict)
+        and isinstance(item.get("check_id"), str)
+        and item.get("suppressed")
+    )
+
+
 def load_baseline(path: Path) -> Baseline:
     """Load the known-finding keys of a previous report."""
     document = _read_document(path)

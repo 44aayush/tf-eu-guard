@@ -144,6 +144,12 @@ def main(registry_path: Path | None = None) -> int:
                 write_evidence_bundle(ctx, shown)
         except (OSError, UnicodeEncodeError) as error:
             raise OutputWriteError(f"Cannot write report output: {error}") from error
-        return apply_scan_gate(args, shown.findings, shown.unmapped, suppressed=shown.suppressed)
+        return apply_scan_gate(
+            args,
+            shown.findings,
+            shown.unmapped,
+            suppressed=shown.suppressed,
+            baselined_suppressed_keys=shown.baselined_suppressed_keys,
+        )
     except Exception as error:
         return handle_scan_error(error)
