@@ -314,7 +314,9 @@ def load_scan_findings(
     if changed_ref:
         scan_root = sarif_scan_root(args.path, args.iac_type)
         if scan_root is None:
-            raise InvalidInputError("--changed-since needs a scan path")
+            raise RuntimeError(
+                "internal error: --changed-since filtering reached without a scan path"
+            )
         changed = changed_files(scan_root, changed_ref)
 
         def inside(file_path: str | None) -> bool:
