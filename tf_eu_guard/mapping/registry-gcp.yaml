@@ -50,28 +50,6 @@ CKV_GCP_11:
     }
   severity: CRITICAL
 
-CKV_GCP_51:
-  check_name: "Ensure PostgreSQL database 'log_checkpoints' flag is set to 'on'"
-  articles:
-    - framework: NIS2
-      article: "Art. 21(2)(b)"
-      title: "Incident handling"
-    - framework: GDPR
-      article: "Art. 32(1)(b)"
-      title: "Confidentiality, integrity, availability and resilience of processing systems"
-  risk: "A PostgreSQL instance without the log_checkpoints flag enabled omits checkpoint events from the database audit trail, making incident analysis less complete."
-  remediation: |
-    resource "google_sql_database_instance" "example" {
-      database_version = "POSTGRES_15"
-      settings {
-        database_flags {
-          name  = "log_checkpoints"
-          value = "on"
-        }
-      }
-    }
-  severity: MEDIUM
-
 # -----------------------------------------------------------------------------
 # Transport security / network exposure / access control
 # -----------------------------------------------------------------------------
@@ -191,8 +169,8 @@ CKV_GCP_13:
   check_name: "Ensure client certificate authentication to Kubernetes Engine Clusters is disabled"
   articles:
     - framework: NIS2
-      article: "Art. 21(2)(j)"
-      title: "Authentication and secured communications"
+      article: "Art. 21(2)(i)"
+      title: "Human resources security, access control policies and asset management"
     - framework: GDPR
       article: "Art. 32(1)(b)"
       title: "Confidentiality, integrity, availability and resilience of processing systems"

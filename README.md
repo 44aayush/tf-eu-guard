@@ -5,7 +5,7 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/downloads/)
 [![Checkov 3.4.5](https://img.shields.io/badge/checkov-3.4.5-8A2BE2)](https://www.checkov.io/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Mappings](https://img.shields.io/badge/NIS2%20%2B%20GDPR%20mappings-284-orange)](docs/check-mapping-table.md)
+[![Mappings](https://img.shields.io/badge/NIS2%20%2B%20GDPR%20mappings-283-orange)](docs/check-mapping-table.md)
 
 **Links:** [PyPI package](https://pypi.org/project/tf-eu-guard/) · [Documentation](#documentation) · [Changelog](CHANGELOG.md)
 
@@ -472,8 +472,10 @@ esac
 
 ### Unmapped findings
 
-Across all registries, **284 Checkov check IDs are mapped**: **AWS: 189 | Azure: 25 | GCP: 25 | Kubernetes: 26 | Secrets: 19** (the secrets entries apply only with `--secrets`). With 189 of Checkov's ~700 AWS checks mapped,
+Across all registries, **283 Checkov check IDs are mapped**: **AWS: 189 | Azure: 25 | GCP: 24 | Kubernetes: 26 | Secrets: 19** (the secrets entries apply only with `--secrets`). With 189 of Checkov's ~700 AWS checks mapped,
 a scan can produce Checkov failures that have no current EU regulatory mapping.
+Azure and GCP have far fewer mappings (25 and 24), so most of their Checkov failures are unmapped and do not gate by default.
+To gate on them, pass `--fail-on-unmapped`, or set `--unmapped-severity` at or above the `--fail-on-severity` threshold.
 These are **not** silently dropped: every report format surfaces them as
 "present-but-unmapped" — a count in the dev/security/auditor reports, a
 stderr note alongside the JSON output, note-level results tagged
@@ -735,8 +737,8 @@ the keywords authoritative. The package ships `py.typed`.
 
 | Regulation | Terraform source | Terraform plan | Kubernetes |
 |------------|-----------------|----------------|------------|
-| **NIS2 Article 21(2)** | ✅ 223 cloud check mappings | ✅ same checks apply | ✅ 26 `CKV_K8S_*` mappings |
-| **GDPR Article 32(1)** | ✅ 178 cloud check mappings | ✅ same checks apply | ✅ 16 `CKV_K8S_*` mappings |
+| **NIS2 Article 21(2)** | ✅ 222 cloud check mappings | ✅ same checks apply | ✅ 26 `CKV_K8S_*` mappings |
+| **GDPR Article 32(1)** | ✅ 177 cloud check mappings | ✅ same checks apply | ✅ 16 `CKV_K8S_*` mappings |
 | **GDPR Art. 44 (third-country transfer review)** | ✅ Custom checks `EUGUARD_GDPR_002` (provider), `EUGUARD_GDPR_003` (resource `region`, replicas), `EUGUARD_GDPR_004` (Azure resource `location`) and `EUGUARD_GDPR_005` (GCP provider region, resource `region`/`location`/`zone`) | ⚠️ Partial: resource-level only. The resource-level checks (`EUGUARD_POLICY_002`, `EUGUARD_GDPR_003` for AWS; `EUGUARD_POLICY_003`, `EUGUARD_GDPR_004` for Azure; `EUGUARD_POLICY_004`, `EUGUARD_GDPR_005` for GCP) run in plan mode; the provider-block checks do not, so also scan Terraform source | ❌ Out of scope — see note |
 
 > Mapping counts above are generated from the registry files and verified in CI
@@ -806,7 +808,7 @@ the keywords authoritative. The package ships `py.typed`.
 
 ### Current Registry
 
-**284 Checkov check IDs mapped** — **AWS: 189 mappings | Azure: 25 | GCP: 25 | Kubernetes: 26 | Secrets: 19** — covering
+**283 Checkov check IDs mapped** — **AWS: 189 mappings | Azure: 25 | GCP: 24 | Kubernetes: 26 | Secrets: 19** — covering
 encryption at rest/in transit, logging & detection, backup & recovery,
 secure development/supply chain, secrets in code, IAM/access control, network
 segmentation, pod security context, RBAC, and resource limits:
@@ -819,7 +821,7 @@ segmentation, pod security context, RBAC, and resource limits:
 - **S3 / RDS / network exposure**: CKV_AWS_20, 53–56, 16, 17, 133, 129, 161, 293, 118, 24, 25, 260, 382, 137, 248, 38, 39, 117, 23, CKV2_AWS_6, CKV2_AWS_12, CKV2_AWS_5
 - **Custom**: EUGUARD_POLICY_001 / EUGUARD_POLICY_002 / EUGUARD_POLICY_003 / EUGUARD_POLICY_004 / EUGUARD_POLICY_005 / EUGUARD_POLICY_006 (configurable residency policy: AWS provider / resource regions, Azure resource locations, GCP provider regions and resource locations), EUGUARD_GDPR_001 (deprecated alias of POLICY_001), EUGUARD_GDPR_002 / EUGUARD_GDPR_003 / EUGUARD_GDPR_004 / EUGUARD_GDPR_005 (known third-country AWS provider / resource regions and Azure / GCP locations, Chapter V review), EUGUARD_NIS2_001 (selected Terraform database/cache and CodeBuild secrets), EUGUARD_NIS2_002 / EUGUARD_NIS2_003 (Kubernetes Secret manifests / container env vars)
 - **Azure** (25): `tf_eu_guard/mapping/registry-azure.yaml` — storage account encryption/public access, SQL firewall & public network access, Key Vault network rules, App Service HTTPS/auth/logging, NSG SSH rules, and more
-- **GCP** (25): `tf_eu_guard/mapping/registry-gcp.yaml` — GCS bucket CMEK/public IAM, Cloud SQL public IP/SSL/CMEK, GKE private clusters/ABAC/authorized networks, VPC flow logs, and more
+- **GCP** (24): `tf_eu_guard/mapping/registry-gcp.yaml` — GCS bucket CMEK/public IAM, Cloud SQL public IP/SSL/CMEK, GKE private clusters/ABAC/authorized networks, VPC flow logs, and more
 - **Kubernetes** (26): `tf_eu_guard/mapping/registry-kubernetes.yaml` — pod security context (privileged/root/capabilities), RBAC privilege escalation, missing NetworkPolicy, secrets as literals, resource requests/limits, image hygiene, health probes
 
 The registry is split per namespace — `registry-aws.yaml`, `registry-azure.yaml`, `registry-gcp.yaml`, `registry-kubernetes.yaml` — and every entry is schema-validated in CI. The AWS registry covers both Terraform source and Terraform plan JSON (same `CKV_AWS_*` IDs fire in both modes).

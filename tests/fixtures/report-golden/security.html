@@ -1112,9 +1112,9 @@ has both address families, scope both and do not leave either wildcard:
   <dl class="meta">
     <dt>Resource</dt><dd><code>aws_db_instance.app_db</code></dd>
     <dt>File</dt><dd><code>/rds.tf:6-32</code></dd>
-    <dt>Compliance</dt><dd><span class="art">GDPR Art. 32(1)(c)</span> <span class="art">NIS2 Art. 21(2)(c)</span></dd>
+    <dt>Compliance</dt><dd><span class="art">GDPR Art. 32(1)(b)</span> <span class="art">NIS2 Art. 21(2)(c)</span></dd>
   </dl>
-  <p class="risk">A single-AZ database has no standby: an availability-zone failure takes the data offline until manual recovery. Multi-AZ provides automatic failover, supporting the availability obligation of GDPR Art. 32(1)(c) and business continuity under NIS2 Art. 21(2)(c).
+  <p class="risk">A single-AZ database has no standby: an availability-zone failure takes the data offline until manual recovery. Multi-AZ provides automatic failover, supporting the availability and resilience of processing systems under GDPR Art. 32(1)(b) and business continuity under NIS2 Art. 21(2)(c).
 </p>
   <div class="remediation"><h4>Remediation</h4><pre>Enable Multi-AZ deployment:
   multi_az = true</pre></div>

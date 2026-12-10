@@ -590,13 +590,13 @@ CKV_AWS_157:
       article: "Art. 21(2)(c)"
       title: "Business continuity, backup management and disaster recovery"
     - framework: GDPR
-      article: "Art. 32(1)(c)"
-      title: "Ability to restore availability and access to personal data in a timely manner"
+      article: "Art. 32(1)(b)"
+      title: "Confidentiality, integrity, availability and resilience of processing systems"
   risk: >
     A single-AZ database has no standby: an availability-zone failure takes the data
     offline until manual recovery. Multi-AZ provides automatic failover, supporting
-    the availability obligation of GDPR Art. 32(1)(c) and business continuity under
-    NIS2 Art. 21(2)(c).
+    the availability and resilience of processing systems under GDPR Art. 32(1)(b) and
+    business continuity under NIS2 Art. 21(2)(c).
   remediation: |
     Enable Multi-AZ deployment:
       multi_az = true
@@ -3172,8 +3172,8 @@ CKV2_AWS_51:
   check_name: "Ensure AWS API Gateway endpoints uses client certificate authentication"
   articles:
     - framework: NIS2
-      article: "Art. 21(2)(j)"
-      title: "Authentication and secured communications"
+      article: "Art. 21(2)(i)"
+      title: "Human resources security, access control policies and asset management"
     - framework: GDPR
       article: "Art. 32(1)(b)"
       title: "Confidentiality, integrity, availability and resilience of processing systems"
@@ -3183,8 +3183,8 @@ CKV2_AWS_51:
     backend without certificate-based trust of API Gateway; it does not configure
     mutual TLS for incoming callers and should not be described as caller
     authentication. Incoming caller mTLS is a separate custom-domain truststore
-    control relevant to the authentication and secured-communications measure in
-    NIS2 Art. 21(2)(j) and the confidentiality safeguards in GDPR Art. 32(1)(b).
+    control relevant to the access control measure in
+    NIS2 Art. 21(2)(i) and the confidentiality safeguards in GDPR Art. 32(1)(b).
   remediation: |
     Configure the certificate in the direction the check evaluates: API Gateway's
     client certificate for trust from the integration backend:
@@ -3280,17 +3280,17 @@ CKV_AWS_237:
   check_name: "Ensure Create before destroy for API Gateway"
   articles:
     - framework: NIS2
-      article: "Art. 21(2)(c)"
-      title: "Business continuity, backup management and disaster recovery"
+      article: "Art. 21(2)(e)"
+      title: "Security in network and information systems acquisition, development and maintenance"
     - framework: GDPR
-      article: "Art. 32(1)(c)"
-      title: "Ability to restore availability and access to personal data in a timely manner"
+      article: "Art. 32(1)(b)"
+      title: "Confidentiality, integrity, availability and resilience of processing systems"
   risk: >
     Without create-before-destroy, redeploying the API destroys the current stage before
-    the replacement exists, so the endpoint — and the personal data it serves — is
-    unreachable for the duration of the apply. The lifecycle ordering that keeps
-    availability continuous is what NIS2 Art. 21(2)(c) continuity and GDPR Art. 32(1)(c)
-    timely restoration expect.
+    the replacement exists, so the endpoint is unreachable for the duration of the apply.
+    Ordering the replacement before the destroy is a safe change-management practice for
+    systems under maintenance, supporting NIS2 Art. 21(2)(e) and the resilience of
+    processing systems under GDPR Art. 32(1)(b).
   remediation: |
     Order the replacement before the destroy:
       resource "aws_api_gateway_rest_api" "app" {
@@ -3304,16 +3304,17 @@ CKV_AWS_217:
   check_name: "Ensure Create before destroy for API deployments"
   articles:
     - framework: NIS2
-      article: "Art. 21(2)(c)"
-      title: "Business continuity, backup management and disaster recovery"
+      article: "Art. 21(2)(e)"
+      title: "Security in network and information systems acquisition, development and maintenance"
     - framework: GDPR
-      article: "Art. 32(1)(c)"
-      title: "Ability to restore availability and access to personal data in a timely manner"
+      article: "Art. 32(1)(b)"
+      title: "Confidentiality, integrity, availability and resilience of processing systems"
   risk: >
     A deployment that destroys first leaves a window where the stage points at no
     deployment and every call fails. Ordering the replacement before the destroy keeps
-    the published API continuously available — the continuity NIS2 Art. 21(2)(c) and the
-    timely restoration GDPR Art. 32(1)(c) require.
+    the published API available while it is changed, a safe maintenance practice under
+    NIS2 Art. 21(2)(e) that supports the resilience of processing systems under GDPR
+    Art. 32(1)(b).
   remediation: |
     Order the replacement before the destroy:
       resource "aws_api_gateway_deployment" "app" {

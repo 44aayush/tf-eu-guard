@@ -8,3 +8,4 @@ intentionally_unmapped:
   CKV_AWS_13: Represented by the mapped CKV_AWS_9 account-level password-policy check.
   CKV_AWS_14: Represented by the mapped CKV_AWS_9 account-level password-policy check.
   CKV_AWS_15: Represented by the mapped CKV_AWS_9 account-level password-policy check.
+  CKV_GCP_51: Performance diagnostic, not security logging (v0.10.2 review F-06).

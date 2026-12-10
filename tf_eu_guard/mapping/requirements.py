@@ -40,7 +40,7 @@ NIS2_TITLES: dict[str, str] = {
     "g": "Basic cyber hygiene practices and cybersecurity training",
     "h": "Policies and procedures on the use of cryptography and encryption",
     "i": "Human resources security, access control policies and asset management",
-    "j": "Authentication and secured communications",
+    "j": "Multi-factor or continuous authentication and secured communications",
 }
 
 #: GDPR requirement key -> canonical short title. Art. 32(1)(a)–(d) plus

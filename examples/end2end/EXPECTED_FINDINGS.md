@@ -158,7 +158,7 @@
 **Expected instances**: `db-app.tf` — `aws_db_instance.default`
 
 **CKV_AWS_157** — Ensure that RDS instances have Multi-AZ enabled  
-**Mapped to**: NIS2 Art. 21(2)(c) — Business continuity, backup management and disaster recovery; GDPR Art. 32(1)(c) — Ability to restore availability and access to personal data in a timely manner  
+**Mapped to**: NIS2 Art. 21(2)(c) — Business continuity, backup management and disaster recovery; GDPR Art. 32(1)(b) — Confidentiality, integrity, availability and resilience of processing systems  
 **Severity**: MEDIUM  
 **Expected instances**: `db-app.tf` — `aws_db_instance.default`
 
@@ -288,7 +288,7 @@ request/response bodies.
 **Expected instances**: `aws_api_gateway_stage.prod`
 
 **CKV2_AWS_51** — API Gateway endpoints do not use client certificate authentication *(graph check)*
-**Mapped to**: NIS2 Art. 21(2)(j) — Authentication and secured communications; GDPR Art. 32(1)(b)
+**Mapped to**: NIS2 Art. 21(2)(i) — Human resources security, access control policies and asset management; GDPR Art. 32(1)(b)
 **Severity**: MEDIUM
 **Expected instances**: `aws_api_gateway_stage.prod`
 
@@ -298,12 +298,12 @@ request/response bodies.
 **Expected instances**: `aws_api_gateway_stage.prod`
 
 **CKV_AWS_237** — Create-before-destroy is not set for the API Gateway REST API
-**Mapped to**: NIS2 Art. 21(2)(c); GDPR Art. 32(1)(c)
+**Mapped to**: NIS2 Art. 21(2)(e); GDPR Art. 32(1)(b)
 **Severity**: MEDIUM
 **Expected instances**: `aws_api_gateway_rest_api.app`
 
 **CKV_AWS_217** — Create-before-destroy is not set for the API Gateway deployment
-**Mapped to**: NIS2 Art. 21(2)(c); GDPR Art. 32(1)(c)
+**Mapped to**: NIS2 Art. 21(2)(e); GDPR Art. 32(1)(b)
 **Severity**: MEDIUM
 **Expected instances**: `aws_api_gateway_deployment.app`
 

@@ -1377,14 +1377,14 @@
             }
           ],
           "message": {
-            "text": "A single-AZ database has no standby: an availability-zone failure takes the data offline until manual recovery. Multi-AZ provides automatic failover, supporting the availability obligation of GDPR Art. 32(1)(c) and business continuity under NIS2 Art. 21(2)(c).\n"
+            "text": "A single-AZ database has no standby: an availability-zone failure takes the data offline until manual recovery. Multi-AZ provides automatic failover, supporting the availability and resilience of processing systems under GDPR Art. 32(1)(b) and business continuity under NIS2 Art. 21(2)(c).\n"
           },
           "partialFingerprints": {
             "tfEuGuard/v1": "365daf696b632fa0e915b65cc50a55cf918c0dea5be5a5f6ec308798625d5cf8"
           },
           "properties": {
             "articles": [
-              "GDPR Art. 32(1)(c)",
+              "GDPR Art. 32(1)(b)",
               "NIS2 Art. 21(2)(c)"
             ],
             "guideline": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/general-73",
@@ -2918,17 +2918,17 @@
             },
             {
               "fullDescription": {
-                "text": "A single-AZ database has no standby: an availability-zone failure takes the data offline until manual recovery. Multi-AZ provides automatic failover, supporting the availability obligation of GDPR Art. 32(1)(c) and business continuity under NIS2 Art. 21(2)(c).\n"
+                "text": "A single-AZ database has no standby: an availability-zone failure takes the data offline until manual recovery. Multi-AZ provides automatic failover, supporting the availability and resilience of processing systems under GDPR Art. 32(1)(b) and business continuity under NIS2 Art. 21(2)(c).\n"
               },
               "help": {
-                "markdown": "**Remediation**\n\nEnable Multi-AZ deployment:\n  multi\\_az = true\n\n\n**Regulatory references**\n\n- GDPR Art. 32(1)(c)\n- NIS2 Art. 21(2)(c)",
-                "text": "Remediation: Enable Multi-AZ deployment:\n  multi_az = true\n\n\nRegulatory references: GDPR Art. 32(1)(c); NIS2 Art. 21(2)(c)"
+                "markdown": "**Remediation**\n\nEnable Multi-AZ deployment:\n  multi\\_az = true\n\n\n**Regulatory references**\n\n- GDPR Art. 32(1)(b)\n- NIS2 Art. 21(2)(c)",
+                "text": "Remediation: Enable Multi-AZ deployment:\n  multi_az = true\n\n\nRegulatory references: GDPR Art. 32(1)(b); NIS2 Art. 21(2)(c)"
               },
               "helpUri": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/general-73",
               "id": "CKV_AWS_157",
               "properties": {
                 "articles": [
-                  "GDPR Art. 32(1)(c)",
+                  "GDPR Art. 32(1)(b)",
                   "NIS2 Art. 21(2)(c)"
                 ],
                 "mapped": true,
@@ -2939,7 +2939,7 @@
                   "security",
                   "GDPR",
                   "NIS2",
-                  "GDPR Art. 32(1)(c)",
+                  "GDPR Art. 32(1)(b)",
                   "NIS2 Art. 21(2)(c)"
                 ]
               },

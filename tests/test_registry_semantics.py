@@ -8,6 +8,7 @@ import yaml
 from checkov.common.models.enums import CheckResult
 from checkov.terraform.checks.resource.registry import resource_registry
 
+from tf_eu_guard.mapping.requirements import ARTICLE_TITLES, NIS2_TITLES
 from tf_eu_guard.models import Severity
 
 FIXTURE = Path(__file__).parent / "fixtures" / "registry-semantics.yaml"
@@ -68,3 +69,76 @@ def test_target_ids_are_exactly_the_fixture_scope():
     # Custom tf-eu-guard checks are not Checkov checks; test_residency_azure.py covers them.
     registry_ids = {check_id for check_id in registry_ids if not check_id.startswith("EUGUARD_")}
     assert set(TARGET_IDS) == registry_ids
+
+
+F06_REMAPS = [
+    ("CKV_AWS_237", "NIS2", "Art. 21(2)(e)"),
+    ("CKV_AWS_237", "GDPR", "Art. 32(1)(b)"),
+    ("CKV_AWS_217", "NIS2", "Art. 21(2)(e)"),
+    ("CKV_AWS_217", "GDPR", "Art. 32(1)(b)"),
+    ("CKV_AWS_157", "NIS2", "Art. 21(2)(c)"),
+    ("CKV_AWS_157", "GDPR", "Art. 32(1)(b)"),
+    ("CKV_AZURE_103", "NIS2", "Art. 21(2)(e)"),
+    ("CKV_AZURE_103", "GDPR", "Art. 32(1)(b)"),
+    ("CKV_GCP_13", "NIS2", "Art. 21(2)(i)"),
+    ("CKV_GCP_13", "GDPR", "Art. 32(1)(b)"),
+    ("CKV_AZURE_49", "NIS2", "Art. 21(2)(i)"),
+    ("CKV_AZURE_49", "GDPR", "Art. 32(1)(b)"),
+    ("CKV2_AWS_51", "NIS2", "Art. 21(2)(i)"),
+    ("CKV2_AWS_51", "GDPR", "Art. 32(1)(b)"),
+    ("CKV_K8S_10", "NIS2", "Art. 21(2)(e)"),
+    ("CKV_K8S_10", "GDPR", "Art. 32(1)(b)"),
+    ("CKV_K8S_12", "NIS2", "Art. 21(2)(e)"),
+    ("CKV_K8S_12", "GDPR", "Art. 32(1)(b)"),
+    ("CKV_K8S_8", "NIS2", "Art. 21(2)(c)"),
+    ("CKV_K8S_8", "GDPR", "Art. 32(1)(b)"),
+    ("CKV_K8S_9", "NIS2", "Art. 21(2)(c)"),
+    ("CKV_K8S_9", "GDPR", "Art. 32(1)(b)"),
+]
+
+
+def test_j_title_names_multi_factor():
+    assert (
+        NIS2_TITLES["j"] == "Multi-factor or continuous authentication and secured communications"
+    )
+
+
+@pytest.mark.parametrize("check_id,framework,article", F06_REMAPS)
+def test_f06_remaps(registry, check_id, framework, article):
+    cited = {a.framework.value: a for a in registry[check_id].articles}
+    assert cited[framework].article == article
+    assert cited[framework].title == ARTICLE_TITLES[(cited[framework].framework, article)]
+
+
+@pytest.mark.parametrize(
+    "check_id",
+    [
+        "CKV_AWS_237",
+        "CKV_AWS_217",
+        "CKV_AWS_157",
+        "CKV_K8S_8",
+        "CKV_K8S_9",
+        "CKV_K8S_10",
+        "CKV_K8S_12",
+    ],
+)
+def test_no_restore_article_for_non_restore_controls(registry, check_id):
+    mapping = registry[check_id]
+    assert all(a.article != "Art. 32(1)(c)" for a in mapping.articles)
+    assert "32(1)(c)" not in mapping.risk_explanation
+
+
+def test_no_registry_entry_cites_j_for_non_mfa_authentication(registry):
+    for check_id in ("CKV_GCP_13", "CKV_AZURE_49", "CKV2_AWS_51"):
+        assert all(a.article != "Art. 21(2)(j)" for a in registry[check_id].articles)
+        assert "21(2)(j)" not in registry[check_id].risk_explanation
+
+
+def test_ckv_gcp_51_is_intentionally_unmapped(registry):
+    triage = yaml.safe_load(
+        (REGISTRY_DIR.parents[1] / "tools" / "checkov_triage.yaml").read_text(encoding="utf-8")
+    )
+    assert "CKV_GCP_51" not in registry
+    assert triage["intentionally_unmapped"]["CKV_GCP_51"] == (
+        "Performance diagnostic, not security logging (v0.10.2 review F-06)."
+    )

@@ -20,6 +20,16 @@ release point.
 
 ### Changed
 
+- Corrected overreaching NIS2/GDPR articles in the registries and the NIS2 Art. 21(2)(j) title (F-06). The (j) title is now "Multi-factor or continuous authentication and secured communications".
+  CKV_AWS_237 and CKV_AWS_217 (create_before_destroy): NIS2 21(2)(c) to 21(2)(e), GDPR 32(1)(c) to 32(1)(b).
+  CKV_AWS_157 (RDS Multi-AZ): GDPR 32(1)(c) to 32(1)(b); NIS2 stays 21(2)(c).
+  CKV_AZURE_103 (Data Factory Git): NIS2 21(2)(d) to 21(2)(e), GDPR 32(1)(d) to 32(1)(b).
+  CKV_GCP_13, CKV_AZURE_49 and CKV2_AWS_51 (authentication that is not MFA): NIS2 21(2)(j) to 21(2)(i).
+  CKV_K8S_10 and CKV_K8S_12 (resource requests): NIS2 21(2)(c) to 21(2)(e), GDPR 32(1)(c) to 32(1)(b).
+  CKV_K8S_8 and CKV_K8S_9 (probes): GDPR 32(1)(c) to 32(1)(b); NIS2 stays 21(2)(c). Severities are unchanged.
+- CKV_GCP_51 (`log_checkpoints`) is no longer mapped: it is a performance diagnostic, not security logging, so it is now listed as intentionally unmapped (F-06). The GCP registry has 24 mappings.
+- The README says that Azure and GCP have few mappings, so most of their Checkov failures are unmapped and do not gate unless `--fail-on-unmapped` or `--unmapped-severity` is set (F-07).
+
 - `EUGUARD_POLICY_004` now fails closed for GCP resources whose placement is a nested block: a `google_secret_manager_secret` with
   `replication { auto {} }` or `automatic = true` fails, `user_managed` replica locations are each checked, and a
   `google_pubsub_topic` without `message_storage_policy { allowed_persistence_regions }` fails (each listed region is checked).

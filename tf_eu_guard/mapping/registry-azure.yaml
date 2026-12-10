@@ -214,12 +214,12 @@ CKV_AZURE_103:
   check_name: "Ensure that Azure Data Factory uses Git repository for source control"
   articles:
     - framework: NIS2
-      article: "Art. 21(2)(d)"
-      title: "Supply chain security"
+      article: "Art. 21(2)(e)"
+      title: "Security in network and information systems acquisition, development and maintenance"
     - framework: GDPR
-      article: "Art. 32(1)(d)"
-      title: "Regularly testing, assessing and evaluating effectiveness"
-  risk: "Pipelines edited directly in production have no version history or peer review, weakening change control for data-processing logic."
+      article: "Art. 32(1)(b)"
+      title: "Confidentiality, integrity, availability and resilience of processing systems"
+  risk: "Pipelines edited directly in production have no version history or peer review, weakening change control, a development and maintenance safeguard under NIS2 Art. 21(2)(e), for data-processing logic."
   remediation: |
     resource "azurerm_data_factory" "example" {
       github_configuration {
@@ -289,7 +289,7 @@ CKV_AZURE_17:
   articles:
     - framework: NIS2
       article: "Art. 21(2)(j)"
-      title: "Authentication and secured communications"
+      title: "Multi-factor or continuous authentication and secured communications"
     - framework: GDPR
       article: "Art. 32(1)(b)"
       title: "Confidentiality, integrity, availability and resilience of processing systems"
@@ -393,8 +393,8 @@ CKV_AZURE_49:
   check_name: "Ensure Azure linux scale set does not use basic authentication(Use SSH Key Instead)"
   articles:
     - framework: NIS2
-      article: "Art. 21(2)(j)"
-      title: "Authentication and secured communications"
+      article: "Art. 21(2)(i)"
+      title: "Human resources security, access control policies and asset management"
     - framework: GDPR
       article: "Art. 32(1)(b)"
       title: "Confidentiality, integrity, availability and resilience of processing systems"

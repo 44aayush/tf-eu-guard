@@ -59,7 +59,7 @@ Target: checkov-json:scan.json
 | MEDIUM | CKV\_AWS\_260 | aws\_security\_group.admin\_sg | /network.tf:43 | NIS2 Art. 21\(2\)\(i\) |
 | MEDIUM | CKV\_AWS\_118 | aws\_db\_instance.app\_db | /rds.tf:6 | NIS2 Art. 21\(2\)\(b\) |
 | MEDIUM | CKV\_AWS\_129 | aws\_db\_instance.app\_db | /rds.tf:6 | NIS2 Art. 21\(2\)\(b\) |
-| MEDIUM | CKV\_AWS\_157 | aws\_db\_instance.app\_db | /rds.tf:6 | GDPR Art. 32\(1\)\(c\), NIS2 Art. 21\(2\)\(c\) |
+| MEDIUM | CKV\_AWS\_157 | aws\_db\_instance.app\_db | /rds.tf:6 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(c\) |
 | MEDIUM | CKV\_AWS\_161 | aws\_db\_instance.app\_db | /rds.tf:6 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
 | MEDIUM | CKV\_AWS\_226 | aws\_db\_instance.app\_db | /rds.tf:6 | NIS2 Art. 21\(2\)\(e\) |
 
