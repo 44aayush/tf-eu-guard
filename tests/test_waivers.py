@@ -293,7 +293,9 @@ def test_checkov_json_without_flag_discovers_nothing(monkeypatch, tmp_path, caps
     _write(tmp_path, HEADER + GOOD, ".tf-eu-guard-waivers.yaml")
     checkov = tmp_path / "c.json"
     checkov.write_text(json.dumps(_doc([LOGS])))
-    rc = run_cli(monkeypatch, tmp_path, "--checkov-json", str(checkov), "--fail-on-any")
+    rc = run_cli(
+        monkeypatch, tmp_path, "--checkov-json", str(checkov), "--fail-on-any", "--discover"
+    )
     assert rc == 1 and "waived by" not in capsys.readouterr().err
 
 

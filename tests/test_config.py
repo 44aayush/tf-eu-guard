@@ -147,7 +147,7 @@ def test_no_config_skips_explicit_config(monkeypatch, tmp_path, capsys):
 
 def test_checkov_json_does_not_discover_config(monkeypatch, tmp_path, capsys):
     _cfg(tmp_path, "exclude: [zzz]\n")
-    rc, doc = _object(monkeypatch, tmp_path, capsys)
+    rc, doc = _object(monkeypatch, tmp_path, capsys, "--discover")
     assert rc == 0 and doc["scan"]["weakening_settings"] == []
 
 

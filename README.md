@@ -415,7 +415,7 @@ esac
 
 ### Waivers (`--waivers`)
 
-> **Waivers are reviewed acceptances, still visible.** `--waivers FILE` (default:
+> **Waivers are reviewed acceptances, still visible.** `--waivers FILE` (with `--discover`:
 > `.tf-eu-guard-waivers.yaml` in a source scan's root) takes YAML entries with
 > `check_id`, `resource`, optional `file` glob, `owner`, `reason` and `expires`. A waived
 > mapped finding does not count toward any `--fail-on-*` gate (an inline-suppressed one
@@ -460,7 +460,7 @@ esac
 
 ### Project configuration (`.tf-eu-guard.yaml`)
 
-> Put defaults in `.tf-eu-guard.yaml` in the scan root (or pass `--config FILE`;
+> Put defaults in `.tf-eu-guard.yaml` in the scan root and pass `--discover`, or pass `--config FILE`;
 > `--no-config` ignores it). Keys are the flag names in snake_case; CLI flags win and
 > `exclude` / `registry_dirs` concatenate. `severity_overrides` re-grades mapped checks.
 > Anything that reduces findings (excludes, waivers, severity overrides, overlays, the
