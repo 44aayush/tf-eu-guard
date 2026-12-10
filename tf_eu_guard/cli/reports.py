@@ -33,10 +33,8 @@ if TYPE_CHECKING:
     from tf_eu_guard.cli.pipeline import ScanFindings
 
 JSON_SCHEMA_VERSION = "3"
-_IMPLICIT_JSON_FORMAT_WARNING = (
-    "Warning: --json-format not given; using the deprecated 'array' layout. "
-    "Pass --json-format object (recommended) or --json-format array to silence "
-    "this warning; the default changes to 'object' in a future release."
+_ARRAY_JSON_FORMAT_WARNING = (
+    "Warning: --json-format array is deprecated and will be removed in a future release"
 )
 _SEVERITY_ORDER = ("CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO")
 
@@ -190,8 +188,8 @@ def render_json_report(ctx: ReportContext) -> None:
     """Print the JSON report, or write it to ``--output-file`` (UTF-8)."""
     args = ctx.args
     output_file = getattr(args, "output_file", None)
-    if getattr(args, "json_format", None) is None:
-        print(_IMPLICIT_JSON_FORMAT_WARNING, file=sys.stderr)
+    if resolve_json_format(args) == "array":
+        print(_ARRAY_JSON_FORMAT_WARNING, file=sys.stderr)
     if resolve_json_format(args) == "object":
         document: Any = build_json_object(ctx)
     else:

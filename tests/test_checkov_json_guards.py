@@ -159,6 +159,8 @@ def test_json_output_file_written_utf8(monkeypatch, tmp_path, capsys):
         ABS_FIXTURE,
         "--output",
         "json",
+        "--json-format",
+        "array",
         "--output-file",
         str(out),
     )
@@ -171,7 +173,16 @@ def test_json_output_file_written_utf8(monkeypatch, tmp_path, capsys):
 
 
 def test_array_format_keys_unchanged(monkeypatch, tmp_path, capsys):
-    run_cli(monkeypatch, tmp_path, "--checkov-json", ABS_FIXTURE, "--output", "json")
+    run_cli(
+        monkeypatch,
+        tmp_path,
+        "--checkov-json",
+        ABS_FIXTURE,
+        "--output",
+        "json",
+        "--json-format",
+        "array",
+    )
     data = json.loads(capsys.readouterr().out)
     assert data
     for entry in data:

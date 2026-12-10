@@ -91,7 +91,7 @@ def test_scan_defaults_to_cwd(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr("sys.argv", ["tf-eu-guard", "scan", "--output", "json"])
     assert main() == 0
     assert Path(calls["target"]) == Path(".")
-    assert json.loads(capsys.readouterr().out) == []
+    assert json.loads(capsys.readouterr().out)["findings"] == []
 
 
 @pytest.mark.parametrize("fixture", SOURCE_ERROR_FIXTURES)
@@ -128,7 +128,7 @@ def test_scan_json_output(monkeypatch, tmp_path, repo_root, capsys):
         monkeypatch, tmp_path, "--checkov-json", str(repo_root / FIXTURE), "--output", "json"
     )
     assert rc == 0
-    data = json.loads(capsys.readouterr().out)
+    data = json.loads(capsys.readouterr().out)["findings"]
     assert isinstance(data, list) and len(data) > 0
     assert all("check_id" in f and "articles" in f for f in data)
 
@@ -148,8 +148,14 @@ def test_scan_json_output_is_byte_stable(monkeypatch, tmp_path, repo_root, capsy
             )
             == 0
         )
-        outputs.append(capsys.readouterr().out.encode())
+        document = json.loads(capsys.readouterr().out)
+        del document["scan"]["timestamp"]
+        outputs.append(json.dumps(document, sort_keys=True).encode())
     assert outputs[0] == outputs[1]
+
+
+def _framework_articles(finding):
+    return [{k: a[k] for k in ("framework", "article")} for a in finding["articles"]]
 
 
 def test_region_policy_and_transfer_review_are_distinct_live_cli_findings(
@@ -161,26 +167,28 @@ def test_region_policy_and_transfer_review_are_distinct_live_cli_findings(
         monkeypatch, tmp_path, str(fixture), "--residency-policy", "eusc", "--output", "json"
     )
     assert rc == 0
-    findings = json.loads(capsys.readouterr().out)
+    findings = json.loads(capsys.readouterr().out)["findings"]
 
     def rows(resource):
         return [f for f in findings if f["resource"] == resource]
 
     frankfurt = rows("aws.frankfurt")
     assert {f["check_id"] for f in frankfurt} == {"EUGUARD_POLICY_001"}
-    assert frankfurt[0]["articles"] == [{"framework": "POLICY", "article": "Policy RESIDENCY-001"}]
+    assert _framework_articles(frankfurt[0]) == [
+        {"framework": "POLICY", "article": "Policy RESIDENCY-001"}
+    ]
 
     virginia = rows("aws.virginia")
     assert {f["check_id"] for f in virginia} == {
         "EUGUARD_POLICY_001",
         "EUGUARD_GDPR_002",
     }
-    assert next(f for f in virginia if f["check_id"] == "EUGUARD_POLICY_001")["articles"] == [
+    policy = next(f for f in virginia if f["check_id"] == "EUGUARD_POLICY_001")
+    assert _framework_articles(policy) == [
         {"framework": "POLICY", "article": "Policy RESIDENCY-001"}
     ]
-    assert next(f for f in virginia if f["check_id"] == "EUGUARD_GDPR_002")["articles"] == [
-        {"framework": "GDPR", "article": "Art. 44"}
-    ]
+    gdpr = next(f for f in virginia if f["check_id"] == "EUGUARD_GDPR_002")
+    assert _framework_articles(gdpr) == [{"framework": "GDPR", "article": "Art. 44"}]
     assert not rows("aws.sovereign")
 
     # A GDPR-only report contains the third-country review, not the separate
@@ -196,7 +204,7 @@ def test_region_policy_and_transfer_review_are_distinct_live_cli_findings(
         "--output",
         "json",
     )
-    gdpr_findings = json.loads(capsys.readouterr().out)
+    gdpr_findings = json.loads(capsys.readouterr().out)["findings"]
     assert {f["resource"] for f in gdpr_findings} == {"aws.london", "aws.zurich", "aws.virginia"}
     assert all(f["check_id"] == "EUGUARD_GDPR_002" for f in gdpr_findings)
 
@@ -208,7 +216,7 @@ def test_secret_shape_fixture_covers_custom_and_stock_checks_live_cli(
     fixture = repo_root / SECRET_SHAPES_FIXTURE
     rc = run_cli(monkeypatch, tmp_path, str(fixture), "--output", "json")
     assert rc == 0
-    findings = json.loads(capsys.readouterr().out)
+    findings = json.loads(capsys.readouterr().out)["findings"]
 
     custom_resources = {f["resource"] for f in findings if f["check_id"] == "EUGUARD_NIS2_001"}
     assert custom_resources == {
@@ -243,7 +251,7 @@ def test_scan_framework_filter_nis2(monkeypatch, tmp_path, repo_root, capsys):
         "--framework",
         "nis2",
     )
-    data = json.loads(capsys.readouterr().out)
+    data = json.loads(capsys.readouterr().out)["findings"]
     assert data
     assert all({a["framework"] for a in f["articles"]} == {"NIS2"} for f in data)
 
@@ -259,7 +267,7 @@ def test_scan_framework_filter_gdpr(monkeypatch, tmp_path, repo_root, capsys):
         "--framework",
         "gdpr",
     )
-    data = json.loads(capsys.readouterr().out)
+    data = json.loads(capsys.readouterr().out)["findings"]
     assert data
     assert all({a["framework"] for a in f["articles"]} == {"GDPR"} for f in data)
 
@@ -391,7 +399,7 @@ def test_scan_iac_type_and_framework_both_apply(monkeypatch, tmp_path, repo_root
         "json",
     )
     assert rc == 0
-    data = json.loads(capsys.readouterr().out)
+    data = json.loads(capsys.readouterr().out)["findings"]
     assert len(data) == 1
     assert data[0]["resource"] == "Secret/app"
     # --framework nis2 removes the excluded GDPR article from each finding.
@@ -443,7 +451,7 @@ def test_scan_iac_type_selects_matching_element(monkeypatch, tmp_path, repo_root
         "json",
     )
     assert rc == 0
-    data = json.loads(capsys.readouterr().out)
+    data = json.loads(capsys.readouterr().out)["findings"]
     assert [d["resource"] for d in data] == ["aws_x.y"]
 
 
@@ -481,7 +489,7 @@ def test_scan_terraform_plan_takes_path_not_checkov_json(monkeypatch, tmp_path, 
     assert rc == 0
     assert calls["iac_type"] == "terraform_plan"
     assert Path(calls["target"]) == plan
-    data = json.loads(capsys.readouterr().out)
+    data = json.loads(capsys.readouterr().out)["findings"]
     assert len(data) == 1
     assert data[0]["resource"] == "aws_db_instance.main"
 
@@ -499,7 +507,7 @@ def test_scan_terraform_plan_fixture(monkeypatch, tmp_path, repo_root, capsys):
         "json",
     )
     assert rc == 0
-    data = json.loads(capsys.readouterr().out)
+    data = json.loads(capsys.readouterr().out)["findings"]
     assert len(data) > 0
     # plan-mode findings keep Terraform resource addresses...
     assert any(f["resource"].startswith("aws_") for f in data)
@@ -520,7 +528,7 @@ def test_scan_kubernetes_fixture(monkeypatch, tmp_path, repo_root, capsys):
         "json",
     )
     assert rc == 0
-    data = json.loads(capsys.readouterr().out)
+    data = json.loads(capsys.readouterr().out)["findings"]
     assert len(data) > 0
     # K8s resources render as Kind.namespace.name
     assert any(f["resource"].startswith("Pod.") for f in data)
@@ -547,7 +555,7 @@ def test_scan_kubernetes_framework_filter(monkeypatch, tmp_path, repo_root, caps
         "--output",
         "json",
     )
-    data = json.loads(capsys.readouterr().out)
+    data = json.loads(capsys.readouterr().out)["findings"]
     assert all(any(a["framework"] == "GDPR" for a in f["articles"]) for f in data)
 
 
@@ -710,14 +718,12 @@ def test_filter_all_returns_same_findings():
     assert filter_findings_by_framework(findings, "all") is findings
 
 
-IMPLICIT_JSON_FORMAT_WARNING = (
-    "Warning: --json-format not given; using the deprecated 'array' layout. "
-    "Pass --json-format object (recommended) or --json-format array to silence "
-    "this warning; the default changes to 'object' in a future release."
+ARRAY_DEPRECATION_WARNING = (
+    "Warning: --json-format array is deprecated and will be removed in a future release"
 )
 
 
-def test_implicit_json_format_warns(monkeypatch, tmp_path, repo_root, capsys):
+def _json_scan(monkeypatch, tmp_path, repo_root, *extra):
     run_cli(
         monkeypatch,
         tmp_path,
@@ -726,30 +732,33 @@ def test_implicit_json_format_warns(monkeypatch, tmp_path, repo_root, capsys):
         "--output",
         "json",
         "--no-config",
+        *extra,
     )
+
+
+def test_json_default_is_object(monkeypatch, tmp_path, repo_root, capsys):
+    _json_scan(monkeypatch, tmp_path, repo_root)
     captured = capsys.readouterr()
-    assert IMPLICIT_JSON_FORMAT_WARNING in captured.err.splitlines()
+    document = json.loads(captured.out)
+    assert isinstance(document, dict)
+    assert "findings" in document
+    assert "--json-format" not in captured.err
+    assert "deprecated" not in captured.err
+
+
+def test_explicit_array_warns(monkeypatch, tmp_path, repo_root, capsys):
+    _json_scan(monkeypatch, tmp_path, repo_root, "--json-format", "array")
+    captured = capsys.readouterr()
     assert isinstance(json.loads(captured.out), list)
+    assert captured.err.splitlines().count(ARRAY_DEPRECATION_WARNING) == 1
 
 
-@pytest.mark.parametrize("layout", ["array", "object"])
-def test_explicit_json_format_does_not_warn(monkeypatch, tmp_path, repo_root, capsys, layout):
-    run_cli(
-        monkeypatch,
-        tmp_path,
-        "--checkov-json",
-        str(repo_root / FIXTURE),
-        "--output",
-        "json",
-        "--json-format",
-        layout,
-        "--no-config",
-    )
-    assert "--json-format not given" not in capsys.readouterr().err
+def test_explicit_object_does_not_warn(monkeypatch, tmp_path, repo_root, capsys):
+    _json_scan(monkeypatch, tmp_path, repo_root, "--json-format", "object")
+    assert "deprecated" not in capsys.readouterr().err
 
 
-def test_implicit_json_format_warns_once_for_all(monkeypatch, tmp_path, repo_root, capsys):
-    # --output all writes HTML reports only, never a JSON report, so it must not warn.
+def test_array_warning_not_printed_for_other_outputs(monkeypatch, tmp_path, repo_root, capsys):
     run_cli(
         monkeypatch,
         tmp_path,
@@ -759,21 +768,20 @@ def test_implicit_json_format_warns_once_for_all(monkeypatch, tmp_path, repo_roo
         "all",
         "--no-config",
     )
-    assert "--json-format not given" not in capsys.readouterr().err
+    assert "--json-format" not in capsys.readouterr().err
 
 
-def test_implicit_json_format_with_output_file(monkeypatch, tmp_path, repo_root, capsys):
+def test_array_with_output_file_warns_once(monkeypatch, tmp_path, repo_root, capsys):
     out = tmp_path / "report.json"
-    run_cli(
-        monkeypatch,
-        tmp_path,
-        "--checkov-json",
-        str(repo_root / FIXTURE),
-        "--output",
-        "json",
-        "--output-file",
-        str(out),
-        "--no-config",
+    _json_scan(
+        monkeypatch, tmp_path, repo_root, "--json-format", "array", "--output-file", str(out)
     )
     assert isinstance(json.loads(out.read_text(encoding="utf-8")), list)
-    assert capsys.readouterr().err.count(IMPLICIT_JSON_FORMAT_WARNING) == 1
+    assert capsys.readouterr().err.count(ARRAY_DEPRECATION_WARNING) == 1
+
+
+def test_object_default_with_output_file(monkeypatch, tmp_path, repo_root, capsys):
+    out = tmp_path / "report.json"
+    _json_scan(monkeypatch, tmp_path, repo_root, "--output-file", str(out))
+    assert isinstance(json.loads(out.read_text(encoding="utf-8")), dict)
+    assert "--json-format" not in capsys.readouterr().err

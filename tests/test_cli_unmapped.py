@@ -47,7 +47,16 @@ def test_unmapped_findings_not_in_json_stdout_but_counted_on_stderr(monkeypatch,
     """JSON remains a mapped-findings array while stderr reports unmapped data."""
     finding_file = tmp_path / "mixed.json"
     finding_file.write_text(json.dumps(_mixed_doc()))
-    rc = run_cli(monkeypatch, tmp_path, "--checkov-json", str(finding_file), "--output", "json")
+    rc = run_cli(
+        monkeypatch,
+        tmp_path,
+        "--checkov-json",
+        str(finding_file),
+        "--output",
+        "json",
+        "--json-format",
+        "array",
+    )
     assert rc == 0
     captured = capsys.readouterr()
     data = json.loads(captured.out)
@@ -128,7 +137,16 @@ def test_unmapped_fixture_regression(monkeypatch, tmp_path, repo_root, capsys):
     fixture = repo_root / UNMAPPED_FIXTURE
     if not fixture.exists():
         pytest.skip(f"{UNMAPPED_FIXTURE} not present")
-    rc = run_cli(monkeypatch, tmp_path, "--checkov-json", str(fixture), "--output", "json")
+    rc = run_cli(
+        monkeypatch,
+        tmp_path,
+        "--checkov-json",
+        str(fixture),
+        "--output",
+        "json",
+        "--json-format",
+        "array",
+    )
     assert rc == 0
     captured = capsys.readouterr()
     data = json.loads(captured.out)

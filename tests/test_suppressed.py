@@ -139,7 +139,16 @@ def test_finding_suppression_defaults():
 
 
 def test_json_output_marks_suppressed(monkeypatch, tmp_path, capsys, fixture_path):
-    rc = run_cli(monkeypatch, tmp_path, "--checkov-json", fixture_path, "--output", "json")
+    rc = run_cli(
+        monkeypatch,
+        tmp_path,
+        "--checkov-json",
+        fixture_path,
+        "--output",
+        "json",
+        "--json-format",
+        "array",
+    )
     assert rc == EXIT_OK
     captured = capsys.readouterr()
     entries = {e["check_id"]: e for e in json.loads(captured.out)}
@@ -407,7 +416,7 @@ def test_framework_filter_applies_to_suppressed(monkeypatch, tmp_path, capsys, s
             "--framework",
             framework,
         )
-        entries = json.loads(capsys.readouterr().out)
+        entries = json.loads(capsys.readouterr().out)["findings"]
         assert all(e["suppressed"] for e in entries)
         return {e["check_id"] for e in entries}, entries
 
@@ -453,7 +462,7 @@ def test_real_checkov_inline_skip_is_reported_as_suppressed(monkeypatch, tmp_pat
         "--fail-on-severity",
         "INFO",
     )
-    entries = {e["check_id"]: e for e in json.loads(capsys.readouterr().out)}
+    entries = {e["check_id"]: e for e in json.loads(capsys.readouterr().out)["findings"]}
     assert entries["CKV_AWS_18"]["suppressed"] is True
     assert entries["CKV_AWS_18"]["suppression_reason"] == "access logging handled centrally"
     assert entries["CKV_AWS_18"]["resource"] == "aws_s3_bucket.logs"

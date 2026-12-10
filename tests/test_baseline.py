@@ -282,7 +282,7 @@ def test_diff_baseline_report_vs_plain_report_has_no_false_fixed(monkeypatch, tm
 def test_array_report_with_baselined_entries_works_as_baseline(monkeypatch, tmp_path, capsys):
     base = _write(tmp_path, "b.json", [_entry("CKV_AWS_16", "aws_db_instance.app_db", "/rds.tf")])
     run_cli(monkeypatch, tmp_path, "--checkov-json", str(_abs(FIXTURE)), "--output", "json",
-            "--baseline", str(base))  # fmt: skip
+            "--json-format", "array", "--baseline", str(base))  # fmt: skip
     array = tmp_path / "arr.json"
     array.write_text(capsys.readouterr().out, encoding="utf-8")
     assert any(e["baselined"] for e in json.loads(array.read_text()))

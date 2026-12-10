@@ -80,11 +80,12 @@ def _scan(path: str, iac_type: str) -> int:
         findings = json.loads(result.stdout)
     except json.JSONDecodeError as exc:
         raise RuntimeError(f"scan of {path} ({iac_type}) emitted invalid JSON: {exc}") from exc
-    if not isinstance(findings, list):
+    if not isinstance(findings, dict) or not isinstance(findings.get("findings"), list):
         raise RuntimeError(
-            f"scan of {path} ({iac_type}) emitted {type(findings).__name__}, expected a JSON array"
+            f"scan of {path} ({iac_type}) emitted {type(findings).__name__}, "
+            "expected a JSON object with a findings array"
         )
-    return len(findings)
+    return len(findings["findings"])
 
 
 def check_iac_type(iac_type: str) -> list[str]:

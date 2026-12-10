@@ -184,7 +184,9 @@ def test_scan_counts_json_findings(monkeypatch):
     def fake_run(cmd, **kwargs):
         assert cmd[:4] == [sys.executable, "-m", "tf_eu_guard.cli", "scan"]
         assert "--iac-type" in cmd and "--output" in cmd
-        return subprocess.CompletedProcess(cmd, 0, stdout='[{"a": 1}, {"a": 2}]', stderr="")
+        return subprocess.CompletedProcess(
+            cmd, 0, stdout='{"findings": [{"a": 1}, {"a": 2}]}', stderr=""
+        )
 
     monkeypatch.setattr(subprocess, "run", fake_run)
     assert smoke_check._scan("some/path", "terraform") == 2
@@ -208,12 +210,12 @@ def test_scan_invalid_json_raises(monkeypatch):
         smoke_check._scan("some/path", "terraform")
 
 
-def test_scan_non_array_json_raises(monkeypatch):
-    """A JSON object (not an array) is a contract violation, not a count."""
+def test_scan_non_object_json_raises(monkeypatch):
+    """A bare array (not the report object) is a contract violation, not a count."""
 
     def fake_run(cmd, **kwargs):
-        return subprocess.CompletedProcess(cmd, 0, stdout='{"results": {}}', stderr="")
+        return subprocess.CompletedProcess(cmd, 0, stdout='[{"a": 1}]', stderr="")
 
     monkeypatch.setattr(subprocess, "run", fake_run)
-    with pytest.raises(RuntimeError, match="expected a JSON array"):
+    with pytest.raises(RuntimeError, match="expected a JSON object"):
         smoke_check._scan("some/path", "terraform")

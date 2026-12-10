@@ -20,6 +20,8 @@ release point.
 
 ### Changed
 
+- Upgrade note: `--output json` now prints the versioned object by default, not a bare array. Scripts that expect an array pass `--json-format array` or read `.findings` (F-15).
+- `--json-format array` is deprecated and prints `Warning: --json-format array is deprecated and will be removed in a future release` on stderr. The implicit-default warning is gone, and baselines and `diff` still read both layouts. CI and `tools/smoke_check.py` count `.findings` (F-15).
 - Corrected overreaching NIS2/GDPR articles in the registries and the NIS2 Art. 21(2)(j) title (F-06). The (j) title is now "Multi-factor or continuous authentication and secured communications".
   CKV_AWS_237 and CKV_AWS_217 (create_before_destroy): NIS2 21(2)(c) to 21(2)(e), GDPR 32(1)(c) to 32(1)(b).
   CKV_AWS_157 (RDS Multi-AZ): GDPR 32(1)(c) to 32(1)(b); NIS2 stays 21(2)(c).

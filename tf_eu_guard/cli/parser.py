@@ -198,11 +198,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--json-format",
         choices=("array", "object"),
         default=None,
-        help="Layout of --output json (default: array). 'array' is the legacy "
-        "bare list of findings and is deprecated: the default changes to "
-        "'object' in a future release. 'object' is the versioned document "
-        "(schema_version, tool, checkov_version, scan, summary, findings, "
-        "unmapped) with line ranges, check names, risk text and remediation.",
+        help="Layout of --output json (default: object). 'object' is the versioned "
+        "document (schema_version, tool, checkov_version, scan, summary, findings, "
+        "unmapped) with line ranges, check names, risk text and remediation. "
+        "'array' is the legacy bare list of findings; it is deprecated, prints a "
+        "warning and will be removed in a future release.",
     )
     parser.add_argument(
         "--allow-partial",

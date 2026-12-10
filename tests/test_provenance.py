@@ -138,7 +138,7 @@ def test_evidence_dir_allows_existing_empty_and_keeps_output(monkeypatch, tmp_pa
         monkeypatch, tmp_path, "--checkov-json", _abs(FIXTURE),
         "--output", "json", "--evidence-dir", str(ev),
     )  # fmt: skip
-    assert isinstance(json.loads(capsys.readouterr().out), list)
+    assert isinstance(json.loads(capsys.readouterr().out), dict)
     assert (ev / "manifest.json").is_file()
 
 
@@ -379,5 +379,5 @@ def test_provenance_records_resolved_json_format(tmp_path):
     result = SimpleNamespace(registry=None, checkov_version=None)
     args = Namespace(path=tmp_path, output="json")
     prov = build_provenance(args, result, {})  # type: ignore[arg-type]
-    assert prov["options"]["json_format"] == "array"
+    assert prov["options"]["json_format"] == "object"
     assert not hasattr(args, "json_format")

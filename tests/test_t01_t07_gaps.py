@@ -27,7 +27,7 @@ BACKUP_ECR = "tests/fixtures/residency-backup-ecr"
 
 
 def _json_findings(capsys) -> list[dict]:
-    return json.loads(capsys.readouterr().out)
+    return json.loads(capsys.readouterr().out)["findings"]
 
 
 # --- T-01: Kubernetes checkov.io/skip through real Checkov -----------------------

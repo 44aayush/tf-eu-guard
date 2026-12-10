@@ -248,9 +248,11 @@ def test_checkov_json_warns_policy_ignored(monkeypatch, tmp_path, repo_root, cap
 def test_deprecated_gdpr_001_alias_maps_from_checkov_json(monkeypatch, tmp_path, repo_root, capsys):
     fixture = repo_root / "tests/fixtures/checkov-gdpr001-alias.json"
     assert run_cli(monkeypatch, tmp_path, "--checkov-json", str(fixture), "--output", "json") == 0
-    findings = json.loads(capsys.readouterr().out)
+    findings = json.loads(capsys.readouterr().out)["findings"]
     assert [f["check_id"] for f in findings] == ["EUGUARD_GDPR_001"]
-    assert findings[0]["articles"] == [{"framework": "POLICY", "article": "Policy RESIDENCY-001"}]
+    assert [{k: a[k] for k in ("framework", "article")} for a in findings[0]["articles"]] == [
+        {"framework": "POLICY", "article": "Policy RESIDENCY-001"}
+    ]
 
 
 # --- real Checkov ---------------------------------------------------------------
@@ -259,7 +261,7 @@ def test_deprecated_gdpr_001_alias_maps_from_checkov_json(monkeypatch, tmp_path,
 def test_resource_regions_live(monkeypatch, tmp_path, repo_root, capsys):
     args = (tmp_path, str(repo_root / RESOURCES), "--output", "json")
     run_cli(monkeypatch, *args, "--residency-policy", "eusc")
-    findings = json.loads(capsys.readouterr().out)
+    findings = json.loads(capsys.readouterr().out)["findings"]
     by_resource: dict[str, set[str]] = {}
     for f in findings:
         by_resource.setdefault(f["resource"], set()).add(f["check_id"])
@@ -274,7 +276,7 @@ def test_resource_regions_live(monkeypatch, tmp_path, repo_root, capsys):
 
 def test_default_policy_provider_and_clean_fixture_live(monkeypatch, tmp_path, repo_root, capsys):
     run_cli(monkeypatch, tmp_path, str(repo_root / CLEAN), "--output", "json")
-    findings = json.loads(capsys.readouterr().out)
+    findings = json.loads(capsys.readouterr().out)["findings"]
     assert not [f for f in findings if f["check_id"].startswith("EUGUARD_P")]
     assert not [f for f in findings if f["check_id"] == "EUGUARD_GDPR_003"]
     # eu-central-1 provider fails only under the eusc policy.
@@ -287,7 +289,7 @@ def test_default_policy_provider_and_clean_fixture_live(monkeypatch, tmp_path, r
         "--residency-policy",
         "eusc",
     )
-    strict = {f["check_id"] for f in json.loads(capsys.readouterr().out)}
+    strict = {f["check_id"] for f in json.loads(capsys.readouterr().out)["findings"]}
     assert "EUGUARD_POLICY_001" in strict and "EUGUARD_POLICY_002" in strict
 
 

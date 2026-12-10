@@ -753,7 +753,9 @@ def test_tfvars_region_resolved_end_to_end(monkeypatch, tmp_path, repo_root, cap
     def policy_hits(*extra):
         assert run_cli(monkeypatch, tmp_path, str(fixture), "--output", "json", *extra) == 0
         return [
-            f for f in json.loads(capsys.readouterr().out) if f["check_id"] == "EUGUARD_POLICY_001"
+            f
+            for f in json.loads(capsys.readouterr().out)["findings"]
+            if f["check_id"] == "EUGUARD_POLICY_001"
         ]
 
     assert policy_hits()

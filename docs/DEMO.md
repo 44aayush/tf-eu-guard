@@ -82,12 +82,12 @@ per-resource links.
 ```bash
 # Vulnerable (before)
 tf-eu-guard scan examples/vulnerable-aws/ --output json > vulnerable.json
-jq 'length' vulnerable.json
-# --output json is the mapped-findings array; expected: 53 (see tools/smoke_baselines.json)
+jq '.findings | length' vulnerable.json
+# --output json is the report object; .findings holds the mapped findings; expected: 53 (see tools/smoke_baselines.json)
 
 # Compliant (after)
 tf-eu-guard scan examples/compliant-aws/ --output json > compliant.json
-jq 'length' compliant.json
+jq '.findings | length' compliant.json
 # Expected: 0 (see tools/smoke_baselines.json)
 ```
 
@@ -98,7 +98,7 @@ jq 'length' compliant.json
 ```bash
 # The end2end suite contains hardcoded AWS keys and non-EU regions
 tf-eu-guard scan examples/end2end/ --output json | \
-  jq '.[] | select(.check_id == "EUGUARD_NIS2_001" or .check_id == "EUGUARD_POLICY_001" or .check_id == "EUGUARD_GDPR_002")'
+  jq '.findings[] | select(.check_id == "EUGUARD_NIS2_001" or .check_id == "EUGUARD_POLICY_001" or .check_id == "EUGUARD_GDPR_002")'
 ```
 
 **What to capture**: JSON output showing:
@@ -153,9 +153,9 @@ tf-eu-guard scan examples/vulnerable-aws/ --output dev
 # 3. Aggregate mapped findings by their referenced framework
 tf-eu-guard scan examples/vulnerable-aws/ --output json | \
   jq '{
-    total_findings: length,
+    total_findings: (.findings | length),
     findings_by_framework: (
-      reduce .[] as $finding
+      reduce .findings[] as $finding
         ({};
          reduce ($finding.articles | map(.framework) | unique[]) as $framework
            (. ; .[$framework] += 1))
@@ -228,7 +228,7 @@ Before recording/capturing, verify:
 for dir in examples/vulnerable-aws examples/compliant-aws examples/end2end; do
   echo "Scanning $dir..."
   tf-eu-guard scan "$dir" --output json > /tmp/scan.json
-  echo "  Findings: $(jq 'length' /tmp/scan.json)"
+  echo "  Findings: $(jq '.findings | length' /tmp/scan.json)"
 done
 ```
 

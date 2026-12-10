@@ -96,8 +96,8 @@ residency-policy findings; those controls are not included in a GDPR-only filter
 ### 6. Report — `tf_eu_guard/reporting/`
 
 One scan, five formats (plus `all`): `dev` (terminal table, severity
-sorted), `json` (pure mapped-findings array on stdout, unmapped count on
-stderr), `sarif` (SARIF 2.1.0 for GitHub Code Scanning, including mapped and
+sorted), `json` (the versioned report object on stdout, with mapped findings under `findings` and unmapped
+ones under `unmapped`; the deprecated `--json-format array` prints a bare mapped-findings array instead), `sarif` (SARIF 2.1.0 for GitHub Code Scanning, including mapped and
 unmapped results), `security` and `auditor` (HTML; the auditor report is
 article-by-article for audit preparation). All formats use the same mapped
 findings list, with the unmapped list surfaced according to each format's

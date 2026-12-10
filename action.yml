@@ -30,7 +30,7 @@ inputs:
     required: false
     default: ''
   json-format:
-    description: 'JSON report shape for output json: array or object; empty omits --json-format, which prints the implicit-default deprecation warning (mirrors --json-format)'
+    description: 'JSON report shape for output json: array or object; empty omits --json-format, so the object layout is used; array is deprecated (mirrors --json-format)'
     required: false
     default: ''
   upload-reports:

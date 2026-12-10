@@ -235,7 +235,7 @@ def test_non_utf8_config_exits_2(monkeypatch, tmp_path, capsys):
 
 
 def test_json_array_discloses_settings_on_stderr(monkeypatch, tmp_path, capsys):
-    _scan(monkeypatch, tmp_path, "--output", "json", "--exclude", "x")
+    _scan(monkeypatch, tmp_path, "--output", "json", "--json-format", "array", "--exclude", "x")
     captured = capsys.readouterr()
     assert "exclude: x" in captured.err
     assert "Scan settings that reduce findings:" in captured.err

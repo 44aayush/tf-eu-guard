@@ -266,7 +266,7 @@ jobs:
           PY
           tf-eu-guard version
           tf-eu-guard scan "$GITHUB_WORKSPACE/examples/compliant-aws" --output json > compliant-scan.json
-          test "$(jq 'length' compliant-scan.json)" -eq 0
+          test "$(jq '.findings | length' compliant-scan.json)" -eq 0
           echo "OK: installed wheel scanned examples/compliant-aws with zero mapped findings"
 
   test:
@@ -426,7 +426,7 @@ jobs:
           set -euo pipefail
           for d in vulnerable-azure vulnerable-gcp; do
             tf-eu-guard scan "examples/$d/" --output json > "scan-$d.json"
-            count=$(jq 'length' "scan-$d.json")
+            count=$(jq '.findings | length' "scan-$d.json")
             min=$(jq -r ".terraform.vulnerable[\"examples/$d\"].min" tools/smoke_baselines.json)
             if [ "$count" -lt "$min" ]; then
               echo "::error::$d produced $count mapped findings (floor: $min, per tools/smoke_baselines.json)"
@@ -443,7 +443,7 @@ jobs:
         run: |
           set -euo pipefail
           tf-eu-guard scan examples/end2end/ --output json > end2end-scan.json
-          count=$(jq 'length' end2end-scan.json)
+          count=$(jq '.findings | length' end2end-scan.json)
           min=$(jq -r '.terraform.vulnerable["examples/end2end"].min' tools/smoke_baselines.json)
           if [ "$count" -lt "$min" ]; then
             echo "::error::end2end produced $count mapped findings (floor: $min, per tools/smoke_baselines.json)"
@@ -460,7 +460,7 @@ jobs:
           set -euo pipefail
           tf-eu-guard scan examples/vulnerable-aws-plan/plan.json \
             --iac-type terraform_plan --output json > plan-scan.json
-          count=$(jq 'length' plan-scan.json)
+          count=$(jq '.findings | length' plan-scan.json)
           min=$(jq -r '.terraform_plan.vulnerable["examples/vulnerable-aws-plan/plan.json"].min' tools/smoke_baselines.json)
           if [ "$count" -lt "$min" ]; then
             echo "::error::terraform_plan scan produced $count mapped findings (floor: $min, per tools/smoke_baselines.json)"
@@ -473,7 +473,7 @@ jobs:
           set -euo pipefail
           tf-eu-guard scan examples/vulnerable-kubernetes/ --iac-type kubernetes \
             --output json > k8s-scan.json
-          count=$(jq 'length' k8s-scan.json)
+          count=$(jq '.findings | length' k8s-scan.json)
           min=$(jq -r '.kubernetes.vulnerable["examples/vulnerable-kubernetes"].min' tools/smoke_baselines.json)
           if [ "$count" -lt "$min" ]; then
             echo "::error::kubernetes scan produced $count mapped findings (floor: $min, per tools/smoke_baselines.json)"
@@ -488,7 +488,7 @@ jobs:
           # ...and stay quiet on the compliant one.
           tf-eu-guard scan examples/compliant-kubernetes/ --iac-type kubernetes \
             --output json > k8s-clean.json
-          clean=$(jq 'length' k8s-clean.json)
+          clean=$(jq '.findings | length' k8s-clean.json)
           if [ "$clean" -ne 0 ]; then
             echo "::error::compliant-kubernetes produced $clean mapped findings (expected 0)"
             exit 1
@@ -512,8 +512,7 @@ jobs:
         run: |
           set -euo pipefail
           tf-eu-guard scan examples/compliant-aws/ --output json > compliant-scan.json
-          # --output json emits a top-level array of enriched findings
-          finding_count=$(jq 'length' compliant-scan.json)
+          finding_count=$(jq '.findings | length' compliant-scan.json)
           test "$finding_count" -eq 0 || {
             echo "::error::Compliant example has $finding_count mapped findings (baseline: 0)"
             exit 1

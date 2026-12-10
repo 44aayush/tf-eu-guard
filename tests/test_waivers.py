@@ -187,7 +187,7 @@ def test_waived_findings_listed_on_stderr_and_in_json(monkeypatch, tmp_path, cap
 
 def test_json_array_marks_waived(monkeypatch, tmp_path, capsys):
     args = _setup(tmp_path, failed=[LOGS, ("CKV_AWS_40", "aws_x.y")])
-    run_cli(monkeypatch, tmp_path, *args, "--output", "json")
+    run_cli(monkeypatch, tmp_path, *args, "--output", "json", "--json-format", "array")
     rows = {r["check_id"]: r for r in json.loads(capsys.readouterr().out)}
     assert rows["CKV_AWS_18"]["waived"] is True
     assert rows["CKV_AWS_40"]["waived"] is False

@@ -341,10 +341,9 @@ text, remediation, articles with titles, suppression), `unmapped`,
 `requirements` (15 rows with `--framework all`, otherwise only that framework's rows, of passed/failed/suppressed/waived check-result counts
 per NIS2/GDPR requirement), `registry` (loaded overlays and overridden check IDs)
 and `waived`; its JSON Schema ships in the package as
-`tf_eu_guard/schemas/report.schema.json` (`tf_eu_guard.REPORT_SCHEMA_PATH`). The default `--json-format array`
-keeps the legacy bare array and is deprecated: the default will change to
-`object` in a future release, and an implicit `--json-format` (flag omitted) now prints a
-warning on stderr. Pass `--json-format array` or `object` explicitly to silence it (Action input `json-format`).
+`tf_eu_guard/schemas/report.schema.json` (`tf_eu_guard.REPORT_SCHEMA_PATH`). `--json-format object` is the default.
+`--json-format array` keeps the legacy bare array, is deprecated and prints a warning on stderr;
+scripts that expect an array read `.findings` instead (Action input `json-format`).
 
 ### Generate All Reports at Once
 
@@ -522,7 +521,7 @@ Action inputs mirror the scan options:
 | `fail-on-suppressed` | `--fail-on-suppressed` | `auto` |
 | `fail-on-unmapped` | `--fail-on-unmapped` | `false` |
 | `unmapped-severity` | `--unmapped-severity` | empty |
-| `json-format` | `--json-format` (`array` or `object`) | empty |
+| `json-format` | `--json-format` (`object`, or the deprecated `array`) | empty (object) |
 | `residency-policy` | `--residency-policy` | `eu-eea` |
 | `allowed-regions` | `--allowed-regions` | empty |
 | `checkov-json` | `--checkov-json` (workspace-relative path; same rules as `path`) | empty |

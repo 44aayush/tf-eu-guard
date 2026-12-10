@@ -118,7 +118,7 @@ def test_gcp_google_beta_provider_region_fails_policy_end_to_end(
         'provider "google-beta" {\n  region = "us-central1"\n}\n'
     )
     run_cli(monkeypatch, tmp_path, str(tmp_path / "src"), "--output", "json")
-    findings = json.loads(capsys.readouterr().out)
+    findings = json.loads(capsys.readouterr().out)["findings"]
     assert any(f["check_id"] == "EUGUARD_POLICY_004" for f in findings)
 
 
@@ -140,7 +140,7 @@ def _scan_source(monkeypatch, tmp_path, capsys, provider_body):
         'resource "google_compute_disk" "d" {\n  name = "d"\n}\n'
     )
     run_cli(monkeypatch, tmp_path, str(tmp_path / "src"), "--output", "json")
-    return json.loads(capsys.readouterr().out)
+    return json.loads(capsys.readouterr().out)["findings"]
 
 
 def test_gcp_us_provider_zone_fails_end_to_end(monkeypatch, tmp_path, capsys):
@@ -188,7 +188,7 @@ def test_check_identities():
 
 def test_gcp_end_to_end_live(monkeypatch, tmp_path, repo_root, capsys):
     run_cli(monkeypatch, tmp_path, str(repo_root / FIXTURE), "--output", "json")
-    findings = json.loads(capsys.readouterr().out)
+    findings = json.loads(capsys.readouterr().out)["findings"]
     by_resource = {}
     for f in findings:
         by_resource.setdefault(f["resource"], set()).add(f["check_id"])
@@ -283,7 +283,7 @@ def test_global_default_resources_do_not_trigger_no_region_finding(monkeypatch, 
         'resource "google_pubsub_topic" "t" {\n  name = "t"\n}\n'
     )
     run_cli(monkeypatch, tmp_path, str(tmp_path / "src"), "--output", "json")
-    findings = json.loads(capsys.readouterr().out)
+    findings = json.loads(capsys.readouterr().out)["findings"]
     by_resource = {
         f["resource"]: f["check_id"] for f in findings if f["check_id"] != "EUGUARD_POLICY_006"
     }
