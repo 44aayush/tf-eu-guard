@@ -297,6 +297,7 @@ COUNT_NAMES = (
 STUB_DOCKER = r"""#!/bin/sh
 case "$1" in
   pull)
+    if [ -n "${STUB_PULL_LOG:-}" ]; then printf '%s\n' "$@" > "$STUB_PULL_LOG"; fi
     exit "${STUB_PULL_EXIT:-0}"
     ;;
   image)
@@ -1377,6 +1378,42 @@ def test_action_missing_gh_falls_back(tmp_path):
     assert FALLBACK_NOTICE + " (the gh CLI is not installed); building" in result.stdout
     assert (tmp_path / "build").exists()
     assert DIGEST_REF not in argv
+
+
+def test_action_sha_ref_uses_sha_tag_and_source_digest(tmp_path):
+    bash = _bash_or_skip()
+    sha = "0123456789abcdef0123456789abcdef01234567"
+    result, argv, _ = _image_run(
+        tmp_path, bash, ACTION_REF=sha, STUB_PULL_LOG=str(tmp_path / "pull_argv")
+    )
+    assert result.returncode == 0, result.stderr
+    pull = (tmp_path / "pull_argv").read_text(encoding="utf-8").splitlines()
+    assert pull[-1] == f"ghcr.io/44aayush/tf-eu-guard:sha-{sha}"
+    gh_argv = (tmp_path / "gh_argv").read_text(encoding="utf-8").splitlines()
+    assert gh_argv[gh_argv.index("--source-digest") + 1] == sha
+    assert "--source-ref" not in gh_argv
+    assert DIGEST_REF in argv
+    assert not (tmp_path / "build").exists()
+
+
+def test_action_sha_ref_failure_falls_back_to_local_build(tmp_path):
+    bash = _bash_or_skip()
+    sha = "0123456789abcdef0123456789abcdef01234567"
+    result, _, _ = _image_run(tmp_path, bash, ACTION_REF=sha, STUB_GH_EXIT="1")
+    assert result.returncode == 0, result.stderr
+    assert f"ghcr.io/44aayush/tf-eu-guard:sha-{sha} (the attestation check failed)" in result.stdout
+    assert (tmp_path / "build").exists()
+
+
+def test_action_tag_ref_unchanged(tmp_path):
+    bash = _bash_or_skip()
+    result, _, _ = _image_run(tmp_path, bash, STUB_PULL_LOG=str(tmp_path / "pull_argv"))
+    assert result.returncode == 0, result.stderr
+    pull = (tmp_path / "pull_argv").read_text(encoding="utf-8").splitlines()
+    assert pull[-1] == "ghcr.io/44aayush/tf-eu-guard:v0.10.2"
+    gh_argv = (tmp_path / "gh_argv").read_text(encoding="utf-8").splitlines()
+    assert gh_argv[gh_argv.index("--source-ref") + 1] == "refs/tags/v0.10.2"
+    assert "--source-digest" not in gh_argv
 
 
 @pytest.mark.parametrize("value", ["false", "FALSE", "False", "No", "no", "0"])

@@ -225,6 +225,20 @@ def test_publish_verifies_tag_digest():
     assert "::error::" in verify["run"]
 
 
+def test_publish_tags_sha_alias_with_release_tag():
+    steps = _publish_image_steps()
+    tag = steps[_step_index(steps, "imagetools create")]
+    assert tag["env"]["COMMIT_SHA"] == "${{ github.sha }}"
+    creates = [line for line in tag["run"].splitlines() if "imagetools create" in line]
+    assert len(creates) == 1
+    assert '-t "${IMAGE_NAME}:${REF_NAME}"' in creates[0]
+    assert '-t "${IMAGE_NAME}:sha-${COMMIT_SHA}"' in creates[0]
+    verify = steps[_verify_index(steps)]
+    assert verify["env"]["COMMIT_SHA"] == "${{ github.sha }}"
+    assert 'for tag in "${REF_NAME}" "sha-${COMMIT_SHA}"' in verify["run"]
+    assert '"${IMAGE_NAME}:${tag}"' in verify["run"]
+
+
 def test_publish_order_build_scan_tag_verify_attest():
     steps = _publish_image_steps()
     order = [

@@ -12,6 +12,8 @@ release point.
 
 ### Added
 
+- Release images are also tagged `sha-<commit>`, and the post-tag check verifies both tags resolve to the scanned digest. An Action consumer pinned to a full commit SHA now pulls that tag and
+  verifies the attestation with `gh attestation verify --source-digest`, instead of always falling back to a local build (F-09).
 - Action inputs `trusted-waivers` and `trusted-baseline`: absolute paths outside the workspace (resolved with `readlink -f`), mounted
   read-only at `/trusted/waivers.yaml` and `/trusted/baseline.json` and passed as `--waivers` and `--baseline`, so a pull request cannot
   change them. Each is exclusive with its workspace-relative counterpart (F-03).

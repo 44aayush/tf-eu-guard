@@ -647,7 +647,9 @@ in the job log) because the Action only uploads SARIF when `upload-sarif` is
 `true`.
 
 With the default pull-by-tag, the Action verifies the pulled image against its GitHub build-provenance
-attestation (`gh attestation verify`, signed by this repository's `publish.yml` and built from the same tag as the Action ref) and runs it by digest;
+attestation (`gh attestation verify`, signed by this repository's `publish.yml` and built from the same tag as the Action ref) and runs it by digest.
+A full 40-character commit SHA ref (`uses: 44aayush/tf-eu-guard@<sha>`) pulls the `sha-<commit>` tag that `publish.yml` adds beside the release tag and
+is verified with `--source-digest` against that commit instead of a tag;
 when the image cannot be verified (no `gh`, no attestation, registry unreachable) it prints a notice naming
 the failed stage (pull, digest, gh missing or attestation) and builds the image locally instead. Set
 `verify-image: false` (or `0` or `no`, any case) to run the tag as pulled; any other value, including a
