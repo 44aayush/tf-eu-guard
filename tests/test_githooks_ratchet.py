@@ -129,6 +129,7 @@ def test_pre_push_fails_when_checker_errors(repo: Path):
     result = _pre_push(repo, _commit(repo, CLEAN))
     assert result.returncode != 0
     assert "baseline is not valid JSON" in result.stderr
+    assert "/delete-comment" not in result.stderr
 
 
 @pytest.mark.parametrize(
@@ -186,3 +187,30 @@ def test_pre_commit_ignores_untracked_file(repo: Path, tmp_path: Path):
     _write(repo / "tools" / "x.py", BAD)
     result = _pre_commit(repo, tmp_path)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_pre_commit_uses_the_staged_checker(repo: Path, tmp_path: Path):
+    _write(repo / "tools" / "x.py", BAD)
+    _git(repo, "add", "-A")
+    _write(repo / "tools" / "check_comments.py", "raise SystemExit(0)\n")
+    result = _pre_commit(repo, tmp_path)
+    assert result.returncode == 1
+    assert "tools/x.py" in result.stderr
+
+
+def test_pre_commit_rejects_index_without_checker(repo: Path, tmp_path: Path):
+    _git(repo, "add", "-A")
+    _git(repo, "rm", "-q", "--cached", "tools/check_comments.py")
+    result = _pre_commit(repo, tmp_path)
+    assert result.returncode == 1
+    assert "check_comments.py" in result.stderr
+    assert "/delete-comment" not in result.stderr
+
+
+def test_pre_commit_omits_advice_when_checker_errors(repo: Path, tmp_path: Path):
+    _write(repo / "tools" / "comment-baseline.json", "not json\n")
+    _git(repo, "add", "-A")
+    result = _pre_commit(repo, tmp_path)
+    assert result.returncode == 1
+    assert "baseline is not valid JSON" in result.stderr
+    assert "/delete-comment" not in result.stderr

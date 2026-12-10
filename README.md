@@ -916,7 +916,7 @@ files; run `ruff format .` yourself if the format check fails. Run
 `.githooks/pre-commit` directly to invoke the same quality gate without creating a
 commit.
 
-The pre-push hook runs the comment ratchet on each commit being pushed. If either
+The pre-push hook runs the comment ratchet on the tip commit of each pushed ref. If either
 hook reports new comments, remove them or run `/delete-comment <path>` in Claude
 Code.
 

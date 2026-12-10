@@ -36,10 +36,12 @@ check_ref() {
     return 1
   fi
   echo "pre-push: running comment ratchet for $ref"
-  if ! "$PYTHON" "$snapshot/tools/check_comments.py" --root "$snapshot"; then
+  local ratchet=0
+  "$PYTHON" "$snapshot/tools/check_comments.py" --root "$snapshot" || ratchet=$?
+  if [ "$ratchet" -eq 1 ]; then
     echo "Remove the comments, or run /delete-comment <path> in Claude Code." >&2
-    return 1
   fi
+  return "$ratchet"
 }
 
 status=0

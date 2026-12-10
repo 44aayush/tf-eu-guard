@@ -43,9 +43,9 @@ Decision question: could better code make this comment unnecessary? If yes, it i
 - It notes decreases; `--update` lowers the baseline and never raises it.
 - `--allow-increase` is the reviewable exception: the baseline diff goes through code review.
 - It runs in the CI `lint` job and in `.githooks/pre-commit`, next to ruff and mypy, and in `.githooks/pre-push`.
-- The pre-commit hook checks a snapshot of the index, so unstaged edits and untracked files do not change the result.
-- The pre-push hook checks a `git archive` snapshot of each pushed commit, using the checker and baseline in that snapshot, so the checkout the push runs from does not change the result. This runs the pushed commit's `tools/check_comments.py`. Ref deletions are ignored, and a commit without `tools/comment-baseline.json` is skipped with a message. It rejects the push if the commit cannot be resolved, if it has a baseline but no checker, or if the archive, the extraction or the checker fails.
-- A failing hook points to `/delete-comment <path>`.
+- The pre-commit hook checks a snapshot of the index, using the checker and baseline in that snapshot, so unstaged edits and untracked files do not change the result. It rejects the commit if the index has no `tools/check_comments.py`.
+- The pre-push hook checks a `git archive` snapshot of the tip commit of each pushed ref (earlier commits in the push are not checked), using the checker and baseline in that snapshot, so the checkout the push runs from does not change the result. This runs that commit's `tools/check_comments.py`. Ref deletions are ignored, and a commit without `tools/comment-baseline.json` is skipped with a message. It rejects the push if the commit cannot be resolved, if it has a baseline but no checker, or if the archive, the extraction or the checker fails.
+- A hook points to `/delete-comment <path>` only when the checker exits 1 (new comments), not on other failures.
 
 ### Linter rules
 
