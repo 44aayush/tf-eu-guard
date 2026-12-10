@@ -51,13 +51,17 @@ def apply_scan_gate(
     unmapped: list[dict[str, Any]],
     suppressed: list[EnrichedFinding] | None = None,
     baselined_suppressed_keys: frozenset[Key] = frozenset(),
+    suppressed_unmapped: list[dict[str, Any]] | None = None,
+    baselined_suppressed_unmapped_keys: frozenset[Key] = frozenset(),
 ) -> int:
     """Print gate messages and return the scan's findings status code.
 
     ``findings`` are the active findings only; suppressed ones never count
     toward ``--fail-on-severity`` / ``--fail-on-any`` and trip the gate only
     through ``--fail-on-suppressed``; with ``--baseline`` only those whose key the
-    baseline did not already record as suppressed.
+    baseline did not already record as suppressed. With an unmapped gate
+    (``--fail-on-unmapped`` or ``--unmapped-severity``) the same holds for
+    suppressed unmapped findings.
     """
     failing_findings = find_gate_failures(args, findings)
     gate_failed = False
@@ -85,6 +89,24 @@ def apply_scan_gate(
         gate_failed = True
 
     unmapped_level = getattr(args, "unmapped_severity", None)
+    if getattr(args, "fail_on_suppressed", False) and (
+        getattr(args, "fail_on_unmapped", False) or unmapped_level
+    ):
+        counted_unmapped = [
+            check
+            for check in suppressed_unmapped or []
+            if finding_key(check.get("check_id", ""), check.get("resource"), check.get("file_path"))
+            not in baselined_suppressed_unmapped_keys
+        ]
+        if counted_unmapped:
+            scope = " and not in the baseline" if has_baseline else ""
+            print(
+                f"Fail: {len(counted_unmapped)} unmapped Checkov finding(s) suppressed by "
+                f"inline Checkov comments{scope} (--fail-on-suppressed)",
+                file=sys.stderr,
+            )
+            gate_failed = True
+
     # --fail-on-unmapped reports the same findings below; do not print two Fail lines.
     if (
         unmapped

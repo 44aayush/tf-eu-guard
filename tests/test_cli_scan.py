@@ -766,6 +766,8 @@ def test_array_warning_not_printed_for_other_outputs(monkeypatch, tmp_path, repo
         str(repo_root / FIXTURE),
         "--output",
         "all",
+        "--json-format",
+        "array",
         "--no-config",
     )
     assert "--json-format" not in capsys.readouterr().err

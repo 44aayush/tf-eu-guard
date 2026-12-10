@@ -377,9 +377,11 @@ def build_parser() -> argparse.ArgumentParser:
         "Checkov comment (#checkov:skip=ID:reason in Terraform, "
         "checkov.io/skip annotations in Kubernetes). Suppressed findings are "
         "always listed in every report but never count toward "
-        "--fail-on-severity / --fail-on-any. Honors --framework. Unmapped "
-        "suppressed checks are reported but do not trip this gate. With --baseline, "
-        "only suppressions the baseline did not already record as suppressed count.",
+        "--fail-on-severity / --fail-on-any. Honors --framework. Suppressed "
+        "unmapped checks count too when --fail-on-unmapped or --unmapped-severity is "
+        "also set, and otherwise do not trip this gate. With --baseline, only "
+        "suppressions the baseline did not already record as suppressed count (an "
+        "array baseline records no unmapped ones).",
     )
     parser.add_argument(
         "--unmapped-severity",

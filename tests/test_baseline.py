@@ -637,3 +637,86 @@ def test_fail_on_suppressed_without_baseline_unchanged(monkeypatch, tmp_path, ca
     assert rc == 1
     assert "mapped finding(s) suppressed by inline Checkov comments (--fail-on-suppressed)" in err
     assert "not in the baseline" not in err
+
+
+def _skipped_unmapped(repo_root, tmp_path):
+    data = json.loads((repo_root / "tests/fixtures/checkov-skipped-tf.json").read_text())
+    data["results"]["failed_checks"] = []
+    data["results"]["skipped_checks"] = [
+        {
+            "check_id": "CKV_ZZZ_9",
+            "check_name": "Unmapped check",
+            "check_result": {"result": "SKIPPED", "suppress_comment": "accepted"},
+            "file_path": "/main.tf",
+            "file_line_range": [1, 4],
+            "resource": "google_thing.one",
+            "guideline": None,
+        }
+    ]
+    path = tmp_path / "only-skipped-unmapped.json"
+    path.write_text(json.dumps(data))
+    return str(path)
+
+
+@pytest.mark.parametrize("gate", [["--fail-on-unmapped"], ["--unmapped-severity", "HIGH"]])
+def test_fail_on_suppressed_counts_suppressed_unmapped_with_unmapped_gate(
+    monkeypatch, tmp_path, capsys, repo_root, gate
+):
+    source = _skipped_unmapped(repo_root, tmp_path)
+    rc = _suppressed_scan(
+        monkeypatch, tmp_path, source, "--fail-on-suppressed", "--fail-on-severity", "", *gate
+    )
+    assert rc == 1
+    assert (
+        "Fail: 1 unmapped Checkov finding(s) suppressed by inline Checkov comments "
+        "(--fail-on-suppressed)" in capsys.readouterr().err
+    )
+
+
+def test_fail_on_suppressed_ignores_suppressed_unmapped_without_unmapped_gate(
+    monkeypatch, tmp_path, capsys, repo_root
+):
+    source = _skipped_unmapped(repo_root, tmp_path)
+    rc = _suppressed_scan(
+        monkeypatch, tmp_path, source, "--fail-on-suppressed", "--fail-on-severity", ""
+    )
+    assert rc == 0
+    assert "Fail:" not in capsys.readouterr().err
+
+
+def test_fail_on_unmapped_ignores_suppressed_unmapped_without_fail_on_suppressed(
+    monkeypatch, tmp_path, capsys, repo_root
+):
+    source = _skipped_unmapped(repo_root, tmp_path)
+    rc = _suppressed_scan(
+        monkeypatch, tmp_path, source, "--fail-on-unmapped", "--fail-on-severity", ""
+    )
+    assert rc == 0
+    assert "Fail:" not in capsys.readouterr().err
+
+
+def test_fail_on_suppressed_unmapped_known_to_object_baseline(
+    monkeypatch, tmp_path, capsys, repo_root
+):
+    source = _skipped_unmapped(repo_root, tmp_path)
+    base = _write_baseline(monkeypatch, tmp_path, source, "object")
+    capsys.readouterr()
+    args = ("--fail-on-suppressed", "--fail-on-unmapped", "--fail-on-severity", "")
+    rc = _suppressed_scan(monkeypatch, tmp_path, source, "--baseline", str(base), *args)
+    assert rc == 0
+    assert "Fail:" not in capsys.readouterr().err
+
+
+def test_fail_on_suppressed_unmapped_not_excluded_by_array_baseline(
+    monkeypatch, tmp_path, capsys, repo_root
+):
+    source = _skipped_unmapped(repo_root, tmp_path)
+    base = _write_baseline(monkeypatch, tmp_path, source, "array")
+    capsys.readouterr()
+    args = ("--fail-on-suppressed", "--fail-on-unmapped", "--fail-on-severity", "")
+    rc = _suppressed_scan(monkeypatch, tmp_path, source, "--baseline", str(base), *args)
+    assert rc == 1
+    assert (
+        "Fail: 1 unmapped Checkov finding(s) suppressed by inline Checkov comments and not in "
+        "the baseline (--fail-on-suppressed)" in capsys.readouterr().err
+    )

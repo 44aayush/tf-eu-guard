@@ -80,7 +80,7 @@ def _flatten_strings(value):
 
 
 def _secret_locations(conf):
-    """Return ``(locations, global_default)`` for a Secret Manager secret's replication."""
+    """Return ``(locations, global_key)`` for a Secret Manager secret's replication."""
     replication = _first_block(conf.get("replication"))
     found = {}
     replicas = _first_block(replication.get("user_managed")).get("replicas")
@@ -93,11 +93,11 @@ def _secret_locations(conf):
     is_global = (
         _has_block(replication.get("auto")) or _is_truthy(replication.get("automatic")) or not found
     )
-    return found, is_global
+    return found, "replication" if is_global else None
 
 
 def _topic_locations(conf):
-    """Return ``(locations, global_default)`` for a Pub/Sub topic's message storage policy."""
+    """Return ``(locations, global_key)`` for a Pub/Sub topic's message storage policy."""
     policy = _first_block(conf.get("message_storage_policy"))
     regions = [
         normalise_gcp_location(item)
@@ -108,7 +108,7 @@ def _topic_locations(conf):
         f"message_storage_policy.allowed_persistence_regions[{index}]": region
         for index, region in enumerate(regions)
     }
-    return found, not found
+    return found, None if found else "message_storage_policy"
 
 
 _GLOBAL_DEFAULT_LOCATIONS = {
@@ -118,7 +118,7 @@ _GLOBAL_DEFAULT_LOCATIONS = {
 
 
 def _resource_locations(entity_type, conf):
-    """Return ``(locations, global_default)`` for a ``google_*`` resource conf.
+    """Return ``(locations, global_key)`` for a ``google_*`` resource conf.
 
     Secret Manager secrets and Pub/Sub topics carry no top-level location: their placement
     is a nested block, and leaving it out (or using automatic replication) means global.
@@ -126,15 +126,15 @@ def _resource_locations(entity_type, conf):
     found = _locations(conf, _RESOURCE_KEYS)
     reader = _GLOBAL_DEFAULT_LOCATIONS.get(entity_type)
     if reader is None:
-        return found, False
-    nested, is_global = reader(conf)
-    return {**found, **nested}, is_global
+        return found, None
+    nested, global_key = reader(conf)
+    return {**found, **nested}, global_key
 
 
-def _policy_result(found, is_global=False):
+def _policy_result(found, global_key=None):
     """PASSED if every location is allowlisted, FAILED otherwise, UNKNOWN if none."""
-    if is_global:
-        return CheckResult.FAILED, [*found] or ["replication"]
+    if global_key:
+        return CheckResult.FAILED, [*found] or [global_key]
     if not found:
         return CheckResult.UNKNOWN, []
     allowed = {normalise_gcp_location(item) for item in allowed_regions_from_env(os.environ, "gcp")}
@@ -207,8 +207,8 @@ class GcpLocationPolicy(BaseResourceCheck):
 
     def scan_resource_conf(self, conf):
         """PASSED if every region/location/zone is allowlisted; FAILED on any other."""
-        found, is_global = _resource_locations(self.entity_type, conf)
-        result, keys = _policy_result(found, is_global)
+        found, global_key = _resource_locations(self.entity_type, conf)
+        result, keys = _policy_result(found, global_key)
         self.evaluated_keys = keys
         return result
 

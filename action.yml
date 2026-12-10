@@ -42,7 +42,7 @@ inputs:
     required: false
     default: 'false'
   fail-on-suppressed:
-    description: 'Fail the workflow when a mapped finding is suppressed by an inline checkov:skip comment; with a baseline only suppressions not in the baseline count. auto (default, or empty) enables it on pull_request and pull_request_target events only; true, 1 or yes always enables it; false, 0 or no disables it (mirrors --fail-on-suppressed)'
+    description: 'Fail the workflow when a mapped finding is suppressed by an inline checkov:skip comment, and an unmapped one too when fail-on-unmapped or unmapped-severity is set; with a baseline only suppressions not in the baseline count. auto (default, or empty) enables it on pull_request and pull_request_target events only, not on merge_group or comment-triggered runs; true, 1 or yes always enables it; false, 0 or no disables it (mirrors --fail-on-suppressed)'
     required: false
     default: 'auto'
   fail-on-unmapped:

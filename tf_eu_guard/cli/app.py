@@ -150,6 +150,8 @@ def main(registry_path: Path | None = None) -> int:
             shown.unmapped,
             suppressed=shown.suppressed,
             baselined_suppressed_keys=shown.baselined_suppressed_keys,
+            suppressed_unmapped=shown.suppressed_unmapped,
+            baselined_suppressed_unmapped_keys=shown.baselined_suppressed_unmapped_keys,
         )
     except Exception as error:
         return handle_scan_error(error)

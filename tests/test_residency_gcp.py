@@ -257,6 +257,17 @@ def test_pubsub_topic_without_storage_policy_fails():
     assert _topic([])[0] == CheckResult.FAILED
 
 
+def test_global_default_evaluated_keys_name_the_resource_argument():
+    for entity_type, conf, expected in (
+        ("google_pubsub_topic", {"name": ["t"]}, ["message_storage_policy"]),
+        ("google_secret_manager_secret", {}, ["replication"]),
+    ):
+        policy = GcpLocationPolicy()
+        policy.entity_type = entity_type
+        assert policy.scan_resource_conf(conf) == CheckResult.FAILED
+        assert policy.evaluated_keys == expected
+
+
 def test_pubsub_topic_eu_persistence_regions_pass():
     assert _topic(["europe-west1", "europe-north1"]) == (CheckResult.PASSED, CheckResult.PASSED)
 
