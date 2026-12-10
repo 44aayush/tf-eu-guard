@@ -11,6 +11,7 @@ import tf_eu_guard.checkov_runner as checkov_runner
 from tf_eu_guard.baseline import finding_key, load_baseline
 from tf_eu_guard.changed import changed_files, in_changed_scope
 from tf_eu_guard.checkov.json import allow_partial_results, checkov_version_of
+from tf_eu_guard.cli.parser import ignored_note
 from tf_eu_guard.cli.paths import sarif_scan_root, scope_risk_text
 from tf_eu_guard.constants import DEFAULT_CHECKOV_TIMEOUT
 from tf_eu_guard.errors import InvalidInputError
@@ -74,7 +75,7 @@ def _today() -> date:
 
 
 def _waiver_path(args: argparse.Namespace) -> Path | None:
-    """``--waivers`` if given, else the waiver file in a source scan's root, if present.
+    """``--waivers`` if given, else the waiver file in a source scan's root with ``--discover``.
 
     An explicit ``--config`` disables discovery: a trusted config must not be undercut by
     a waiver file shipped inside the scanned code.
@@ -90,8 +91,9 @@ def _waiver_path(args: argparse.Namespace) -> Path | None:
     candidate = root / WAIVER_FILENAME
     if not candidate.is_file():
         return None
-    if getattr(args, "no_discovery", False):
-        print(f"Note: --no-discovery: ignored {sanitize(candidate)}", file=sys.stderr)
+    no_discovery = getattr(args, "no_discovery", False)
+    if no_discovery or not getattr(args, "discover", False):
+        print(ignored_note(candidate, no_discovery), file=sys.stderr)
         return None
     return candidate
 

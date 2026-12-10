@@ -1895,6 +1895,7 @@
     "options": {
       "allow_partial": false,
       "checkov_json": "scan.json",
+      "discover": false,
       "download_external_modules": false,
       "exclude": [],
       "fail_on_any": false,

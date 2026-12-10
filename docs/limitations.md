@@ -257,8 +257,8 @@ and are not claimed.
 
 ## Waivers live in the scanned checkout
 
-A waiver file found in the scanned checkout (`.tf-eu-guard-waivers.yaml`) can be edited
-by whoever can edit the code, so it is a convenience for reviewed acceptances and is not
+A waiver file found in the scanned checkout (`.tf-eu-guard-waivers.yaml`, read only with
+`--discover`) can be edited by whoever can edit the code, so it is a convenience for reviewed acceptances and is not
 tamper-proof. Every waived finding stays listed in the reports so a reviewer can
 see it. In the GitHub Action, use the `trusted-config` input to take settings from a file outside the checkout.
 

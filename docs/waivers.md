@@ -8,13 +8,13 @@ waived.
 
 ## File
 
-`--waivers FILE`, or `.tf-eu-guard-waivers.yaml` in the scan root (the scanned
-directory, or the parent directory of a Terraform plan file). Discovery happens only
-for source scans; with `--checkov-json` and no `--waivers` nothing is read. An explicit
+`--waivers FILE`, or, with `--discover`, `.tf-eu-guard-waivers.yaml` in the scan root (the scanned
+directory, or the parent directory of a Terraform plan file). Discovery is off by default and
+happens only for source scans; with `--checkov-json` and no `--waivers` nothing is read. An explicit
 `--config FILE` also disables discovery (so a trusted config cannot be undercut by a
 waiver file in the scanned code); `--waivers` and the config's `waivers:` key still apply.
-`--no-discovery` also disables it, together with `.tf-eu-guard.yaml` discovery, and names the
-ignored file on stderr; use it when the scanned code comes from a pull request you do not trust.
+Without `--discover` the file is ignored and named on stderr. `--no-discovery` wins over
+`--discover`; use `--discover` only when you trust the scanned code.
 
 ```yaml
 schema_version: 1

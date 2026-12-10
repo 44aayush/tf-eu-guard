@@ -501,18 +501,14 @@ def test_action_passes_json_format(tmp_path, value, passed):
         assert argv[argv.index("--json-format") + 1] == value
 
 
-def test_action_passes_no_discovery_by_default(tmp_path):
+def test_action_passes_discover_only_when_enabled(tmp_path):
     bash = _bash_or_skip()
     result, argv, _ = _run_action(tmp_path, bash)
     assert result.returncode == 0, result.stderr
-    assert "--no-discovery" in argv
-
-
-def test_action_discover_config_true_omits_flag(tmp_path):
-    bash = _bash_or_skip()
+    assert "--discover" not in argv and "--no-discovery" not in argv
     result, argv, _ = _run_action(tmp_path, bash, INPUT_DISCOVER_CONFIG="True")
     assert result.returncode == 0, result.stderr
-    assert "--no-discovery" not in argv
+    assert "--discover" in argv and "--no-discovery" not in argv
 
 
 def test_action_fails_closed_when_stop_token_cannot_be_created(tmp_path):

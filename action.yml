@@ -428,10 +428,8 @@ runs:
           echo "::error::set only one of config and trusted-config" >&2
           exit 2
         fi
-        # The scanned directory is attacker-controlled in pull requests, so
-        # its .tf-eu-guard*.yaml files are ignored unless discovery is opted in.
-        if ! is_true "$INPUT_DISCOVER_CONFIG"; then
-          args+=(--no-discovery)
+        if is_true "$INPUT_DISCOVER_CONFIG"; then
+          args+=(--discover)
         fi
         if [ -n "$INPUT_CONFIG" ]; then
           config_path="$(ws_rel "$INPUT_CONFIG")" || exit 2

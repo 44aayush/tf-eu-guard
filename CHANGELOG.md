@@ -12,6 +12,13 @@ release point.
 
 ### Changed
 
+- Config and waiver discovery is now opt-in. The CLI reads `.tf-eu-guard.yaml` and `.tf-eu-guard-waivers.yaml` from the scan root
+  only with the new `--discover` flag (`scan(discover=True)` in the API); otherwise each file found is named on stderr and ignored.
+  `--no-discovery` stays accepted and wins over `--discover`. The Action passes `--discover` only when `discover-config` is
+  `true`. Because exclude patterns now come only from a trusted source, the regex-hang risk from a discovered config goes away
+  (F-02, F-13).
+  - Upgrade note: CLI, API and pre-commit users who relied on a scan-root `.tf-eu-guard.yaml` or waiver file must add `--discover`
+    (in pre-commit, through `args`), or name the files with `--config` and `--waivers`.
 - An unexpected internal `ValueError` now exits 3 (scanner or runtime failure) instead of 2. User input errors raise the new
   `tf_eu_guard.errors.InvalidInputError` (a `ValueError` subclass, so API callers that catch `ValueError` keep working) and still exit
   2; `ConfigError`, `BaselineError`, `WaiverError` and `CheckovInputError` now derive from it (F-10).

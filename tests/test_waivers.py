@@ -261,7 +261,7 @@ def test_waiver_file_discovered_in_scan_root(monkeypatch, tmp_path, capsys, repo
         monkeypatch,
         tmp_path,
         str(repo_root / "tests/fixtures/waiver-discovery"),
-        "--output", "json", "--json-format", "object",
+        "--discover", "--output", "json", "--json-format", "object",
     )  # fmt: skip
     out = capsys.readouterr()
     assert rc == 0
@@ -279,7 +279,7 @@ def test_explicit_config_disables_waiver_discovery(monkeypatch, tmp_path, capsys
         monkeypatch,
         tmp_path,
         str(repo_root / "tests/fixtures/waiver-discovery"),
-        "--config", str(cfg), "--output", "json", "--json-format", "object",
+        "--discover", "--config", str(cfg), "--output", "json", "--json-format", "object",
     )  # fmt: skip
     out = capsys.readouterr()
     assert rc == 0
@@ -381,12 +381,22 @@ def _source_root(monkeypatch, tmp_path):
     return src
 
 
+def test_waiver_file_ignored_by_default(monkeypatch, tmp_path, capsys):
+    src = _source_root(monkeypatch, tmp_path)
+    _write(src, HEADER + GOOD, ".tf-eu-guard-waivers.yaml")
+    assert run_cli(monkeypatch, tmp_path, str(src), "--fail-on-any") == 1
+    err = capsys.readouterr().err
+    assert f"Note: ignored {src / '.tf-eu-guard-waivers.yaml'} (discovery is off" in err
+    assert run_cli(monkeypatch, tmp_path, str(src), "--fail-on-any", "--discover") == 0
+
+
 def test_no_discovery_ignores_scan_root_waivers(monkeypatch, tmp_path, capsys):
     src = _source_root(monkeypatch, tmp_path)
     _write(src, HEADER + GOOD, ".tf-eu-guard-waivers.yaml")
-    assert run_cli(monkeypatch, tmp_path, str(src), "--fail-on-any") == 0
+    args = (str(src), "--fail-on-any", "--discover")
+    assert run_cli(monkeypatch, tmp_path, *args) == 0
     capsys.readouterr()
-    assert run_cli(monkeypatch, tmp_path, str(src), "--fail-on-any", "--no-discovery") == 1
+    assert run_cli(monkeypatch, tmp_path, *args, "--no-discovery") == 1
     err = capsys.readouterr().err
     assert f"Note: --no-discovery: ignored {src / '.tf-eu-guard-waivers.yaml'}" in err
 

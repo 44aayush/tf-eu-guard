@@ -87,11 +87,14 @@ tf-eu-guard scan ./terraform --output json --summary-file summary.md --counts-fi
 # Fail the build (exit code 1) on HIGH or worse findings — for CI/CD
 tf-eu-guard scan ./terraform --fail-on-severity HIGH
 
-# In CI on a pull request: do not read .tf-eu-guard.yaml or .tf-eu-guard-waivers.yaml from the
-# scanned tree (its author controls them) and read the config from outside the checkout, copied
-# from the base branch. A --config or --waivers path inside the checkout is just as PR-controlled.
+# .tf-eu-guard.yaml and .tf-eu-guard-waivers.yaml in the scanned tree are read only with --discover
+tf-eu-guard scan ./terraform --discover
+
+# In CI on a pull request: leave discovery off (the author controls the scanned tree) and read the
+# config from outside the checkout, copied from the base branch. A --config or --waivers path
+# inside the checkout is just as PR-controlled.
 git show "origin/$GITHUB_BASE_REF:.tf-eu-guard.yaml" > "$RUNNER_TEMP/tf-eu-guard.yaml"
-tf-eu-guard scan ./terraform --no-discovery --config "$RUNNER_TEMP/tf-eu-guard.yaml"
+tf-eu-guard scan ./terraform --config "$RUNNER_TEMP/tf-eu-guard.yaml"
 
 # Skip paths (repeatable; Checkov --skip-path semantics: regex or substring of the absolute path)
 tf-eu-guard scan . --exclude tests/fixtures --exclude vendor
@@ -530,7 +533,7 @@ Action inputs mirror the scan options:
 | `waivers` | `--waivers` (workspace-relative path) | empty |
 | `max-waiver-days` | `--max-waiver-days` (whole number of days) | empty (no limit) |
 | `baseline` | `--baseline` (workspace-relative path) | empty |
-| `discover-config` | read `.tf-eu-guard.yaml` and `.tf-eu-guard-waivers.yaml` from the scanned directory (omits `--no-discovery`) | `false` |
+| `discover-config` | read `.tf-eu-guard.yaml` and `.tf-eu-guard-waivers.yaml` from the scanned directory (passes `--discover`) | `false` |
 | `job-summary` | append the Markdown summary to the job summary | `true` |
 
 `trusted-config` exists so that a pull request cannot change the settings in the config: a `config`
@@ -547,8 +550,8 @@ checkout of the protected branch does not work. Copy the base-branch config out 
 Set only one of `config` and `trusted-config`.
 
 Since 0.10 the Action does not auto-discover `.tf-eu-guard.yaml` or `.tf-eu-guard-waivers.yaml` in the scanned
-directory: it passes `--no-discovery` unless `discover-config` is `true`, because a pull request controls those
-files. In `pull_request` workflows supply settings only through `trusted-config`: the `config`, `waivers`
+directory: it passes `--discover` only when `discover-config` is `true`, because a pull request controls those
+files (the CLI itself also ignores them unless `--discover` is given). In `pull_request` workflows supply settings only through `trusted-config`: the `config`, `waivers`
 and `baseline` inputs are read from the checkout and are just as pull-request-controlled. With
 `discover-config: true` plus `trusted-config`, the explicit config is used and waiver discovery is
 disabled (an explicit `--config` turns it off), so the trusted config wins.
@@ -692,11 +695,11 @@ for finding in result.findings:
 
 `scan()` takes the CLI options as keywords (`iac_type`, `checkov_json`, `framework`,
 `residency_policy`, `allowed_regions`, `exclude`, `var_files`, `registry_dirs`, `waivers`,
-`baseline`, `config`, `no_config`, `no_discovery`, `secrets`, `timeout`), validates them exactly like the CLI, and returns a
+`baseline`, `config`, `no_config`, `discover`, `no_discovery`, `secrets`, `timeout`), validates them exactly like the CLI, and returns a
 `ScanResult` with `findings`, `unmapped`, `suppressed`, `waived`, `baselined`, `baselined_unmapped`, `requirements` and
 `provenance`. It never prints to stdout or exits: bad arguments raise `ValueError`, other failures
 raise the exceptions the CLI maps to exit codes. Keywords left at their default yield to a config
-file (`config=`, or `.tf-eu-guard.yaml` discovered in the scan root); pass `no_config=True` to make
+file (`config=`, or with `discover=True` the `.tf-eu-guard.yaml` in the scan root); pass `no_config=True` to make
 the keywords authoritative. The package ships `py.typed`.
 
 ## Scope
