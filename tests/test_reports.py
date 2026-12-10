@@ -394,7 +394,7 @@ class TestUnmappedCount:
     def test_dev_terminal_report_unmapped_only_is_not_clean(self, capsys):
         generate_dev_report([], unmapped_count=4)
         out = capsys.readouterr().out
-        assert "No compliance findings" not in out
+        assert "No mapped findings (not a compliance determination)" not in out
         assert "4 unmapped" in out
 
 

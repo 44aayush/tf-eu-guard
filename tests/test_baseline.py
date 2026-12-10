@@ -377,7 +377,7 @@ def test_sarif_without_baseline_has_no_state_on_unmapped(monkeypatch, tmp_path, 
 
 def test_dev_report_with_only_baselined_unmapped_is_not_clean(monkeypatch, tmp_path, capsys):
     out = _known_unmapped_scan(monkeypatch, tmp_path, capsys, "--output", "dev").out
-    assert "No compliance findings" not in out
+    assert "No mapped findings (not a compliance determination)" not in out
     assert "Known unmapped (in baseline) (1)" in out
     assert "CKV_ZZZ_999" not in out  # listed only with --show-unmapped
     listed = _known_unmapped_scan(
@@ -538,7 +538,7 @@ def test_array_baseline_known_mapped_now_unmapped_is_not_clean_in_dev_and_json(
     source, base = _array_baseline_with_mapped_9999(monkeypatch, tmp_path, capsys)
     run_cli(monkeypatch, tmp_path, "--checkov-json", str(source), "--no-config",
             "--baseline", str(base), "--output", "dev")  # fmt: skip
-    assert "No compliance findings" not in capsys.readouterr().out
+    assert "No mapped findings (not a compliance determination)" not in capsys.readouterr().out
     run_cli(monkeypatch, tmp_path, "--checkov-json", str(source), "--no-config",
             "--baseline", str(base), "--output", "json", "--json-format", "object")  # fmt: skip
     report = json.loads(capsys.readouterr().out)

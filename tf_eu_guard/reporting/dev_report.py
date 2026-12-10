@@ -115,7 +115,7 @@ def generate_dev_report(
 
     settings = weakening_rich(weakening_settings)
     if not (findings or unmapped_count or suppressed_list or waived_list or known_total):
-        console.print("\n[green]✓ No compliance findings![/green]\n")
+        console.print("\n[green]✓ No mapped findings (not a compliance determination)[/green]\n")
         for line in settings:
             console.print(line)
         return

@@ -65,7 +65,7 @@ def test_unmapped_only_scan_is_not_reported_clean(monkeypatch, tmp_path, capsys)
     rc = run_cli(monkeypatch, tmp_path, "--checkov-json", str(finding_file), "--output", "dev")
     assert rc == 0
     output = capsys.readouterr().out
-    assert "No compliance findings" not in output
+    assert "No mapped findings (not a compliance determination)" not in output
     assert "2 unmapped" in output
 
 

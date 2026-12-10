@@ -44,7 +44,8 @@ def _capture(findings):
 
 def test_empty_findings():
     out = _capture([])
-    assert "No compliance findings" in out
+    assert "No mapped findings (not a compliance determination)" in out
+    assert "No compliance findings" not in out
 
 
 def test_renders_finding_and_articles():

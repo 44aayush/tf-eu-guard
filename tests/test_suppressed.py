@@ -174,7 +174,7 @@ def test_dev_report_is_not_clean_when_only_suppressed(
 ):
     run_cli(monkeypatch, tmp_path, "--checkov-json", skipped_only_path)
     out = capsys.readouterr().out
-    assert "No compliance findings" not in out
+    assert "No mapped findings (not a compliance determination)" not in out
     assert "No active findings; 4 suppressed" in out
     assert REASON_18 in out
 
@@ -190,7 +190,7 @@ def test_dev_report_clean_message_kept_without_suppressions(monkeypatch, tmp_pat
         )
     )
     run_cli(monkeypatch, tmp_path, "--checkov-json", str(path))
-    assert "No compliance findings" in capsys.readouterr().out
+    assert "No mapped findings (not a compliance determination)" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("output", ["security", "auditor", "dev-html"])

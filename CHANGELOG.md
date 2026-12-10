@@ -36,12 +36,17 @@ release point.
 - An unexpected internal `ValueError` now exits 3 (scanner or runtime failure) instead of 2. User input errors raise the new
   `tf_eu_guard.errors.InvalidInputError` (a `ValueError` subclass, so API callers that catch `ValueError` keep working) and still exit
   2; `ConfigError`, `BaselineError`, `WaiverError` and `CheckovInputError` now derive from it (F-10).
+- The terminal report's empty result now reads `✓ No mapped findings (not a compliance determination)` instead of
+  `✓ No compliance findings!`; the HTML reports keep their headings (F-08).
 
 ### Security
 
 - The Action now mounts an empty read-only tmpfs over `$GITHUB_WORKSPACE/.git` in the scan container when it is a real directory (not a
   symlink or a worktree pointer file), so credentials persisted by `actions/checkout` are not readable by scanned code. The README
   `actions/checkout` examples now set `persist-credentials: false` (F-04).
+- Markdown reports now backslash-escape `\` \` * _ { } [ ] ( ) # + ! | ~` in every table cell and list item built from scanner or
+  repository text, so a resource name or message can no longer inject links, images or emphasis into a pull request comment or
+  step summary. A bare `https://` URL is still autolinked by GitHub, but its text stays visible (F-05).
 
 ## [0.10.2] - 2026-12-09
 
