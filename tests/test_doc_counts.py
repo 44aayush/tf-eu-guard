@@ -20,8 +20,8 @@ def test_computed_counts_match_current_registries():
     counts = check_doc_counts.compute_counts()
     assert counts["aws"] == 189
     assert counts["azure"] == 25
-    assert counts["gcp"] == 25
-    assert counts["tf_gdpr_32"] == 178
+    assert counts["gcp"] == 24
+    assert counts["tf_gdpr_32"] == 177
     assert counts["kubernetes"] == 26
     assert counts["secrets"] == 19
     assert counts["total"] == (
@@ -41,7 +41,6 @@ def test_check_detects_a_stale_count(tmp_path, monkeypatch, capsys):
     def doctored_read_text(self, *args, **kwargs):
         text = original_read_text(self, *args, encoding="utf-8")
         if self.name == "README.md":
-            # 38 is the historical stale count this tool exists to catch
             text = text.replace("AWS: 189 mappings", "AWS: 38 mappings")
         return text
 

@@ -198,11 +198,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--json-format",
         choices=("array", "object"),
         default=None,
-        help="Layout of --output json (default: array). 'array' is the legacy "
-        "bare list of findings and is deprecated: the default changes to "
-        "'object' in a future release. 'object' is the versioned document "
-        "(schema_version, tool, checkov_version, scan, summary, findings, "
-        "unmapped) with line ranges, check names, risk text and remediation.",
+        help="Layout of --output json (default: object). 'object' is the versioned "
+        "document (schema_version, tool, checkov_version, scan, summary, findings, "
+        "unmapped) with line ranges, check names, risk text and remediation. "
+        "'array' is the legacy bare list of findings; it is deprecated, prints a "
+        "warning and will be removed in a future release.",
     )
     parser.add_argument(
         "--allow-partial",
@@ -326,8 +326,8 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         metavar="FILE",
-        help="Project configuration file (YAML). Default: .tf-eu-guard.yaml in the scan "
-        "root (not searched with --checkov-json). CLI flags override it; list keys "
+        help="Project configuration file (YAML). With --discover, .tf-eu-guard.yaml in the "
+        "scan root is read when this is omitted (not with --checkov-json). CLI flags override it; list keys "
         "(exclude, registry_dirs, var_files) are concatenated. See docs/configuration.md.",
     )
     parser.add_argument(
@@ -336,11 +336,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Ignore any project configuration file, discovered or given with --config.",
     )
     parser.add_argument(
+        "--discover",
+        action="store_true",
+        help="Read .tf-eu-guard.yaml and .tf-eu-guard-waivers.yaml from the scan root. Off by "
+        "default because those files are controlled by whoever controls the scanned code.",
+    )
+    parser.add_argument(
         "--no-discovery",
         action="store_true",
-        help="Do not read .tf-eu-guard.yaml or .tf-eu-guard-waivers.yaml from the scan root "
-        "(files in a pull request are controlled by its author). --config and --waivers "
-        "still apply.",
+        help="Never read .tf-eu-guard.yaml or .tf-eu-guard-waivers.yaml from the scan root, "
+        "even with --discover. --config and --waivers still apply.",
     )
     parser.add_argument(
         "--fail-on-severity",
@@ -372,8 +377,11 @@ def build_parser() -> argparse.ArgumentParser:
         "Checkov comment (#checkov:skip=ID:reason in Terraform, "
         "checkov.io/skip annotations in Kubernetes). Suppressed findings are "
         "always listed in every report but never count toward "
-        "--fail-on-severity / --fail-on-any. Honors --framework. Unmapped "
-        "suppressed checks are reported but do not trip this gate.",
+        "--fail-on-severity / --fail-on-any. Honors --framework. Suppressed "
+        "unmapped checks count too when --fail-on-unmapped or --unmapped-severity is "
+        "also set, and otherwise do not trip this gate. With --baseline, only "
+        "suppressions the baseline did not already record as suppressed count (an "
+        "array baseline records no unmapped ones).",
     )
     parser.add_argument(
         "--unmapped-severity",
@@ -406,6 +414,14 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def ignored_note(path: Path, no_discovery: bool) -> str:
+    if no_discovery:
+        return f"Note: --no-discovery: ignored {sanitize(path)}"
+    return (
+        f"Note: ignored {sanitize(path)} (discovery is off; pass --discover, or --config/--waivers)"
+    )
+
+
 def apply_config(
     parser: argparse.ArgumentParser, argv: list[str] | None = None
 ) -> dict[str, list[Any]]:
@@ -422,9 +438,9 @@ def apply_config(
     path = known.config
     if path is None and not known.checkov_json:
         found = find_config(known.path or Path("."))
-        if known.no_discovery:
+        if known.no_discovery or not known.discover:
             if found is not None:
-                print(f"Note: --no-discovery: ignored {sanitize(found)}", file=sys.stderr)
+                print(ignored_note(found, known.no_discovery), file=sys.stderr)
             return {}
         path = found
     if path is None:

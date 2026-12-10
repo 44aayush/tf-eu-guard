@@ -1,15 +1,3 @@
-# =============================================================================
-# Azure Compliance Mapping Registry: Checkov Check ID -> EU Regulations
-# =============================================================================
-# NIS2 Art. 21(2) and GDPR Art. 32(1)/44 mappings for Checkov Azure checks.
-# Article letters verified against Directive (EU) 2022/2555 and Regulation
-# (EU) 2016/679. Severity is authored here (Checkov leaves it null).
-# Check IDs confirmed to exist in Checkov 3.3.29's Terraform policy registry.
-# =============================================================================
-
-# -----------------------------------------------------------------------------
-# Encryption at rest / in transit
-# -----------------------------------------------------------------------------
 CKV_AZURE_3:
   check_name: "Ensure that 'enable_https_traffic_only' is enabled"
   articles:
@@ -90,9 +78,6 @@ CKV_AZURE_139:
     }
   severity: HIGH
 
-# -----------------------------------------------------------------------------
-# Network exposure / access control
-# -----------------------------------------------------------------------------
 CKV_AZURE_35:
   check_name: "Ensure default network access rule for Storage Accounts is set to deny"
   articles:
@@ -214,12 +199,12 @@ CKV_AZURE_103:
   check_name: "Ensure that Azure Data Factory uses Git repository for source control"
   articles:
     - framework: NIS2
-      article: "Art. 21(2)(d)"
-      title: "Supply chain security"
+      article: "Art. 21(2)(e)"
+      title: "Security in network and information systems acquisition, development and maintenance"
     - framework: GDPR
-      article: "Art. 32(1)(d)"
-      title: "Regularly testing, assessing and evaluating effectiveness"
-  risk: "Pipelines edited directly in production have no version history or peer review, weakening change control for data-processing logic."
+      article: "Art. 32(1)(b)"
+      title: "Confidentiality, integrity, availability and resilience of processing systems"
+  risk: "Pipelines edited directly in production have no version history or peer review, which weakens the change control that NIS2 Art. 21(2)(e) expects of system development and maintenance. Without a reviewable history, an unintended change to data-processing logic is also harder to detect and reverse, which undermines the integrity and resilience of processing systems under GDPR Art. 32(1)(b)."
   remediation: |
     resource "azurerm_data_factory" "example" {
       github_configuration {
@@ -229,9 +214,6 @@ CKV_AZURE_103:
     }
   severity: LOW
 
-# -----------------------------------------------------------------------------
-# Logging / monitoring / detection
-# -----------------------------------------------------------------------------
 CKV_AZURE_37:
   check_name: "Ensure that Activity Log Retention is set 365 days or greater"
   articles:
@@ -289,7 +271,7 @@ CKV_AZURE_17:
   articles:
     - framework: NIS2
       article: "Art. 21(2)(j)"
-      title: "Authentication and secured communications"
+      title: "Multi-factor or continuous authentication and secured communications"
     - framework: GDPR
       article: "Art. 32(1)(b)"
       title: "Confidentiality, integrity, availability and resilience of processing systems"
@@ -336,9 +318,6 @@ CKV_AZURE_82:
     }
   severity: MEDIUM
 
-# -----------------------------------------------------------------------------
-# Compute / infrastructure hardening
-# -----------------------------------------------------------------------------
 CKV_AZURE_50:
   check_name: "Ensure Virtual Machine Extensions are not Installed"
   articles:
@@ -393,8 +372,8 @@ CKV_AZURE_49:
   check_name: "Ensure Azure linux scale set does not use basic authentication(Use SSH Key Instead)"
   articles:
     - framework: NIS2
-      article: "Art. 21(2)(j)"
-      title: "Authentication and secured communications"
+      article: "Art. 21(2)(i)"
+      title: "Human resources security, access control policies and asset management"
     - framework: GDPR
       article: "Art. 32(1)(b)"
       title: "Confidentiality, integrity, availability and resilience of processing systems"
@@ -408,12 +387,6 @@ CKV_AZURE_49:
       }
     }
   severity: MEDIUM
-
-# -----------------------------------------------------------------------------
-# Custom tf-eu-guard checks (checks/gdpr/azure_residency.py)
-#   EUGUARD_POLICY_003  resource location within the residency policy
-#   EUGUARD_GDPR_004    known third-country resource location: Chapter V review
-# -----------------------------------------------------------------------------
 
 EUGUARD_POLICY_003:
   check_name: "Ensure Azure resource locations are within the configured residency policy"

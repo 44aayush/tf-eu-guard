@@ -220,7 +220,7 @@ joiners/movers/leavers are managed (HR security), which the configuration cannot
 
 ---
 
-### NIS2 Article 21(2)(j) — Multi-factor authentication and secured communications
+### NIS2 Article 21(2)(j) — Multi-factor or continuous authentication and secured communications
 
 **Legal requirement** (paraphrased):
 > The use of multi-factor authentication or continuous authentication solutions, and

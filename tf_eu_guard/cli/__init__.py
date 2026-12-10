@@ -1,5 +1,6 @@
 """Public CLI entry point and compatibility exports."""
 
+import contextlib
 import sys
 from pathlib import Path
 
@@ -7,7 +8,6 @@ from tf_eu_guard.cli import pipeline
 from tf_eu_guard.cli.app import main as _run_main
 from tf_eu_guard.cli.errors import exit_code_for
 
-# Private name kept importable from ``tf_eu_guard.cli`` for tests.
 _exit_code_for = exit_code_for
 
 
@@ -22,10 +22,8 @@ def _ensure_utf8_streams() -> None:
         encoding = (getattr(stream, "encoding", None) or "").lower().replace("_", "-")
         if encoding in ("utf-8", "utf8"):
             continue
-        try:
+        with contextlib.suppress(AttributeError, ValueError, OSError):
             stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
-        except (AttributeError, ValueError, OSError):
-            pass
 
 
 def main(registry_path: Path | None = None) -> int:

@@ -32,8 +32,6 @@ from tf_eu_guard.checks.nis2.secret_names import (
 )
 from tf_eu_guard.checks.values import unwrap_checkov_scalar
 
-# Resource types that carry a plaintext-secret argument, mapped to the
-# argument name(s) that must never hold a literal value.
 _SECRET_FIELDS_BY_RESOURCE = {
     "aws_db_instance": ("password",),
     "aws_rds_cluster": ("master_password",),

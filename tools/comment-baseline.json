@@ -1,0 +1,12 @@
+{
+  "description": "Per-file prose comment line counts; may only shrink; see CONTRIBUTING.md.",
+  "files": {
+    "install_and_test.sh": 9,
+    "tests/test_custom_checks.py": 7,
+    "tests/test_registry.py": 7,
+    "tf_eu_guard/mapping/requirements.py": 3,
+    "tf_eu_guard/regions.py": 29,
+    "tools/install-git-hooks.sh": 1
+  },
+  "version": 1
+}

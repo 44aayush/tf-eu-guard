@@ -11,8 +11,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from tf_eu_guard.errors import InvalidInputError
 
-class BaselineError(ValueError):
+
+class BaselineError(InvalidInputError):
     """The baseline (or diff input) file is unreadable or not a tf-eu-guard report."""
 
 
@@ -29,9 +31,7 @@ def finding_key(check_id: str, resource: str | None, file_path: str | None) -> K
 class Baseline:
     keys: frozenset[Key]
     created: datetime | None
-    # Unmapped findings of the object format (`unmapped[]` plus `baselined_unmapped[]`).
     unmapped_keys: frozenset[Key] = frozenset()
-    # Whether the document could record unmapped findings (object reports; not the array).
     covers_unmapped: bool = True
 
 
@@ -46,6 +46,8 @@ def _read_document(path: Path) -> Any:
         raise BaselineError(f"{path}: not UTF-8 text ({error})") from error
     except OSError as error:
         raise BaselineError(f"{path}: cannot be read ({error})") from error
+    except ValueError as error:
+        raise BaselineError(f"{path}: cannot be parsed ({error})") from error
     return document
 
 
@@ -110,6 +112,54 @@ def _unmapped_keys_of(document: Any, path: Path) -> frozenset[Key]:
                 raise BaselineError(f"{path}: every '{name}' entry needs a string 'check_id'")
             if not item.get("suppressed"):
                 keys.add(entry_key(item))
+    return frozenset(keys)
+
+
+def load_baseline_suppressed(path: Path) -> frozenset[Key]:
+    """Keys of the mapped entries a previous report flagged ``suppressed``.
+
+    Both layouts carry them: the array's entries, and the object's ``findings[]``,
+    ``baselined[]`` and ``waived[]`` entries. Unmapped entries are not read.
+    """
+    document = _read_document(path)
+    if isinstance(document, list):
+        raw: list[Any] = document
+    elif isinstance(document, dict):
+        raw = []
+        for name in ("findings", "baselined", "waived"):
+            items = document.get(name, [])
+            if isinstance(items, list):
+                raw.extend(items)
+    else:
+        return frozenset()
+    return frozenset(
+        entry_key(item)
+        for item in raw
+        if isinstance(item, dict)
+        and isinstance(item.get("check_id"), str)
+        and item.get("suppressed")
+    )
+
+
+def load_baseline_suppressed_unmapped(path: Path) -> frozenset[Key]:
+    """Keys of the unmapped entries an object report flagged ``suppressed``.
+
+    The array layout carries no unmapped entries, so it yields none.
+    """
+    document = _read_document(path)
+    if not isinstance(document, dict):
+        return frozenset()
+    keys: set[Key] = set()
+    for name in ("unmapped", "baselined_unmapped"):
+        items = document.get(name, [])
+        if isinstance(items, list):
+            keys.update(
+                entry_key(item)
+                for item in items
+                if isinstance(item, dict)
+                and isinstance(item.get("check_id"), str)
+                and item.get("suppressed")
+            )
     return frozenset(keys)
 
 

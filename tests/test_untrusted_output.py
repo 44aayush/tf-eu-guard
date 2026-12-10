@@ -41,9 +41,11 @@ def _finding(**overrides):
 def _render(**kwargs) -> str:
     buf = StringIO()
     console = Console(file=buf, force_terminal=False, width=200)
-    with patch.object(mod, "Console", return_value=console):
-        with contextlib.redirect_stdout(StringIO()):
-            generate_dev_report(**kwargs)
+    with (
+        patch.object(mod, "Console", return_value=console),
+        contextlib.redirect_stdout(StringIO()),
+    ):
+        generate_dev_report(**kwargs)
     return buf.getvalue()
 
 
@@ -56,9 +58,11 @@ def _render_default_width(monkeypatch, **kwargs) -> str:
     def factory(**kw):
         return real(file=buf, force_terminal=False, **kw)
 
-    with patch.object(mod, "Console", side_effect=factory):
-        with contextlib.redirect_stdout(StringIO()):
-            generate_dev_report(**kwargs)
+    with (
+        patch.object(mod, "Console", side_effect=factory),
+        contextlib.redirect_stdout(StringIO()),
+    ):
+        generate_dev_report(**kwargs)
     return buf.getvalue()
 
 
@@ -83,7 +87,7 @@ def test_sanitize_keeps_tabs_and_unicode_letters():
 def test_dev_report_neutralises_workflow_commands():
     finding = _finding(resource=EVIL_RESOURCE, file_path=EVIL_PATH)
     out = _render(findings=[finding])
-    assert "forged" in out  # escaped, not dropped
+    assert "forged" in out
     _assert_neutral(out)
 
 
@@ -164,7 +168,7 @@ def test_csv_report_neutralises_untrusted_cells():
     from tf_eu_guard.reporting.csv_report import render_csv
 
     out = render_csv(_result())
-    assert "forged" in out  # escaped, not dropped
+    assert "forged" in out
     _assert_no_forgery(out)
 
 

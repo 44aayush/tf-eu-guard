@@ -45,10 +45,10 @@ def _find_bash() -> str | None:
     found = shutil.which("bash")
     if found:
         candidates.append(found)
-    for root in (os.environ.get("ProgramFiles"), os.environ.get("ProgramW6432")):
+    for root in (os.environ.get("ProgramFiles"), os.environ.get("ProgramW6432")):  # noqa: SIM112
         if root:
             candidates.append(str(Path(root) / "Git" / "bin" / "bash.exe"))
-    system32 = Path(os.environ.get("SystemRoot", r"C:\Windows")).resolve() / "System32"
+    system32 = Path(os.environ.get("SystemRoot", r"C:\Windows")).resolve() / "System32"  # noqa: SIM112
     for candidate in candidates:
         path = Path(candidate)
         if path.is_file() and path.resolve().parent != system32:
@@ -118,7 +118,7 @@ def test_action_e2e_covers_custom_single_html_destination():
 def test_action_exposes_fail_on_suppressed_and_residency_inputs():
     text = ACTION.read_text(encoding="utf-8")
     inputs = yaml.safe_load(text)["inputs"]
-    assert inputs["fail-on-suppressed"]["default"] == "false"
+    assert inputs["fail-on-suppressed"]["default"] == "auto"
     assert inputs["residency-policy"]["default"] == "eu-eea"
     assert inputs["allowed-regions"]["default"] == ""
     assert "INPUT_FAIL_ON_SUPPRESSED: ${{ inputs.fail-on-suppressed }}" in text
@@ -179,8 +179,6 @@ def test_upload_conditions_use_normalised_boolean_outputs():
     assert "inputs.upload-sarif ==" not in text
     assert "steps.scan.outputs.upload-sarif == 'true'" in text
     run = _scan_run()
-    # Uploads start disabled; the real values are written only after the
-    # upload-target check passes.
     assert run.index('echo "upload-reports=false"') < run.index("docker run")
     assert run.index('echo "upload-sarif=false"') < run.index("docker run")
     assert run.rindex('echo "upload-reports=$upload_reports"') > run.index("docker run")
@@ -190,7 +188,7 @@ def test_upload_conditions_use_normalised_boolean_outputs():
 def _shell_helpers() -> str:
     """The is_true and out_rel functions, extracted verbatim from the Action."""
     run = _scan_run()
-    is_true = run[run.index("is_true() {") : run.index("# Normalised values")]
+    is_true = run[run.index("is_true() {") : run.index('echo "upload-reports=false"')]
     out_rel = run[run.index("out_rel() {") : run.index("args=()")]
     return is_true + out_rel
 
@@ -297,6 +295,7 @@ COUNT_NAMES = (
 STUB_DOCKER = r"""#!/bin/sh
 case "$1" in
   pull)
+    if [ -n "${STUB_PULL_LOG:-}" ]; then printf '%s\n' "$@" > "$STUB_PULL_LOG"; fi
     exit "${STUB_PULL_EXIT:-0}"
     ;;
   image)
@@ -361,12 +360,26 @@ def _run_action(tmp_path, bash, no_gh=False, **extra):
     stub.chmod(0o755)
     path = os.environ["PATH"]
     if no_gh:
-        # A real gh may sit beside the coreutils, so PATH becomes symlinks to just the tools used.
         tools_dir = tmp_path / "tools"
         tools_dir.mkdir(exist_ok=True)
-        for (
-            tool
-        ) in "bash sh mktemp od tr head find ls cp rm id grep cat dirname seq readlink".split():
+        for tool in [
+            "bash",
+            "sh",
+            "mktemp",
+            "od",
+            "tr",
+            "head",
+            "find",
+            "ls",
+            "cp",
+            "rm",
+            "id",
+            "grep",
+            "cat",
+            "dirname",
+            "seq",
+            "readlink",
+        ]:
             found = shutil.which(tool)
             if found and not (tools_dir / tool).exists():
                 (tools_dir / tool).symlink_to(found)
@@ -396,11 +409,30 @@ def _run_action(tmp_path, bash, no_gh=False, **extra):
         "INPUT_JOB_SUMMARY": "true",
         **{
             f"INPUT_{n}": ""
-            for n in (
-                "UPLOAD_REPORTS UPLOAD_SARIF FAIL_ON_SEVERITY FAIL_ON_ANY FAIL_ON_SUPPRESSED FAIL_ON_UNMAPPED UNMAPPED_SEVERITY JSON_FORMAT "
-                "RESIDENCY_POLICY ALLOWED_REGIONS TIMEOUT CHECKOV_JSON OUTPUT_DIR OUTPUT_FILE "
-                "CONFIG TRUSTED_CONFIG WAIVERS MAX_WAIVER_DAYS BASELINE DISCOVER_CONFIG"
-            ).split()
+            for n in [
+                "UPLOAD_REPORTS",
+                "UPLOAD_SARIF",
+                "FAIL_ON_SEVERITY",
+                "FAIL_ON_ANY",
+                "FAIL_ON_SUPPRESSED",
+                "FAIL_ON_UNMAPPED",
+                "UNMAPPED_SEVERITY",
+                "JSON_FORMAT",
+                "RESIDENCY_POLICY",
+                "ALLOWED_REGIONS",
+                "TIMEOUT",
+                "CHECKOV_JSON",
+                "OUTPUT_DIR",
+                "OUTPUT_FILE",
+                "CONFIG",
+                "TRUSTED_CONFIG",
+                "WAIVERS",
+                "TRUSTED_WAIVERS",
+                "MAX_WAIVER_DAYS",
+                "BASELINE",
+                "TRUSTED_BASELINE",
+                "DISCOVER_CONFIG",
+            ]
         },
     }
     env.update(extra)
@@ -413,7 +445,6 @@ def _run_action(tmp_path, bash, no_gh=False, **extra):
     return result, argv, out.read_text(encoding="utf-8") if out.exists() else ""
 
 
-# The copy-back step uses GNU `cp --remove-destination`; the Action supports Linux runners only.
 needs_gnu_cp = pytest.mark.skipif(
     sys.platform == "darwin", reason="copy-back needs GNU cp (Linux runners only)"
 )
@@ -421,8 +452,6 @@ needs_gnu_cp = pytest.mark.skipif(
 
 def _bash_or_skip() -> str:
     if sys.platform == "win32":
-        # The scan script targets Linux runners only (Linux Docker); Git Bash on
-        # Windows mangles the -c script, ':'-joined PATH, drive paths and symlinks.
         pytest.skip("action scan script runs only on Linux runners")
     bash = _find_bash()
     if bash is None:
@@ -501,18 +530,14 @@ def test_action_passes_json_format(tmp_path, value, passed):
         assert argv[argv.index("--json-format") + 1] == value
 
 
-def test_action_passes_no_discovery_by_default(tmp_path):
+def test_action_passes_discover_only_when_enabled(tmp_path):
     bash = _bash_or_skip()
     result, argv, _ = _run_action(tmp_path, bash)
     assert result.returncode == 0, result.stderr
-    assert "--no-discovery" in argv
-
-
-def test_action_discover_config_true_omits_flag(tmp_path):
-    bash = _bash_or_skip()
+    assert "--discover" not in argv and "--no-discovery" not in argv
     result, argv, _ = _run_action(tmp_path, bash, INPUT_DISCOVER_CONFIG="True")
     assert result.returncode == 0, result.stderr
-    assert "--no-discovery" not in argv
+    assert "--discover" in argv and "--no-discovery" not in argv
 
 
 def test_action_fails_closed_when_stop_token_cannot_be_created(tmp_path):
@@ -525,7 +550,7 @@ def test_action_fails_closed_when_stop_token_cannot_be_created(tmp_path):
     result, argv, _ = _run_action(tmp_path, bash)
     assert result.returncode == 3, result.stderr
     assert "could not create stop-commands token" in result.stdout
-    assert argv == []  # docker run never started
+    assert argv == []
 
 
 def test_action_brackets_container_output_with_stop_commands(tmp_path):
@@ -571,18 +596,15 @@ def test_action_writes_job_summary_and_count_outputs(tmp_path):
     assert "critical=1" in gh_output
     assert "total=3" in gh_output
     assert "exit-code=1" in gh_output
-    # Only validated lines are forwarded from the (untrusted) container output.
     assert "rm -rf" not in gh_output
     assert "high=x" not in gh_output
     assert "--summary-file" in argv
     assert "/out/.tf-eu-guard/summary.md" in argv
     assert "--counts-file" in argv
-    # The scratch directory is not copied back into the workspace.
     assert not (tmp_path / "ws" / ".tf-eu-guard").exists()
 
 
 def test_action_baselined_output_unchanged(tmp_path):
-    # Both groups non-empty: `baselined` stays the mapped count, the unmapped one is separate.
     bash = _bash_or_skip()
     result, _, gh_output = _run_action(tmp_path, bash, STUB_EXIT="1")
     assert result.returncode == 1, result.stderr
@@ -658,6 +680,38 @@ def test_action_rejects_dotdot_and_outside_paths(tmp_path, name):
         assert result.returncode == 2
         assert "::error::" in result.stderr
         assert argv == []
+
+
+@pytest.mark.parametrize(
+    "event,value,expected",
+    [
+        ("pull_request", None, True),
+        ("pull_request", "auto", True),
+        ("pull_request_target", None, True),
+        ("push", None, False),
+        ("push", "auto", False),
+        ("pull_request", "false", False),
+        ("push", "true", True),
+    ],
+)
+def test_fail_on_suppressed_auto(tmp_path, event, value, expected):
+    bash = _bash_or_skip()
+    extra = {"GITHUB_EVENT_NAME": event}
+    if value is not None:
+        extra["INPUT_FAIL_ON_SUPPRESSED"] = value
+    result, argv, _ = _run_action(tmp_path, bash, **extra)
+    assert result.returncode == 0, result.stderr
+    assert ("--fail-on-suppressed" in argv) == expected
+
+
+def test_fail_on_suppressed_rejects_unknown_value(tmp_path):
+    bash = _bash_or_skip()
+    result, argv, _ = _run_action(
+        tmp_path, bash, GITHUB_EVENT_NAME="pull_request", INPUT_FAIL_ON_SUPPRESSED="maybe"
+    )
+    assert result.returncode == 2
+    assert "::error::fail-on-suppressed must be auto, true or false" in result.stderr
+    assert argv == []
 
 
 def test_action_rejects_dotdot_in_waivers_input(tmp_path):
@@ -740,6 +794,88 @@ def test_action_trusted_config_inside_workspace_is_exit_2(tmp_path):
     assert result.returncode == 2
     assert "::error::" in result.stderr
     assert argv == []
+
+
+def _trusted_file(tmp_path, name):
+    f = tmp_path / name
+    f.write_text("{}\n", encoding="utf-8")
+    return f
+
+
+def test_trusted_waivers_mounted_read_only(tmp_path):
+    bash = _bash_or_skip()
+    real = _trusted_file(tmp_path, "w.yaml")
+    result, argv, _ = _run_action(tmp_path, bash, INPUT_TRUSTED_WAIVERS=str(real))
+    assert result.returncode == 0, result.stderr
+    assert f"{real}:/trusted/waivers.yaml:ro" in argv
+    assert argv[argv.index("--waivers") + 1] == "/trusted/waivers.yaml"
+
+
+def test_trusted_baseline_mounted_read_only(tmp_path):
+    bash = _bash_or_skip()
+    real = _trusted_file(tmp_path, "b.json")
+    result, argv, _ = _run_action(tmp_path, bash, INPUT_TRUSTED_BASELINE=str(real))
+    assert result.returncode == 0, result.stderr
+    assert f"{real}:/trusted/baseline.json:ro" in argv
+    assert argv[argv.index("--baseline") + 1] == "/trusted/baseline.json"
+
+
+def test_trusted_waivers_inside_workspace_refused(tmp_path):
+    bash = _bash_or_skip()
+    (tmp_path / "ws").mkdir()
+    inside = _trusted_file(tmp_path / "ws", "w.yaml")
+    result, argv, _ = _run_action(tmp_path, bash, INPUT_TRUSTED_WAIVERS=str(inside))
+    assert result.returncode == 2
+    assert "trusted-waivers must be outside the workspace" in result.stderr
+    assert argv == []
+
+
+def test_trusted_baseline_symlink_into_workspace_refused(tmp_path):
+    bash = _bash_or_skip()
+    (tmp_path / "ws").mkdir()
+    inside = _trusted_file(tmp_path / "ws", "b.json")
+    link = tmp_path / "link.json"
+    link.symlink_to(inside)
+    result, argv, _ = _run_action(tmp_path, bash, INPUT_TRUSTED_BASELINE=str(link))
+    assert result.returncode == 2
+    assert "trusted-baseline must be outside the workspace" in result.stderr
+    assert argv == []
+
+
+@pytest.mark.parametrize(
+    "plain, trusted", [("WAIVERS", "TRUSTED_WAIVERS"), ("BASELINE", "TRUSTED_BASELINE")]
+)
+def test_plain_and_trusted_inputs_conflict(tmp_path, plain, trusted):
+    bash = _bash_or_skip()
+    real = _trusted_file(tmp_path, "t.file")
+    result, argv, _ = _run_action(
+        tmp_path, bash, **{f"INPUT_{plain}": "x", f"INPUT_{trusted}": str(real)}
+    )
+    name = plain.lower()
+    assert result.returncode == 2
+    assert f"::error::Set only one of {name} and trusted-{name}" in result.stderr
+    assert argv == []
+
+
+def test_trusted_config_messages_unchanged(tmp_path):
+    bash = _bash_or_skip()
+    (tmp_path / "ws").mkdir()
+    inside = _trusted_file(tmp_path / "ws", "c.yaml")
+    result, _, _ = _run_action(tmp_path, bash, INPUT_TRUSTED_CONFIG="c.yaml")
+    assert (
+        "::error::trusted-config must be an absolute path to an existing file (no ':' or ','): c.yaml"
+        in result.stderr
+    )
+    result, _, _ = _run_action(tmp_path, bash, INPUT_TRUSTED_CONFIG=str(inside))
+    assert (
+        f"::error::trusted-config must be outside the workspace (the checkout is attacker-controlled in pull requests): {inside}"
+        in result.stderr
+    )
+    dangling = tmp_path / "dangling.yaml"
+    dangling.symlink_to(tmp_path / "nowhere")
+    result, _, _ = _run_action(tmp_path, bash, INPUT_TRUSTED_CONFIG=str(dangling))
+    assert result.returncode == 2
+    assert "::error::trusted-config must be an absolute path to an existing file" in result.stderr
 
 
 def _assert_copy_back_refused(tmp_path, result, gh_output, outside_file):
@@ -985,7 +1121,6 @@ def test_action_refusal_message_neutralises_workflow_commands_in_filenames(tmp_p
     result, _, _ = _run_action(tmp_path, bash, INPUT_UPLOAD_REPORTS="true")
     assert result.returncode == 2
     lines = (result.stdout + result.stderr).splitlines()
-    # The Action's own bracket (32 hex digits) is expected; a filename must not add another.
     forged = [
         ln
         for ln in lines
@@ -1269,6 +1404,42 @@ def test_action_missing_gh_falls_back(tmp_path):
     assert DIGEST_REF not in argv
 
 
+def test_action_sha_ref_uses_sha_tag_and_source_digest(tmp_path):
+    bash = _bash_or_skip()
+    sha = "0123456789abcdef0123456789abcdef01234567"
+    result, argv, _ = _image_run(
+        tmp_path, bash, ACTION_REF=sha, STUB_PULL_LOG=str(tmp_path / "pull_argv")
+    )
+    assert result.returncode == 0, result.stderr
+    pull = (tmp_path / "pull_argv").read_text(encoding="utf-8").splitlines()
+    assert pull[-1] == f"ghcr.io/44aayush/tf-eu-guard:sha-{sha}"
+    gh_argv = (tmp_path / "gh_argv").read_text(encoding="utf-8").splitlines()
+    assert gh_argv[gh_argv.index("--source-digest") + 1] == sha
+    assert "--source-ref" not in gh_argv
+    assert DIGEST_REF in argv
+    assert not (tmp_path / "build").exists()
+
+
+def test_action_sha_ref_failure_falls_back_to_local_build(tmp_path):
+    bash = _bash_or_skip()
+    sha = "0123456789abcdef0123456789abcdef01234567"
+    result, _, _ = _image_run(tmp_path, bash, ACTION_REF=sha, STUB_GH_EXIT="1")
+    assert result.returncode == 0, result.stderr
+    assert f"ghcr.io/44aayush/tf-eu-guard:sha-{sha} (the attestation check failed)" in result.stdout
+    assert (tmp_path / "build").exists()
+
+
+def test_action_tag_ref_unchanged(tmp_path):
+    bash = _bash_or_skip()
+    result, _, _ = _image_run(tmp_path, bash, STUB_PULL_LOG=str(tmp_path / "pull_argv"))
+    assert result.returncode == 0, result.stderr
+    pull = (tmp_path / "pull_argv").read_text(encoding="utf-8").splitlines()
+    assert pull[-1] == "ghcr.io/44aayush/tf-eu-guard:v0.10.2"
+    gh_argv = (tmp_path / "gh_argv").read_text(encoding="utf-8").splitlines()
+    assert gh_argv[gh_argv.index("--source-ref") + 1] == "refs/tags/v0.10.2"
+    assert "--source-digest" not in gh_argv
+
+
 @pytest.mark.parametrize("value", ["false", "FALSE", "False", "No", "no", "0"])
 def test_action_verify_image_false_uses_tag(tmp_path, value):
     bash = _bash_or_skip()
@@ -1332,3 +1503,26 @@ def test_action_declares_verify_image_input_and_token_env():
     assert _inputs()["verify-image"]["default"] == "true"
     assert "INPUT_VERIFY_IMAGE: ${{ inputs.verify-image }}" in text
     assert "ACTION_TOKEN: ${{ github.token }}" in text
+
+
+def test_container_hides_workspace_git_dir(tmp_path):
+    bash = _bash_or_skip()
+    ws = tmp_path / "ws"
+    (ws / ".git").mkdir(parents=True)
+    result, argv, _ = _run_action(tmp_path, bash)
+    assert result.returncode == 0, result.stderr
+    assert f"type=tmpfs,destination={ws}/.git,tmpfs-size=65536,tmpfs-mode=0555" in argv
+    assert (
+        argv[argv.index(f"type=tmpfs,destination={ws}/.git,tmpfs-size=65536,tmpfs-mode=0555") - 1]
+        == "--mount"
+    )
+
+
+def test_container_skips_git_tmpfs_for_git_file(tmp_path):
+    bash = _bash_or_skip()
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    (ws / ".git").write_text("gitdir: ../elsewhere\n", encoding="utf-8")
+    result, argv, _ = _run_action(tmp_path, bash)
+    assert result.returncode == 0, result.stderr
+    assert not [a for a in argv if "type=tmpfs" in a]

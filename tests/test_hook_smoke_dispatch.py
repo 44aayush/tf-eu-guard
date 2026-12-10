@@ -16,8 +16,6 @@ from pathlib import Path
 
 import pytest
 
-# tools/ is not a package; put it on sys.path to import its modules (and let
-# ``--cov=tools`` measure them).
 TOOLS_DIR = Path(__file__).resolve().parents[1] / "tools"
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
@@ -28,9 +26,6 @@ ALL_TYPES = ["terraform", "terraform_plan", "kubernetes"]
 TERRAFORM_TYPES = ["terraform", "terraform_plan"]
 
 
-# --- The routing table, one test per documented rule -----------------------------
-
-
 def test_runner_and_cli_route_to_all_types():
     """Documented: checkov_runner.py / cli/ -> all types (the class of file
     that broke terraform_plan in c7e68f6 while leaving Kubernetes untouched)."""
@@ -38,7 +33,7 @@ def test_runner_and_cli_route_to_all_types():
     assert hook_smoke_dispatch.types_for_path("tf_eu_guard/cli/app.py") == ALL_TYPES
     assert hook_smoke_dispatch.types_for_path("tf_eu_guard/checkov/process.py") == ALL_TYPES
     assert hook_smoke_dispatch.types_for_path("tf_eu_guard/mapping/loader.py") == ALL_TYPES
-    assert hook_smoke_dispatch.types_for_path("tf_eu_guard/cli.py") is None  # module is gone
+    assert hook_smoke_dispatch.types_for_path("tf_eu_guard/cli.py") is None
 
 
 def test_every_routed_prefix_exists_in_repo():
@@ -144,9 +139,6 @@ def test_absolute_paths_outside_repo_do_not_crash():
     assert hook_smoke_dispatch.types_for_path("/etc/passwd") is None
 
 
-# --- main() behavior (mocked smoke_check subprocess) ----------------------------
-
-
 def _payload(**tool_input):
     return json.dumps({"tool_name": "Edit", "tool_input": tool_input})
 
@@ -185,7 +177,6 @@ def test_main_runs_one_smoke_check_per_type(monkeypatch, capsys):
     monkeypatch.setattr(subprocess, "run", fake_run)
     assert _run_main(monkeypatch, _payload(file_path="tf_eu_guard/cli/app.py")) == 0
     assert len(calls) == 3
-    # each invocation is scoped to exactly one --iac-type
     for cmd in calls:
         assert cmd[cmd.index("--iac-type") + 1] in ALL_TYPES
     assert {cmd[cmd.index("--iac-type") + 1] for cmd in calls} == set(ALL_TYPES)
@@ -216,9 +207,6 @@ def test_main_absolute_repo_path_is_made_relative(monkeypatch):
     assert _run_main(monkeypatch, _payload(file_path=str(abs_path))) == 0
     assert len(calls) == 1
     assert calls[0][calls[0].index("--iac-type") + 1] == "kubernetes"
-
-
-# --- CONTRIBUTING.md documents the routing rules ---------------------------------
 
 
 def test_contributing_documents_the_routing_rules(repo_root: Path):

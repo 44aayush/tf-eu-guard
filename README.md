@@ -5,7 +5,7 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/downloads/)
 [![Checkov 3.4.5](https://img.shields.io/badge/checkov-3.4.5-8A2BE2)](https://www.checkov.io/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Mappings](https://img.shields.io/badge/NIS2%20%2B%20GDPR%20mappings-284-orange)](docs/check-mapping-table.md)
+[![Mappings](https://img.shields.io/badge/NIS2%20%2B%20GDPR%20mappings-283-orange)](docs/check-mapping-table.md)
 
 **Links:** [PyPI package](https://pypi.org/project/tf-eu-guard/) · [Documentation](#documentation) · [Changelog](CHANGELOG.md)
 
@@ -87,11 +87,14 @@ tf-eu-guard scan ./terraform --output json --summary-file summary.md --counts-fi
 # Fail the build (exit code 1) on HIGH or worse findings — for CI/CD
 tf-eu-guard scan ./terraform --fail-on-severity HIGH
 
-# In CI on a pull request: do not read .tf-eu-guard.yaml or .tf-eu-guard-waivers.yaml from the
-# scanned tree (its author controls them) and read the config from outside the checkout, copied
-# from the base branch. A --config or --waivers path inside the checkout is just as PR-controlled.
+# .tf-eu-guard.yaml and .tf-eu-guard-waivers.yaml in the scanned tree are read only with --discover
+tf-eu-guard scan ./terraform --discover
+
+# In CI on a pull request: leave discovery off (the author controls the scanned tree) and read the
+# config from outside the checkout, copied from the base branch. A --config or --waivers path
+# inside the checkout is just as PR-controlled.
 git show "origin/$GITHUB_BASE_REF:.tf-eu-guard.yaml" > "$RUNNER_TEMP/tf-eu-guard.yaml"
-tf-eu-guard scan ./terraform --no-discovery --config "$RUNNER_TEMP/tf-eu-guard.yaml"
+tf-eu-guard scan ./terraform --config "$RUNNER_TEMP/tf-eu-guard.yaml"
 
 # Skip paths (repeatable; Checkov --skip-path semantics: regex or substring of the absolute path)
 tf-eu-guard scan . --exclude tests/fixtures --exclude vendor
@@ -338,10 +341,10 @@ text, remediation, articles with titles, suppression), `unmapped`,
 `requirements` (15 rows with `--framework all`, otherwise only that framework's rows, of passed/failed/suppressed/waived check-result counts
 per NIS2/GDPR requirement), `registry` (loaded overlays and overridden check IDs)
 and `waived`; its JSON Schema ships in the package as
-`tf_eu_guard/schemas/report.schema.json` (`tf_eu_guard.REPORT_SCHEMA_PATH`). The default `--json-format array`
-keeps the legacy bare array and is deprecated: the default will change to
-`object` in a future release, and an implicit `--json-format` (flag omitted) now prints a
-warning on stderr. Pass `--json-format array` or `object` explicitly to silence it (Action input `json-format`).
+`tf_eu_guard/schemas/report.schema.json` (`tf_eu_guard.REPORT_SCHEMA_PATH`). `--json-format object` is the default.
+`--json-format array` keeps the legacy bare array, is deprecated and prints a warning on stderr;
+scripts that expect an array read `.findings` instead, which holds the active and suppressed entries; waived and baselined
+entries are under `.waived` and `.baselined` (Action input `json-format`).
 
 ### Generate All Reports at Once
 
@@ -407,12 +410,15 @@ esac
 > comments (Terraform) or `checkov.io/skip` annotations (Kubernetes) are listed
 > in every report with check ID, resource, file and stated reason, but they do
 > not count toward `--fail-on-severity` / `--fail-on-any`. Add
-> `--fail-on-suppressed` to exit 1 when any *mapped* finding is suppressed.
+> `--fail-on-suppressed` to exit 1 when any *mapped* finding is suppressed (a suppressed
+> *unmapped* finding counts too when `--fail-on-unmapped` or `--unmapped-severity` is set, so an inline skip cannot hide it
+> from those gates); with `--baseline` only suppressions the baseline did not already record as suppressed count
+> (an array baseline records no unmapped ones).
 > See [`docs/limitations.md`](docs/limitations.md#inline-suppressions).
 
 ### Waivers (`--waivers`)
 
-> **Waivers are reviewed acceptances, still visible.** `--waivers FILE` (default:
+> **Waivers are reviewed acceptances, still visible.** `--waivers FILE` (with `--discover`:
 > `.tf-eu-guard-waivers.yaml` in a source scan's root) takes YAML entries with
 > `check_id`, `resource`, optional `file` glob, `owner`, `reason` and `expires`. A waived
 > mapped finding does not count toward any `--fail-on-*` gate (an inline-suppressed one
@@ -437,6 +443,8 @@ esac
 > a mapped finding (a note says so; write baselines with `--json-format object`); SARIF then
 > leaves `baselineState` off unmapped results that are not matched.
 > Waivers still never cover unmapped findings.
+> Mapped findings the baseline flagged `suppressed` (array or object report) are known suppressions:
+> `--fail-on-suppressed` ignores them and fails only on a new inline suppression.
 > The baseline's date and match counts appear under "Scan settings that reduce findings".
 > `tf-eu-guard diff OLD.json NEW.json [--json]` prints new, fixed and unchanged counts
 > and lists the new and fixed findings; it exits 1 when there are new findings, 2 on
@@ -457,8 +465,8 @@ esac
 
 ### Project configuration (`.tf-eu-guard.yaml`)
 
-> Put defaults in `.tf-eu-guard.yaml` in the scan root (or pass `--config FILE`;
-> `--no-config` ignores it). Keys are the flag names in snake_case; CLI flags win and
+> Put defaults in `.tf-eu-guard.yaml` in the scan root and pass `--discover`, or pass `--config FILE`
+> (`--no-config` ignores it). Keys are the flag names in snake_case; CLI flags win and
 > `exclude` / `registry_dirs` concatenate. `severity_overrides` re-grades mapped checks.
 > Anything that reduces findings (excludes, waivers, severity overrides, overlays, the
 > config file) is listed under "Scan settings that reduce findings" in every report.
@@ -466,8 +474,10 @@ esac
 
 ### Unmapped findings
 
-Across all registries, **284 Checkov check IDs are mapped**: **AWS: 189 | Azure: 25 | GCP: 25 | Kubernetes: 26 | Secrets: 19** (the secrets entries apply only with `--secrets`). With 189 of Checkov's ~700 AWS checks mapped,
+Across all registries, **283 Checkov check IDs are mapped**: **AWS: 189 | Azure: 25 | GCP: 24 | Kubernetes: 26 | Secrets: 19** (the secrets entries apply only with `--secrets`). With 189 of Checkov's ~700 AWS checks mapped,
 a scan can produce Checkov failures that have no current EU regulatory mapping.
+Azure and GCP have far fewer mappings (25 and 24), so most of their Checkov failures are unmapped and do not gate by default.
+To gate on them, pass `--fail-on-unmapped`, or set `--unmapped-severity` at or above the `--fail-on-severity` threshold.
 These are **not** silently dropped: every report format surfaces them as
 "present-but-unmapped" — a count in the dev/security/auditor reports, a
 stderr note alongside the JSON output, note-level results tagged
@@ -511,10 +521,10 @@ Action inputs mirror the scan options:
 | `framework` | `--framework` | `all` |
 | `fail-on-severity` | `--fail-on-severity` | `HIGH` |
 | `fail-on-any` | `--fail-on-any` | `false` |
-| `fail-on-suppressed` | `--fail-on-suppressed` | `false` |
+| `fail-on-suppressed` | `--fail-on-suppressed` | `auto` |
 | `fail-on-unmapped` | `--fail-on-unmapped` | `false` |
 | `unmapped-severity` | `--unmapped-severity` | empty |
-| `json-format` | `--json-format` (`array` or `object`) | empty |
+| `json-format` | `--json-format` (`object`, or the deprecated `array`) | empty (object) |
 | `residency-policy` | `--residency-policy` | `eu-eea` |
 | `allowed-regions` | `--allowed-regions` | empty |
 | `checkov-json` | `--checkov-json` (workspace-relative path; same rules as `path`) | empty |
@@ -528,9 +538,11 @@ Action inputs mirror the scan options:
 | `config` | `--config` (workspace-relative path) | empty |
 | `trusted-config` | `--config` (absolute path outside the checkout) | empty |
 | `waivers` | `--waivers` (workspace-relative path) | empty |
+| `trusted-waivers` | `--waivers` (absolute path outside the checkout) | empty |
 | `max-waiver-days` | `--max-waiver-days` (whole number of days) | empty (no limit) |
 | `baseline` | `--baseline` (workspace-relative path) | empty |
-| `discover-config` | read `.tf-eu-guard.yaml` and `.tf-eu-guard-waivers.yaml` from the scanned directory (omits `--no-discovery`) | `false` |
+| `trusted-baseline` | `--baseline` (absolute path outside the checkout) | empty |
+| `discover-config` | read `.tf-eu-guard.yaml` and `.tf-eu-guard-waivers.yaml` from the scanned directory (passes `--discover`) | `false` |
 | `job-summary` | append the Markdown summary to the job summary | `true` |
 
 `trusted-config` exists so that a pull request cannot change the settings in the config: a `config`
@@ -539,17 +551,26 @@ review, whereas `trusted-config` points at a file outside the workspace, mounted
 into the container, and the checkout's `.tf-eu-guard.yaml` and `.tf-eu-guard-waivers.yaml` are ignored.
 Keep a trusted config self-contained: inline settings and `severity_overrides` only. Only the file
 itself is mounted, at `/trusted/config.yaml`, so any file it references (`waivers`, `registry_dirs`,
-`var_files`) must be in the workspace, which means the pull request controls that file. The same
-holds for the `waivers` and `baseline` inputs. Inline `checkov:skip` comments in the pull request
-still remove findings from the gate unless `fail-on-suppressed` is set.
+`var_files`) must be in the workspace, which means the pull request controls that file. The
+`waivers` and `baseline` inputs are read from the checkout too; use `trusted-waivers` and `trusted-baseline` instead
+(same rules as `trusted-config`: absolute, outside the workspace, mounted read-only at `/trusted/waivers.yaml` and
+`/trusted/baseline.json`). Inline `checkov:skip` comments in the pull request
+still remove findings from the gate unless `fail-on-suppressed` applies. It defaults to `auto`: on `pull_request` and
+`pull_request_target` events any mapped inline `checkov:skip` fails the Action, including skips already on the base branch,
+unless a baseline passed through `trusted-baseline` records it as suppressed; `merge_group`, comment-triggered and other events
+do not gate on suppressions. With `fail-on-unmapped` or `unmapped-severity` set, suppressed unmapped findings count the same way.
+Set `true` or `false` to override. Repositories with existing skips should publish that baseline before upgrading, or set
+`fail-on-suppressed: false`.
 `trusted-config` must be outside the workspace (it is resolved with `readlink -f`), so a separate
 checkout of the protected branch does not work. Copy the base-branch config out instead.
-Set only one of `config` and `trusted-config`.
+Set only one of `config` and `trusted-config`, one of `waivers` and `trusted-waivers`, and one of `baseline` and
+`trusted-baseline`.
 
 Since 0.10 the Action does not auto-discover `.tf-eu-guard.yaml` or `.tf-eu-guard-waivers.yaml` in the scanned
-directory: it passes `--no-discovery` unless `discover-config` is `true`, because a pull request controls those
-files. In `pull_request` workflows supply settings only through `trusted-config`: the `config`, `waivers`
-and `baseline` inputs are read from the checkout and are just as pull-request-controlled. With
+directory: it passes `--discover` only when `discover-config` is `true`, because a pull request controls those
+files (the CLI itself also ignores them unless `--discover` is given). In `pull_request` workflows supply settings only through `trusted-config`: the `config`, `waivers`
+and `baseline` inputs are read from the checkout and are just as pull-request-controlled; use `trusted-waivers` and
+`trusted-baseline` for those. With
 `discover-config: true` plus `trusted-config`, the explicit config is used and waiver discovery is
 disabled (an explicit `--config` turns it off), so the trusted config wins.
 
@@ -557,10 +578,23 @@ disabled (an explicit `--config` turns it off), so the trusted config wins.
 - uses: actions/checkout@v4
   with:
     fetch-depth: 0
+    persist-credentials: false
 - run: git show origin/main:.tf-eu-guard.yaml > "$RUNNER_TEMP/tf-eu-guard.yaml"
 - uses: 44aayush/tf-eu-guard@v0.10.2
   with:
     trusted-config: ${{ runner.temp }}/tf-eu-guard.yaml
+```
+
+The same pattern works for the other two:
+
+```yaml
+- run: |
+    git show origin/main:.tf-eu-guard-waivers.yaml > "$RUNNER_TEMP/waivers.yaml"
+    git show origin/main:.tf-eu-guard-baseline.json > "$RUNNER_TEMP/baseline.json"
+- uses: 44aayush/tf-eu-guard@v0.10.2
+  with:
+    trusted-waivers: ${{ runner.temp }}/waivers.yaml
+    trusted-baseline: ${{ runner.temp }}/baseline.json
 ```
 
 Outputs: `exit-code`, plus the finding counts `critical`, `high`, `medium`, `low`,
@@ -598,6 +632,8 @@ jobs:
       security-events: write   # for upload-sarif
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: 44aayush/tf-eu-guard@v0.10.2
         with:
           path: './infra'
@@ -617,8 +653,11 @@ in the job log) because the Action only uploads SARIF when `upload-sarif` is
 `true`.
 
 With the default pull-by-tag, the Action verifies the pulled image against its GitHub build-provenance
-attestation (`gh attestation verify`, signed by this repository's `publish.yml` and built from the same tag as the Action ref) and runs it by digest;
-when the image cannot be verified (no `gh`, no attestation, registry unreachable) it prints a notice naming
+attestation (`gh attestation verify`, signed by this repository's `publish.yml` and built from the same tag as the Action ref) and runs it by digest.
+A full 40-character commit SHA ref (`uses: 44aayush/tf-eu-guard@<sha>`) pulls the `sha-<commit>` tag that `publish.yml` adds beside the release tag and
+is verified with `--source-digest` against that commit instead of a tag.
+`sha-<commit>` image tags exist only for releases published from 0.11 on; for any other SHA, and for any tag, whose image
+cannot be verified (no `gh`, no attestation, no such tag, registry unreachable) the Action prints a notice naming
 the failed stage (pull, digest, gh missing or attestation) and builds the image locally instead. Set
 `verify-image: false` (or `0` or `no`, any case) to run the tag as pulled; any other value, including a
 typo, keeps verification on.
@@ -692,19 +731,19 @@ for finding in result.findings:
 
 `scan()` takes the CLI options as keywords (`iac_type`, `checkov_json`, `framework`,
 `residency_policy`, `allowed_regions`, `exclude`, `var_files`, `registry_dirs`, `waivers`,
-`baseline`, `config`, `no_config`, `no_discovery`, `secrets`, `timeout`), validates them exactly like the CLI, and returns a
+`baseline`, `config`, `no_config`, `discover`, `no_discovery`, `secrets`, `timeout`), validates them exactly like the CLI, and returns a
 `ScanResult` with `findings`, `unmapped`, `suppressed`, `waived`, `baselined`, `baselined_unmapped`, `requirements` and
 `provenance`. It never prints to stdout or exits: bad arguments raise `ValueError`, other failures
 raise the exceptions the CLI maps to exit codes. Keywords left at their default yield to a config
-file (`config=`, or `.tf-eu-guard.yaml` discovered in the scan root); pass `no_config=True` to make
+file (`config=`, or with `discover=True` the `.tf-eu-guard.yaml` in the scan root); pass `no_config=True` to make
 the keywords authoritative. The package ships `py.typed`.
 
 ## Scope
 
 | Regulation | Terraform source | Terraform plan | Kubernetes |
 |------------|-----------------|----------------|------------|
-| **NIS2 Article 21(2)** | ✅ 223 cloud check mappings | ✅ same checks apply | ✅ 26 `CKV_K8S_*` mappings |
-| **GDPR Article 32(1)** | ✅ 178 cloud check mappings | ✅ same checks apply | ✅ 16 `CKV_K8S_*` mappings |
+| **NIS2 Article 21(2)** | ✅ 222 cloud check mappings | ✅ same checks apply | ✅ 26 `CKV_K8S_*` mappings |
+| **GDPR Article 32(1)** | ✅ 177 cloud check mappings | ✅ same checks apply | ✅ 16 `CKV_K8S_*` mappings |
 | **GDPR Art. 44 (third-country transfer review)** | ✅ Custom checks `EUGUARD_GDPR_002` (provider), `EUGUARD_GDPR_003` (resource `region`, replicas), `EUGUARD_GDPR_004` (Azure resource `location`) and `EUGUARD_GDPR_005` (GCP provider region, resource `region`/`location`/`zone`) | ⚠️ Partial: resource-level only. The resource-level checks (`EUGUARD_POLICY_002`, `EUGUARD_GDPR_003` for AWS; `EUGUARD_POLICY_003`, `EUGUARD_GDPR_004` for Azure; `EUGUARD_POLICY_004`, `EUGUARD_GDPR_005` for GCP) run in plan mode; the provider-block checks do not, so also scan Terraform source | ❌ Out of scope — see note |
 
 > Mapping counts above are generated from the registry files and verified in CI
@@ -774,7 +813,7 @@ the keywords authoritative. The package ships `py.typed`.
 
 ### Current Registry
 
-**284 Checkov check IDs mapped** — **AWS: 189 mappings | Azure: 25 | GCP: 25 | Kubernetes: 26 | Secrets: 19** — covering
+**283 Checkov check IDs mapped** — **AWS: 189 mappings | Azure: 25 | GCP: 24 | Kubernetes: 26 | Secrets: 19** — covering
 encryption at rest/in transit, logging & detection, backup & recovery,
 secure development/supply chain, secrets in code, IAM/access control, network
 segmentation, pod security context, RBAC, and resource limits:
@@ -787,7 +826,7 @@ segmentation, pod security context, RBAC, and resource limits:
 - **S3 / RDS / network exposure**: CKV_AWS_20, 53–56, 16, 17, 133, 129, 161, 293, 118, 24, 25, 260, 382, 137, 248, 38, 39, 117, 23, CKV2_AWS_6, CKV2_AWS_12, CKV2_AWS_5
 - **Custom**: EUGUARD_POLICY_001 / EUGUARD_POLICY_002 / EUGUARD_POLICY_003 / EUGUARD_POLICY_004 / EUGUARD_POLICY_005 / EUGUARD_POLICY_006 (configurable residency policy: AWS provider / resource regions, Azure resource locations, GCP provider regions and resource locations), EUGUARD_GDPR_001 (deprecated alias of POLICY_001), EUGUARD_GDPR_002 / EUGUARD_GDPR_003 / EUGUARD_GDPR_004 / EUGUARD_GDPR_005 (known third-country AWS provider / resource regions and Azure / GCP locations, Chapter V review), EUGUARD_NIS2_001 (selected Terraform database/cache and CodeBuild secrets), EUGUARD_NIS2_002 / EUGUARD_NIS2_003 (Kubernetes Secret manifests / container env vars)
 - **Azure** (25): `tf_eu_guard/mapping/registry-azure.yaml` — storage account encryption/public access, SQL firewall & public network access, Key Vault network rules, App Service HTTPS/auth/logging, NSG SSH rules, and more
-- **GCP** (25): `tf_eu_guard/mapping/registry-gcp.yaml` — GCS bucket CMEK/public IAM, Cloud SQL public IP/SSL/CMEK, GKE private clusters/ABAC/authorized networks, VPC flow logs, and more
+- **GCP** (24): `tf_eu_guard/mapping/registry-gcp.yaml` — GCS bucket CMEK/public IAM, Cloud SQL public IP/SSL/CMEK, GKE private clusters/ABAC/authorized networks, VPC flow logs, and more
 - **Kubernetes** (26): `tf_eu_guard/mapping/registry-kubernetes.yaml` — pod security context (privileged/root/capabilities), RBAC privilege escalation, missing NetworkPolicy, secrets as literals, resource requests/limits, image hygiene, health probes
 
 The registry is split per namespace — `registry-aws.yaml`, `registry-azure.yaml`, `registry-gcp.yaml`, `registry-kubernetes.yaml` — and every entry is schema-validated in CI. The AWS registry covers both Terraform source and Terraform plan JSON (same `CKV_AWS_*` IDs fire in both modes).
@@ -861,19 +900,25 @@ The EU compliance mapping registry is the core of the tool. It links "S3 bucket 
 
 ### Local development hook
 
-Enable the tracked Git hook once per checkout:
+Enable the tracked Git hooks once per clone:
 
 ```bash
 bash tools/install-git-hooks.sh
 ```
 
-The hook uses [uv](https://docs.astral.sh/uv/) to create `.venv` and install the
+The pre-commit hook uses [uv](https://docs.astral.sh/uv/) to create `.venv` and install the
 package's `dev` extra only when the environment is missing (it finds
 `.venv/bin/python`). It then runs
-`ruff check .`, `ruff format --check .` and mypy, the same commands as the CI lint
-job. It does not run the test suite and does not rewrite files; run
-`ruff format .` yourself if the format check fails. Run `.githooks/pre-commit`
-directly to invoke the same quality gate without creating a commit.
+`ruff check .`, `ruff format --check .`, mypy and the comment ratchet, the same
+commands as the CI lint job. The comment ratchet checks the staged files; the other
+checks read the working tree. It does not run the test suite and does not rewrite
+files; run `ruff format .` yourself if the format check fails. Run
+`.githooks/pre-commit` directly to invoke the same quality gate without creating a
+commit.
+
+The pre-push hook runs the comment ratchet on the tip commit of each pushed ref. If either
+hook reports new comments, remove them or run `/delete-comment <path>` in Claude
+Code.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines — especially on proposing new registry mappings. See [SECURITY.md](SECURITY.md) for private vulnerability reporting, supported versions, and safe handling guidance. Release history lives in [CHANGELOG.md](CHANGELOG.md). Contributions welcome:
 

@@ -175,7 +175,6 @@ def _render(
                 "Checkov finding(s) have no current EU regulatory mapping and are not "
                 "shown in this report.</p>"
             )
-        # Group findings by severity (CRITICAL -> INFO); sort within by file then check id.
         by_sev: dict = {s: [] for s in SEVERITY_ORDER}
         for f in findings:
             by_sev.setdefault(f.severity, []).append(f)

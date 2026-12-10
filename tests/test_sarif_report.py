@@ -8,6 +8,7 @@ rejected by GitHub Code Scanning.
 
 import json
 import re
+import shutil
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote
@@ -86,8 +87,6 @@ def findings():
             resource="aws.provider",
             severity=Severity.MEDIUM,
         ),
-        # Same check_id as the first finding on another resource: one rule,
-        # two results.
         make_finding(resource="aws_s3_bucket.other"),
     ]
 
@@ -391,13 +390,17 @@ def test_cli_source_scan_uses_repository_relative_locations(
     monkeypatch, tmp_path, repo_root, capsys, validator
 ):
     """A source scan keeps Checkov's /file.tf paths anchored to the scan root."""
+    checkout = tmp_path / "repo"
+    scan_dir = checkout / "examples" / "vulnerable-aws"
+    shutil.copytree(repo_root / "examples" / "vulnerable-aws", scan_dir)
+    (checkout / ".git").mkdir()
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
         "sys.argv",
         [
             "tf-eu-guard",
             "scan",
-            str(repo_root / "examples" / "vulnerable-aws"),
+            str(scan_dir),
             "--checkov-json",
             str(repo_root / "tests/fixtures/checkov-vulnerable-tf.json"),
             "--output",
@@ -414,7 +417,7 @@ def test_cli_source_scan_uses_repository_relative_locations(
     ]
     assert "examples/vulnerable-aws/iam.tf" in repository_uris
     assert all(".." not in uri and not uri.startswith("/") for uri in repository_uris)
-    assert all((repo_root / unquote(uri)).is_file() for uri in repository_uris)
+    assert all((checkout / unquote(uri)).is_file() for uri in repository_uris)
 
 
 def test_cli_sarif_output_file(monkeypatch, tmp_path, repo_root, capsys, validator):
@@ -437,9 +440,6 @@ def test_cli_sarif_output_file(monkeypatch, tmp_path, repo_root, capsys, validat
     document = json.loads(out_file.read_text(encoding="utf-8"))
     validator.validate(document)
     assert "SARIF report written" in capsys.readouterr().out
-
-
-# --- T-13: Code Scanning fields -------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -518,7 +518,6 @@ def test_fingerprints_are_stable_and_distinguish_resources(validator):
     assert sorted(_fingerprints(first)) == sorted(_fingerprints(second))
     assert len(set(_fingerprints(first))) == 3
     assert all(len(fp) == 64 and int(fp, 16) >= 0 for fp in _fingerprints(first))
-    # Line moves do not change the fingerprint.
     moved = build_sarif([make_finding(resource="aws_s3_bucket.a", file_line_range=[40, 50])])
     assert _fingerprints(moved)[0] == _fingerprints(build_sarif([findings[0]]))[0]
 
@@ -535,7 +534,6 @@ def test_outside_repo_fingerprints_differ_per_file(tmp_path):
         document = build_sarif(findings, **kwargs)
         if kwargs:
             assert len(set(_fingerprints(document))) == 2
-    # No roots: in-repo-looking relative paths are normalized, so use absolute ones.
     document = build_sarif(
         [make_finding(file_path="/../a/x.tf"), make_finding(file_path="/../b/x.tf")],
         repository_root=repo,

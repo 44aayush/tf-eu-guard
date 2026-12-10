@@ -40,7 +40,7 @@ live in [`nis2-mapping.md`](nis2-mapping.md) and [`gdpr-mapping.md`](gdpr-mappin
 | (e) | Security in network & information systems acquisition, development and maintenance |
 | (h) | Policies and procedures on the use of cryptography and encryption |
 | (i) | Human resources security, access control policies and asset management |
-| (j) | Multi-factor authentication and secured communications |
+| (j) | Multi-factor or continuous authentication and secured communications |
 
 **GDPR Art. 32(1)**: security of processing:
 
@@ -91,7 +91,7 @@ resource yet). **§** custom tf-eu-guard check (not a stock Checkov policy; load
 | CKV_AWS_161 | rds.tf | aws_db_instance | IAM auth disabled | 21(2)(i) | 32(1)(b) | MEDIUM |
 | CKV_AWS_293 | rds.tf | aws_db_instance | Deletion protection off | 21(2)(c) | 32(1)(c) | MEDIUM |
 | CKV_AWS_118 | rds.tf | aws_db_instance | Enhanced monitoring off | 21(2)(b) | – | MEDIUM |
-| CKV_AWS_157 | rds.tf | aws_db_instance | Multi-AZ disabled | 21(2)(c) | 32(1)(c) | MEDIUM |
+| CKV_AWS_157 | rds.tf | aws_db_instance | Multi-AZ disabled | 21(2)(c) | 32(1)(b) | MEDIUM |
 | CKV_AWS_24 | network.tf | aws_security_group | SSH (22) open to 0.0.0.0/0 | 21(2)(i) | 32(1)(b) | CRITICAL |
 | CKV_AWS_25 ‡ | network.tf | aws_security_group | RDP (3389) open to 0.0.0.0/0 | 21(2)(i) | 32(1)(b) | CRITICAL |
 | CKV_AWS_260 | network.tf | aws_security_group | HTTP (80) open to 0.0.0.0/0 | 21(2)(i) | – | MEDIUM |

@@ -54,8 +54,89 @@ def _locations(conf, keys):
     return found
 
 
-def _policy_result(found):
-    """PASSED if every location is allowlisted, FAILED otherwise, UNKNOWN if none."""
+def _first_block(value):
+    """Return the first dict of a Checkov nested block (a list of dicts), else ``{}``."""
+    if isinstance(value, list):
+        value = value[0] if value else None
+    return value if isinstance(value, dict) else {}
+
+
+def _has_block(value):
+    """True when a nested block is present: plan JSON lists absent blocks as empty lists."""
+    return isinstance(value, list) and any(isinstance(item, dict) for item in value)
+
+
+def _is_truthy(value):
+    value = unwrap_checkov_scalar(value)
+    return value is True or (isinstance(value, str) and value.strip().lower() == "true")
+
+
+def _flatten_strings(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, list):
+        for item in value:
+            yield from _flatten_strings(item)
+
+
+def _secret_locations(conf):
+    """Return ``(locations, global_key)`` for a Secret Manager secret's replication."""
+    replication = _first_block(conf.get("replication"))
+    found = {}
+    replicas = _first_block(replication.get("user_managed")).get("replicas")
+    for index, replica in enumerate(replicas if isinstance(replicas, list) else []):
+        value = unwrap_checkov_scalar(_first_block(replica).get("location"))
+        if isinstance(value, str) and value.strip():
+            found[f"replication.user_managed.replicas[{index}].location"] = normalise_gcp_location(
+                value
+            )
+    is_global = (
+        _has_block(replication.get("auto")) or _is_truthy(replication.get("automatic")) or not found
+    )
+    return found, "replication" if is_global else None
+
+
+def _topic_locations(conf):
+    """Return ``(locations, global_key)`` for a Pub/Sub topic's message storage policy."""
+    policy = _first_block(conf.get("message_storage_policy"))
+    regions = [
+        normalise_gcp_location(item)
+        for item in _flatten_strings(policy.get("allowed_persistence_regions"))
+        if item.strip()
+    ]
+    found = {
+        f"message_storage_policy.allowed_persistence_regions[{index}]": region
+        for index, region in enumerate(regions)
+    }
+    return found, None if found else "message_storage_policy"
+
+
+_GLOBAL_DEFAULT_LOCATIONS = {
+    "google_secret_manager_secret": _secret_locations,
+    "google_pubsub_topic": _topic_locations,
+}
+
+
+def _resource_locations(entity_type, conf):
+    """Return ``(locations, global_key)`` for a ``google_*`` resource conf.
+
+    Secret Manager secrets and Pub/Sub topics carry no top-level location: their placement
+    is a nested block, and leaving it out (or using automatic replication) means global.
+    """
+    found = _locations(conf, _RESOURCE_KEYS)
+    reader = _GLOBAL_DEFAULT_LOCATIONS.get(entity_type)
+    if reader is None:
+        return found, None
+    nested, global_key = reader(conf)
+    return {**found, **nested}, global_key
+
+
+def _policy_result(found, global_key=None):
+    """FAILED for a global default or any location off the allowlist, PASSED if all are on it,
+    UNKNOWN if none.
+    """
+    if global_key:
+        return CheckResult.FAILED, [*found] or [global_key]
     if not found:
         return CheckResult.UNKNOWN, []
     allowed = {normalise_gcp_location(item) for item in allowed_regions_from_env(os.environ, "gcp")}
@@ -127,8 +208,11 @@ class GcpLocationPolicy(BaseResourceCheck):
         )
 
     def scan_resource_conf(self, conf):
-        """PASSED if every region/location/zone is allowlisted; FAILED on any other."""
-        result, keys = _policy_result(_locations(conf, _RESOURCE_KEYS))
+        """PASSED if every region/location/zone is allowlisted; FAILED on any other or on a
+        global default.
+        """
+        found, global_key = _resource_locations(self.entity_type, conf)
+        result, keys = _policy_result(found, global_key)
         self.evaluated_keys = keys
         return result
 
@@ -146,7 +230,8 @@ class GcpLocationTransferReview(BaseResourceCheck):
 
     def scan_resource_conf(self, conf):
         """FAILED only for a known third-country location; EU/EEA PASSED; else UNKNOWN."""
-        result, keys = _review_result(_locations(conf, _RESOURCE_KEYS))
+        found, _ = _resource_locations(self.entity_type, conf)
+        result, keys = _review_result(found)
         self.evaluated_keys = keys
         return result
 

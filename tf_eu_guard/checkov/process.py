@@ -6,13 +6,14 @@ import re
 import subprocess
 import sys
 import sysconfig
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 from tf_eu_guard.checkov.json import validate_scan_output
 from tf_eu_guard.checkov.types import CheckovRuntimeError
 from tf_eu_guard.constants import DEFAULT_CHECKOV_TIMEOUT, SUPPORTED_IAC_TYPES
+from tf_eu_guard.errors import InvalidInputError
 from tf_eu_guard.reporting.untrusted import sanitize
 
 
@@ -22,11 +23,7 @@ def stderr_tail(stderr: str | None, limit: int = 20) -> str:
     return "\n".join(lines[-limit:]) or "(no stderr output)"
 
 
-# Only these variables reach Checkov (plus the explicit *extra* of
-# :func:`checkov_environment`). Checkov reads many configuration variables
-# (``CKV_*``, ``CHECKOV_*``, ``BC_*``/``PRISMA_*`` platform mode, ``LOG_LEVEL``)
-# and ``GIT_*`` can redirect its clones; an allowlist stays safe when a new
-# release adds more. The Windows entries are needed for Python and DNS to work.
+# ADR-0001
 CHECKOV_ENV_ALLOWLIST = frozenset(
     {
         "PATH",
@@ -62,14 +59,11 @@ CHECKOV_ENV_ALLOWLIST = frozenset(
         "CURL_CA_BUNDLE",
         "XDG_CACHE_HOME",
         "XDG_CONFIG_HOME",
-        # Only restrict where --download-external-modules may fetch from.
         "CHECKOV_TERRAFORM_ALLOWED_MODULE_PREFIXES",
         "VCS_ALLOWED_HOSTS",
     }
 )
 
-# Credentials and proxy identity for Checkov's module loaders; kept only with
-# --download-external-modules. PROXY_HEADER_* is an identity credential.
 CHECKOV_MODULE_DOWNLOAD_ENV = frozenset(
     {
         "PROXY_URL",
@@ -99,7 +93,6 @@ def _env_allowed(name: str, allowed: frozenset[str]) -> bool:
     return name in allowed or name.startswith("LC_")
 
 
-# Exit status of the bootstrap when the installed hcl2 is not Checkov's fork.
 HCL2_REPLACED_EXIT_CODE = 97
 HCL2_REPLACED_MARKER = "TF_EU_GUARD_HCL2_REPLACED"
 
@@ -148,8 +141,6 @@ def trusted_checkov_workdir(target: Path) -> Path:
     cwd from shadowing Checkov or injecting configuration.
     """
     purelib = Path(sysconfig.get_path("purelib"))
-    # This fallback is still package-relative and, unlike the scan target, is
-    # controlled by tf-eu-guard.
     default = purelib if purelib.is_dir() else Path(__file__).resolve().parent
     if _drive(default) == _drive(target):
         return default
@@ -180,15 +171,9 @@ def checkov_environment(
     return environment
 
 
-# Directories Checkov never descends into. Mirrors Checkov 3.3.x
-# ``checkov.common.runners.base_runner`` (default of ``CKV_IGNORED_DIRECTORIES``,
-# matched on the entry's base name) plus its hidden-name rule (any entry whose
-# name starts with '.'). Defined here rather than imported because Checkov
-# evaluates the environment variable at import time, and a user value must not
-# change what these guards consider "scanned".
+# ADR-0001
 CHECKOV_IGNORED_DIRECTORIES = ("node_modules", ".terraform", ".serverless")
 
-#: File suffixes Checkov reads per IaC type (symlink checks only matter for these).
 SOURCE_SUFFIXES: dict[str, tuple[str, ...]] = {
     "terraform": (".tf", ".tfvars", ".hcl"),
     "kubernetes": (".yaml", ".yml", ".json"),
@@ -204,7 +189,7 @@ def _compile_exclude_patterns(excludes: Sequence[str]) -> list[re.Pattern[str]]:
                 re.compile(re.escape(pattern) if re.match(r"^\.[^\.]", pattern) else pattern)
             )
         except re.error:
-            continue  # Checkov still applies the plain substring test below
+            continue
     return compiled
 
 
@@ -225,7 +210,6 @@ def _is_skipped(directory: str, name: str, excludes: Sequence[str]) -> bool:
     return _is_excluded(directory, name, excludes)
 
 
-# Hidden directories that hold tooling, not infrastructure source.
 _TOOLING_DIRECTORIES = frozenset(
     {
         ".git",
@@ -248,10 +232,10 @@ _TOOLING_DIRECTORIES = frozenset(
 )
 
 
-def _has_source_file(
+def _source_dirs(
     directory: Path, suffixes: tuple[str, ...], excludes: Sequence[str] = ()
-) -> bool:
-    """Return whether *directory* holds a source file, pruned like Checkov's own walk."""
+) -> Iterator[Path]:
+    """Yield directories under *directory* that directly hold a source file."""
     for current, dirs, files in os.walk(directory):
         dirs[:] = [
             d
@@ -261,12 +245,39 @@ def _has_source_file(
             and not _is_excluded(current, d, excludes)
         ]
         if any(f.lower().endswith(suffixes) for f in files):
-            return True
-    return False
+            yield Path(current)
 
 
-def hidden_source_dirs(root: Path, iac_type: str, excludes: Sequence[str] = ()) -> list[Path]:
-    """Return top-most hidden directories under *root* that hold files Checkov skips."""
+def _has_source_file(
+    directory: Path, suffixes: tuple[str, ...], excludes: Sequence[str] = ()
+) -> bool:
+    """Return whether *directory* holds a source file, pruned like Checkov's own walk."""
+    return next(_source_dirs(directory, suffixes, excludes), None) is not None
+
+
+def _is_unreferenced(
+    directory: Path,
+    suffixes: tuple[str, ...],
+    excludes: Sequence[str],
+    module_targets: Collection[Path],
+) -> bool:
+    return any(
+        source_dir.resolve() not in module_targets
+        for source_dir in _source_dirs(directory, suffixes, excludes)
+    )
+
+
+def hidden_source_dirs(
+    root: Path,
+    iac_type: str,
+    excludes: Sequence[str] = (),
+    module_targets: Collection[Path] = (),
+) -> list[Path]:
+    """Return top-most hidden directories under *root* that hold files Checkov skips.
+
+    A hidden directory is left out when every directory under it that directly holds a source
+    file is in *module_targets*, because Checkov evaluates those through the module call.
+    """
     suffixes = SOURCE_SUFFIXES.get(iac_type, ())
     if not suffixes:
         return []
@@ -280,7 +291,7 @@ def hidden_source_dirs(root: Path, iac_type: str, excludes: Sequence[str] = ()) 
                     name not in _TOOLING_DIRECTORIES
                     and not path.is_symlink()
                     and not _is_excluded(current, name, excludes)
-                    and _has_source_file(path, suffixes, excludes)
+                    and _is_unreferenced(path, suffixes, excludes, module_targets)
                 ):
                     found.append(path)
             elif not _is_skipped(current, name, excludes):
@@ -324,7 +335,7 @@ def reject_unsupported_source_files(
         names = ", ".join(str(path) for path in json_sources[:5])
         if len(json_sources) > 5:
             names += f", ... and {len(json_sources) - 5} more"
-        raise ValueError(
+        raise InvalidInputError(
             "Terraform JSON source files (*.tf.json) are not supported by "
             f"Checkov's {iac_type} source framework: {names}. Convert the "
             "configuration to .tf HCL, scan a Terraform plan JSON with "
@@ -369,7 +380,7 @@ def validate_scan_root_symlinks(
         try:
             entries = list(os.scandir(current))
         except OSError as exc:
-            raise ValueError(
+            raise InvalidInputError(
                 f"Cannot inspect scan root '{current}' while validating symlinks: {exc}"
             ) from exc
 
@@ -383,14 +394,14 @@ def validate_scan_root_symlinks(
                     resolved = candidate.resolve(strict=True)
                 except (OSError, RuntimeError) as exc:
                     if relevant:
-                        raise ValueError(
+                        raise InvalidInputError(
                             f"Symlink '{candidate}' is broken or cannot be resolved"
                         ) from exc
                     warnings.append(f"broken symlink '{candidate}' (not a file Checkov reads)")
                     continue
                 escapes = not is_within(resolved, root)
                 if escapes and (resolved.is_dir() or relevant):
-                    raise ValueError(
+                    raise InvalidInputError(
                         f"Symlink '{candidate}' resolves outside scan root '{root}' to '{resolved}'"
                     )
                 if escapes:
@@ -418,41 +429,70 @@ def classify_module_calls(
     non-local sources. ``outside`` holds ``(file, module name, source, resolved path)`` for
     local sources (``./`` or ``../``) that resolve outside the scan root.
     """
-    try:
-        import hcl2
-    except ImportError:  # pragma: no cover - hcl2 is a Checkov dependency
-        return [], []
-
     root = target.resolve()
     found: list[ModuleCall] = []
     outside: list[OutsideModule] = []
     for path in iter_scanned_files(target, excludes):
-        if path.suffix != ".tf" or not path.is_file():
-            continue
-        try:
-            with path.open(encoding="utf-8") as handle:
-                parsed = hcl2.load(handle)
-        except Exception:  # noqa: BLE001 - parse problems are Checkov's to report
-            continue
-        for block in parsed.get("module", []):
-            for name, body in block.items():
-                source = body.get("source") if isinstance(body, dict) else None
-                if isinstance(source, list):
-                    source = source[0] if source else None
-                if not isinstance(source, str):
-                    continue
-                source = source.strip().strip('"')
-                module_name = str(name).strip('"')
-                if not source.startswith(("./", "../")):
-                    found.append((path, module_name, source))
-                    continue
-                try:
-                    resolved = (path.parent / source).resolve()
-                except (OSError, RuntimeError):
-                    continue
-                if not resolved.is_relative_to(root):
-                    outside.append((path, module_name, source, resolved))
+        for module_name, source in _module_sources(path):
+            if not source.startswith(("./", "../")):
+                found.append((path, module_name, source))
+                continue
+            try:
+                resolved = (path.parent / source).resolve()
+            except (OSError, RuntimeError):
+                continue
+            if not resolved.is_relative_to(root):
+                outside.append((path, module_name, source, resolved))
     return found, outside
+
+
+def _module_sources(path: Path) -> list[tuple[str, str]]:
+    """Return ``(module name, source)`` for each module call in the ``.tf`` file *path*."""
+    if path.suffix != ".tf" or not path.is_file():
+        return []
+    try:
+        import hcl2
+    except ImportError:  # pragma: no cover - hcl2 is a Checkov dependency
+        return []
+    try:
+        with path.open(encoding="utf-8") as handle:
+            parsed = hcl2.load(handle)
+    except Exception:  # noqa: BLE001 - parse problems are Checkov's to report
+        return []
+    calls: list[tuple[str, str]] = []
+    for block in parsed.get("module", []):
+        for name, body in block.items():
+            source = body.get("source") if isinstance(body, dict) else None
+            if isinstance(source, list):
+                source = source[0] if source else None
+            if isinstance(source, str):
+                calls.append((str(name).strip('"'), source.strip().strip('"')))
+    return calls
+
+
+def local_module_targets(root: Path, excludes: Sequence[str] = ()) -> set[Path]:
+    """Return resolved directories of local module sources called from scanned directories.
+
+    Module calls inside the targets are followed too, so a chain of local modules is covered.
+    """
+    targets: set[Path] = set()
+    pending: list[Path] = [
+        path for path in iter_scanned_files(root, excludes) if path.suffix == ".tf"
+    ]
+    while pending:
+        path = pending.pop()
+        for _name, source in _module_sources(path):
+            if not source.startswith(("./", "../")):
+                continue
+            try:
+                resolved = (path.parent / source).resolve()
+            except (OSError, RuntimeError):
+                continue
+            if resolved in targets or not resolved.is_dir():
+                continue
+            targets.add(resolved)
+            pending.extend(sorted(resolved.glob("*.tf")))
+    return targets
 
 
 def find_remote_modules(target: Path, excludes: Sequence[str] = ()) -> list[ModuleCall]:
@@ -538,7 +578,7 @@ def run_checkov(
     :func:`tf_eu_guard.checkov.json.normalize_checkov_output`).
     """
     if iac_type not in SUPPORTED_IAC_TYPES:
-        raise ValueError(
+        raise InvalidInputError(
             f"Unsupported iac_type '{iac_type}' — expected one of {', '.join(SUPPORTED_IAC_TYPES)}"
         )
     target = Path(target).resolve()
@@ -548,21 +588,20 @@ def run_checkov(
     resolved_vars = [Path(v).resolve() for v in var_files]
     for var_file in resolved_vars:
         if not var_file.is_file():
-            raise ValueError(f"var file does not exist or is not a file: {var_file}")
+            raise InvalidInputError(f"var file does not exist or is not a file: {var_file}")
 
-    # The custom EU-compliance checks live beside the runner package.
     checks_dir = Path(__file__).resolve().parent.parent / "checks"
 
     if iac_type == "terraform_plan":
         if not target.is_file():
-            raise ValueError(
+            raise InvalidInputError(
                 f"terraform_plan requires a plan file (terraform show -json "
                 f"output), but '{target}' is not a file"
             )
         target_flag = ["-f", str(target)]
     else:
         if not target.is_dir():
-            raise ValueError(
+            raise InvalidInputError(
                 f"iac_type '{iac_type}' scans a directory, but '{target}' is not a directory"
             )
         for warning in validate_scan_root_symlinks(target, iac_type, exclude):
@@ -594,7 +633,7 @@ def run_checkov(
         cmd.extend(["--download-external-modules", "true"])
 
     try:
-        result = subprocess.run(
+        result = subprocess.run(  # noqa: S603
             cmd,
             capture_output=True,
             encoding="utf-8",
@@ -641,7 +680,8 @@ def run_checkov(
         if outside:
             print(outside_modules_warning(outside), file=sys.stderr)
     if iac_type in ("terraform", "kubernetes"):
-        hidden = hidden_source_dirs(target, iac_type, exclude)
+        targets = local_module_targets(target, exclude) if iac_type == "terraform" else set()
+        hidden = hidden_source_dirs(target, iac_type, exclude, targets)
         if hidden:
             print(hidden_dirs_warning(hidden, iac_type), file=sys.stderr)
     return validated

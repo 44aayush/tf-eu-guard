@@ -10,6 +10,84 @@ release point.
 
 ## [Unreleased]
 
+### Added
+
+- Release images are also tagged `sha-<commit>`, and the post-tag check verifies both tags resolve to the scanned digest. An Action consumer pinned to a full commit SHA now pulls that tag and
+  verifies the attestation with `gh attestation verify --source-digest`, instead of always falling back to a local build (F-09).
+- Action inputs `trusted-waivers` and `trusted-baseline`: absolute paths outside the workspace (resolved with `readlink -f`), mounted
+  read-only at `/trusted/waivers.yaml` and `/trusted/baseline.json` and passed as `--waivers` and `--baseline`, so a pull request cannot
+  change them. Each is exclusive with its workspace-relative counterpart (F-03).
+
+### Changed
+
+- Upgrade note: `--output json` now prints the versioned object by default, not a bare array. Scripts that expect an array pass `--json-format array` or read `.findings`, which is not equivalent to the old array: the array held active, suppressed, waived and baselined entries, whereas the object's `.findings` holds the active and suppressed ones, and the waived and baselined ones are under `.waived` and `.baselined`. Default JSON output also now includes provenance (git lookup and option paths) (F-15).
+- `--json-format array` is deprecated and prints `Warning: --json-format array is deprecated and will be removed in a future release` on stderr. The implicit-default warning is gone, and baselines and `diff` still read both layouts. CI and `tools/smoke_check.py` count `.findings` (F-15).
+- Corrected overreaching NIS2/GDPR articles in the registries and the NIS2 Art. 21(2)(j) title (F-06). The (j) title is now "Multi-factor or continuous authentication and secured communications".
+  CKV_AWS_237 and CKV_AWS_217 (create_before_destroy): NIS2 21(2)(c) to 21(2)(e), GDPR 32(1)(c) to 32(1)(b).
+  CKV_AWS_157 (RDS Multi-AZ): GDPR 32(1)(c) to 32(1)(b); NIS2 stays 21(2)(c).
+  CKV_AZURE_103 (Data Factory Git): NIS2 21(2)(d) to 21(2)(e), GDPR 32(1)(d) to 32(1)(b).
+  CKV_GCP_13, CKV_AZURE_49 and CKV2_AWS_51 (authentication that is not MFA): NIS2 21(2)(j) to 21(2)(i).
+  CKV_K8S_10 and CKV_K8S_12 (resource requests): NIS2 21(2)(c) to 21(2)(e), GDPR 32(1)(c) to 32(1)(b).
+  CKV_K8S_8 and CKV_K8S_9 (probes): GDPR 32(1)(c) to 32(1)(b); NIS2 stays 21(2)(c). Severities are unchanged.
+- CKV_GCP_51 (`log_checkpoints`) is no longer mapped: it is a performance diagnostic, not security logging, so it is now listed as intentionally unmapped (F-06). The GCP registry has 24 mappings.
+- The README says that Azure and GCP have few mappings, so most of their Checkov failures are unmapped and do not gate unless `--fail-on-unmapped` or `--unmapped-severity` is set (F-07).
+
+- `EUGUARD_POLICY_004` now fails closed for GCP resources whose placement is a nested block: a `google_secret_manager_secret` with
+  `replication { auto {} }` or `automatic = true` fails, `user_managed` replica locations are each checked, and a
+  `google_pubsub_topic` without `message_storage_policy { allowed_persistence_regions }` fails (each listed region is checked).
+  `EUGUARD_GDPR_005` stays undecided for global replication. The `europe` Artifact Registry multi-region is now on the GCP EU/EEA
+  table (Google's Artifact Registry locations page, verified 2026-12-10) (F-12).
+  - Upgrade note: `EUGUARD_POLICY_004` is HIGH, so auto-replicated secrets and topics without a storage policy now fail the Action's
+    default gate. Use EU `user_managed` replicas or `allowed_persistence_regions`, or add a waiver.
+- Action input `fail-on-suppressed` now defaults to `auto` (was `false`): with `auto` or an empty value it passes `--fail-on-suppressed` on
+  `pull_request` and `pull_request_target` events only; `true`, `1` or `yes` always passes it, `false`, `0` or `no` never does, and any other
+  value fails with exit 2 (F-01).
+  - Upgrade note: on `pull_request` and `pull_request_target` any mapped inline `checkov:skip` now fails the Action, including skips
+    already on the base branch, unless a baseline passed through `trusted-baseline` records it as suppressed. Repositories with existing
+    skips should publish that baseline before upgrading, or set `fail-on-suppressed: false`. With `fail-on-unmapped` or
+    `unmapped-severity` set, suppressed unmapped findings count the same way. `auto` does not cover `merge_group` or comment-triggered runs.
+- `--fail-on-suppressed` together with `--baseline` now counts only mapped findings whose inline suppression is not already
+  flagged `suppressed` in the baseline (array or object report), so a repository with existing `checkov:skip` lines fails only on
+  new ones. Without `--baseline` nothing changes; reports, SARIF and counts still list every suppressed finding (F-01).
+- `--fail-on-suppressed` now also counts suppressed *unmapped* findings when `--fail-on-unmapped` or `--unmapped-severity` is set, so an
+  inline `checkov:skip` can no longer hide an unmapped finding from those gates. With `--baseline`, an unmapped finding the object baseline
+  already flags `suppressed` is not counted; an array baseline records none. It prints a separate `Fail:` line (F-01).
+- Config and waiver discovery is now opt-in. The CLI reads `.tf-eu-guard.yaml` and `.tf-eu-guard-waivers.yaml` from the scan root
+  only with the new `--discover` flag (`scan(discover=True)` in the API); otherwise each file found is named on stderr and ignored.
+  `--no-discovery` stays accepted and wins over `--discover`. The Action passes `--discover` only when `discover-config` is
+  `true`. Because exclude patterns come only from a trusted source unless a run opts in with `--discover`, the regex-hang risk from a
+  discovered config is limited to those runs (F-02, F-13).
+  - Upgrade note: CLI, API and pre-commit users who relied on a scan-root `.tf-eu-guard.yaml` or waiver file must add `--discover`
+    (in pre-commit, through `args`), or name the files with `--config` and `--waivers`.
+- An unexpected internal `ValueError` now exits 3 (scanner or runtime failure) instead of 2. User input errors raise the new
+  `tf_eu_guard.errors.InvalidInputError` (a `ValueError` subclass, so API callers that catch `ValueError` keep working) and still exit
+  2; `ConfigError`, `BaselineError`, `WaiverError` and `CheckovInputError` now derive from it (F-10).
+- The terminal report's empty result now reads `✓ No mapped findings (not a compliance determination)` instead of
+  `✓ No compliance findings!`; the HTML reports keep their headings (F-08).
+- Prose comments removed from code, tests, tools and workflows; the decisions they recorded moved into ADR-0001 to
+  ADR-0013 in `docs/adr/`.
+- Comment ratchet (`tools/check_comments.py`, baseline in `tools/comment-baseline.json`) runs in the CI lint job and
+  the pre-commit hook; prose comment counts may only shrink.
+- The pre-commit hook runs the comment ratchet on the staged files, and a new pre-push hook (`.githooks/pre-push`) runs it
+  on the tip commit of each pushed ref. Both point to `/delete-comment` when it finds new comments.
+- Ruff `ERA` (commented-out code) and `FIX` (FIXME/TODO markers) rules enabled.
+
+### Fixed
+
+- `EUGUARD_POLICY_004` now reports `message_storage_policy` (not `replication`) as the evaluated key for a `google_pubsub_topic` without a storage policy (F-12).
+- The "hidden directory not scanned" warning no longer lists a hidden directory that a local module call (`./` or `../`) from a scanned
+  directory evaluates, including targets reached through other local modules; a hidden directory nothing scanned calls is still listed (F-11).
+
+### Security
+
+- The Action now mounts an empty read-only tmpfs over `$GITHUB_WORKSPACE/.git` in the scan container when it is a real directory (not a
+  symlink or a worktree pointer file), so credentials persisted by `actions/checkout` into that `.git` are hidden from scanned code; a checkout with `path:` puts
+  its `.git` elsewhere and is not covered. `persist-credentials: false` on the checkout is the primary fix, and the README
+  `actions/checkout` examples now set it (F-04).
+- Markdown reports now backslash-escape `\` \` * _ { } [ ] ( ) # + ! | ~` in every table cell and list item built from scanner or
+  repository text, so a resource name or message can no longer inject links, images or emphasis into a pull request comment or
+  step summary. A bare `https://` URL is still autolinked by GitHub, but its text stays visible (F-05).
+
 ## [0.10.2] - 2026-12-09
 
 ### Fixed

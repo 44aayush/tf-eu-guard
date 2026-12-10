@@ -19,6 +19,7 @@ import pytest
 from tf_eu_guard.checkov.process import (
     hidden_dirs_warning,
     hidden_source_dirs,
+    local_module_targets,
 )
 from tf_eu_guard.checkov_runner import (
     CheckovRuntimeError,
@@ -406,9 +407,6 @@ def test_run_checkov_passes_target_to_workdir(monkeypatch, tmp_path):
     assert seen["t"] == plan.resolve()
 
 
-# --- T-09..T-12: network, scrubbed environment, guards, excludes, modules -----
-
-
 def _capture_cmd(monkeypatch):
     captured = {}
 
@@ -542,7 +540,6 @@ def test_exclude_honoured_by_guards(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         run_checkov(tmp_path)
     assert run_checkov(tmp_path, exclude=("fixtures",))["results"]["failed_checks"]
-    # regex semantics, as Checkov's --skip-path
     assert run_checkov(tmp_path, exclude=(r"fix.ures$",))["results"]["failed_checks"]
 
 
@@ -752,7 +749,9 @@ def test_tfvars_region_resolved_end_to_end(monkeypatch, tmp_path, repo_root, cap
     def policy_hits(*extra):
         assert run_cli(monkeypatch, tmp_path, str(fixture), "--output", "json", *extra) == 0
         return [
-            f for f in json.loads(capsys.readouterr().out) if f["check_id"] == "EUGUARD_POLICY_001"
+            f
+            for f in json.loads(capsys.readouterr().out)["findings"]
+            if f["check_id"] == "EUGUARD_POLICY_001"
         ]
 
     assert policy_hits()
@@ -841,7 +840,7 @@ def test_checkov_environment_module_credentials_only_when_downloading(monkeypatc
         monkeypatch.setenv(name, "secret")
     assert not CHECKOV_MODULE_DOWNLOAD_ENV & set(checkov_environment())
     env = checkov_environment(allow_module_download=True)
-    assert CHECKOV_MODULE_DOWNLOAD_ENV <= set(env)
+    assert set(env) >= CHECKOV_MODULE_DOWNLOAD_ENV
     assert {"PROXY_URL", "PROXY_CA_PATH", "PROXY_HEADER_KEY", "PROXY_HEADER_VALUE"} <= (
         CHECKOV_MODULE_DOWNLOAD_ENV
     )
@@ -870,14 +869,14 @@ def test_checkov_environment_windows_matches_case_insensitively(monkeypatch):
 def test_checkov_env_allowlist_is_exact():
     from tf_eu_guard.checkov.process import CHECKOV_ENV_ALLOWLIST
 
-    assert CHECKOV_ENV_ALLOWLIST == {
+    assert {
         "PATH", "HOME", "USER", "LOGNAME", "LANG", "LANGUAGE", "TZ", "TMPDIR", "TEMP", "TMP",
         "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "USERPROFILE", "APPDATA",
         "LOCALAPPDATA", "PROGRAMDATA", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy",
         "https_proxy", "no_proxy", "ALL_PROXY", "all_proxy", "REQUESTS_CA_BUNDLE", "SSL_CERT_FILE", "SSL_CERT_DIR",
         "CURL_CA_BUNDLE", "XDG_CACHE_HOME", "XDG_CONFIG_HOME",
         "CHECKOV_TERRAFORM_ALLOWED_MODULE_PREFIXES", "VCS_ALLOWED_HOSTS",
-    }  # fmt: skip
+    } == CHECKOV_ENV_ALLOWLIST  # fmt: skip
 
 
 def test_checkov_environment_applies_extra(monkeypatch):
@@ -1043,3 +1042,60 @@ def test_run_checkov_maps_hcl2_exit_code_for_every_iac_type(monkeypatch, tmp_pat
     monkeypatch.setattr("tf_eu_guard.checkov_runner.subprocess.run", fake_run)
     with pytest.raises(CheckovRuntimeError, match="uv tool install tf-eu-guard"):
         run_checkov(tmp_path, iac_type)
+
+
+def _write_module_call(directory, source):
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "main.tf").write_text(f'module "m" {{\n  source = "{source}"\n}}\n')
+
+
+def _write_resource(directory):
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "main.tf").write_text('resource "null_resource" "x" {}\n')
+
+
+def _reported(root):
+    return hidden_source_dirs(root, "terraform", (), local_module_targets(root, ()))
+
+
+def test_hidden_module_target_not_reported(tmp_path):
+    _write_module_call(tmp_path, "./.mod")
+    _write_resource(tmp_path / ".mod")
+    assert _reported(tmp_path) == []
+
+
+def test_hidden_dir_with_unreferenced_subdir_still_reported(tmp_path):
+    _write_module_call(tmp_path, "./.mod")
+    _write_resource(tmp_path / ".mod")
+    _write_resource(tmp_path / ".mod" / "extra")
+    assert _reported(tmp_path) == [tmp_path / ".mod"]
+
+
+def test_module_call_inside_unscanned_hidden_dir_does_not_count(tmp_path):
+    _write_resource(tmp_path)
+    _write_module_call(tmp_path / ".a", "../.b")
+    _write_resource(tmp_path / ".b")
+    assert _reported(tmp_path) == [tmp_path / ".a", tmp_path / ".b"]
+
+
+def test_hidden_stack_without_module_call_reported(tmp_path):
+    _write_module_call(tmp_path, "./.mod")
+    _write_resource(tmp_path / ".mod")
+    _write_resource(tmp_path / ".prod")
+    assert _reported(tmp_path) == [tmp_path / ".prod"]
+
+
+def test_local_module_targets_follow_transitively(tmp_path):
+    _write_module_call(tmp_path, "./.a")
+    _write_module_call(tmp_path / ".a", "../.b")
+    _write_resource(tmp_path / ".b")
+    assert local_module_targets(tmp_path, ()) == {
+        (tmp_path / ".a").resolve(),
+        (tmp_path / ".b").resolve(),
+    }
+    assert _reported(tmp_path) == []
+
+
+def test_local_module_targets_ignore_remote_sources(tmp_path):
+    _write_module_call(tmp_path, "hashicorp/consul/aws")
+    assert local_module_targets(tmp_path, ()) == set()

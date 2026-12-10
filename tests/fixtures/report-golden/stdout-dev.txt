@@ -794,9 +794,9 @@ File: /rds.tf
     Resource: aws_db_instance.app_db
     Lines: 6-32
     Severity: MEDIUM
-    Compliance: GDPR Art. 32(1)(c), NIS2 Art. 21(2)(c)
+    Compliance: GDPR Art. 32(1)(b), NIS2 Art. 21(2)(c)
 
-    A single-AZ database has no standby: an availability-zone failure takes the data offline until manual recovery. Multi-AZ provides automatic failover, supporting the availability obligation of GDPR Art. 32(1)(c) and business continuity under NIS2 Art. 21(2)(c).
+    A single-AZ database has no standby: an availability-zone failure takes the data offline until manual recovery. Multi-AZ provides automatic failover, supporting the availability and resilience of processing systems under GDPR Art. 32(1)(b) and business continuity under NIS2 Art. 21(2)(c).
 
 
     Remediation:

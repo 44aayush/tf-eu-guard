@@ -1018,9 +1018,9 @@
     {
       "articles": [
         {
-          "article": "Art. 32(1)(c)",
+          "article": "Art. 32(1)(b)",
           "framework": "GDPR",
-          "title": "Ability to restore availability and access to personal data in a timely manner"
+          "title": "Confidentiality, integrity, availability and resilience of processing systems"
         },
         {
           "article": "Art. 21(2)(c)",
@@ -1038,7 +1038,7 @@
       "guideline": "https://docs.prismacloud.io/en/enterprise-edition/policy-reference/aws-policies/aws-general-policies/general-73",
       "remediation": "Enable Multi-AZ deployment:\n  multi_az = true\n",
       "resource": "aws_db_instance.app_db",
-      "risk_explanation": "A single-AZ database has no standby: an availability-zone failure takes the data offline until manual recovery. Multi-AZ provides automatic failover, supporting the availability obligation of GDPR Art. 32(1)(c) and business continuity under NIS2 Art. 21(2)(c).\n",
+      "risk_explanation": "A single-AZ database has no standby: an availability-zone failure takes the data offline until manual recovery. Multi-AZ provides automatic failover, supporting the availability and resilience of processing systems under GDPR Art. 32(1)(b) and business continuity under NIS2 Art. 21(2)(c).\n",
       "severity": "MEDIUM",
       "suppressed": false,
       "suppression_reason": null
@@ -1895,6 +1895,7 @@
     "options": {
       "allow_partial": false,
       "checkov_json": "scan.json",
+      "discover": false,
       "download_external_modules": false,
       "exclude": [],
       "fail_on_any": false,
@@ -1949,7 +1950,7 @@
       "category": "partial",
       "failed": 9,
       "framework": "NIS2",
-      "mapped_checks": 45,
+      "mapped_checks": 44,
       "passed": 0,
       "ran": 9,
       "suppressed": 0,
@@ -1961,7 +1962,7 @@
       "category": "partial",
       "failed": 13,
       "framework": "NIS2",
-      "mapped_checks": 36,
+      "mapped_checks": 32,
       "passed": 0,
       "ran": 13,
       "suppressed": 0,
@@ -1973,7 +1974,7 @@
       "category": "partial",
       "failed": 0,
       "framework": "NIS2",
-      "mapped_checks": 8,
+      "mapped_checks": 7,
       "passed": 0,
       "ran": 0,
       "suppressed": 0,
@@ -1985,7 +1986,7 @@
       "category": "partial",
       "failed": 1,
       "framework": "NIS2",
-      "mapped_checks": 45,
+      "mapped_checks": 50,
       "passed": 0,
       "ran": 1,
       "suppressed": 0,
@@ -2033,7 +2034,7 @@
       "category": "partial",
       "failed": 38,
       "framework": "NIS2",
-      "mapped_checks": 66,
+      "mapped_checks": 69,
       "passed": 0,
       "ran": 38,
       "suppressed": 0,
@@ -2045,11 +2046,11 @@
       "category": "partial",
       "failed": 0,
       "framework": "NIS2",
-      "mapped_checks": 4,
+      "mapped_checks": 1,
       "passed": 0,
       "ran": 0,
       "suppressed": 0,
-      "title": "Authentication and secured communications",
+      "title": "Multi-factor or continuous authentication and secured communications",
       "waived": 0
     },
     {
@@ -2067,11 +2068,11 @@
     {
       "article": "32(1)(b)",
       "category": "partial",
-      "failed": 33,
+      "failed": 34,
       "framework": "GDPR",
-      "mapped_checks": 142,
+      "mapped_checks": 149,
       "passed": 0,
-      "ran": 33,
+      "ran": 34,
       "suppressed": 0,
       "title": "Confidentiality, integrity, availability and resilience of processing systems",
       "waived": 0
@@ -2079,11 +2080,11 @@
     {
       "article": "32(1)(c)",
       "category": "partial",
-      "failed": 9,
+      "failed": 8,
       "framework": "GDPR",
-      "mapped_checks": 20,
+      "mapped_checks": 13,
       "passed": 0,
-      "ran": 9,
+      "ran": 8,
       "suppressed": 0,
       "title": "Ability to restore availability and access to personal data in a timely manner",
       "waived": 0
@@ -2093,7 +2094,7 @@
       "category": "process evidence",
       "failed": 0,
       "framework": "GDPR",
-      "mapped_checks": 2,
+      "mapped_checks": 1,
       "passed": 0,
       "ran": 0,
       "suppressed": 0,

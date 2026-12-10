@@ -12,56 +12,56 @@ Target: checkov-json:scan.json
 
 | Severity | Check | Resource | Location | Articles |
 | --- | --- | --- | --- | --- |
-| CRITICAL | CKV2_AWS_40 | aws_iam_user_policy.deploy_user_admin | /iam.tf:21 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV_AWS_286 | aws_iam_user_policy.deploy_user_admin | /iam.tf:21 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV_AWS_287 | aws_iam_user_policy.deploy_user_admin | /iam.tf:21 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV_AWS_288 | aws_iam_user_policy.deploy_user_admin | /iam.tf:21 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV_AWS_289 | aws_iam_user_policy.deploy_user_admin | /iam.tf:21 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV_AWS_62 | aws_iam_user_policy.deploy_user_admin | /iam.tf:21 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV_AWS_63 | aws_iam_user_policy.deploy_user_admin | /iam.tf:21 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV2_AWS_40 | aws_iam_user_policy.deploy_user_iam_escalation | /iam.tf:39 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV_AWS_286 | aws_iam_user_policy.deploy_user_iam_escalation | /iam.tf:39 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV_AWS_287 | aws_iam_user_policy.deploy_user_iam_escalation | /iam.tf:39 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV_AWS_289 | aws_iam_user_policy.deploy_user_iam_escalation | /iam.tf:39 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV_AWS_288 | aws_iam_user_policy.readonly_user_actually_full_s3 | /iam.tf:62 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV_AWS_289 | aws_iam_user_policy.readonly_user_actually_full_s3 | /iam.tf:62 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV_AWS_24 | aws_security_group.web_sg | /network.tf:12 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV_AWS_24 | aws_security_group.admin_sg | /network.tf:43 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV_AWS_25 | aws_security_group.admin_sg | /network.tf:43 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV_AWS_25 | aws_security_group.db_sg | /network.tf:58 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV_AWS_17 | aws_db_instance.app_db | /rds.tf:6 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV_AWS_20 | aws_s3_bucket.data | /s3.tf:6 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| CRITICAL | CKV_AWS_70 | aws_s3_bucket_policy.data_public_policy | /s3.tf:26 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| HIGH | CKV_AWS_273 | aws_iam_user.deploy_user | /iam.tf:11 | NIS2 Art. 21(2)(i) |
-| HIGH | CKV_AWS_290 | aws_iam_user_policy.deploy_user_admin | /iam.tf:21 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| HIGH | CKV_AWS_355 | aws_iam_user_policy.deploy_user_admin | /iam.tf:21 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| HIGH | CKV_AWS_355 | aws_iam_user_policy.deploy_user_iam_escalation | /iam.tf:39 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| HIGH | CKV_AWS_273 | aws_iam_user.readonly_user | /iam.tf:58 | NIS2 Art. 21(2)(i) |
-| HIGH | CKV_AWS_290 | aws_iam_user_policy.readonly_user_actually_full_s3 | /iam.tf:62 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| HIGH | CKV_AWS_355 | aws_iam_user_policy.readonly_user_actually_full_s3 | /iam.tf:62 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| HIGH | CKV_AWS_133 | aws_db_instance.app_db | /rds.tf:6 | GDPR Art. 32(1)(c), NIS2 Art. 21(2)(c) |
-| HIGH | CKV_AWS_16 | aws_db_instance.app_db | /rds.tf:6 | GDPR Art. 32(1)(a), NIS2 Art. 21(2)(h) |
-| HIGH | CKV2_AWS_6 | aws_s3_bucket.data | /s3.tf:6 | GDPR Art. 32(1)(b) |
-| HIGH | CKV_AWS_379 | aws_s3_bucket_acl.data_acl | /s3.tf:10 | GDPR Art. 32(1)(a), NIS2 Art. 21(2)(h) |
-| HIGH | CKV_AWS_53 | aws_s3_bucket_public_access_block.data_pab | /s3.tf:15 | GDPR Art. 32(1)(b) |
-| HIGH | CKV_AWS_54 | aws_s3_bucket_public_access_block.data_pab | /s3.tf:15 | GDPR Art. 32(1)(b) |
-| HIGH | CKV_AWS_55 | aws_s3_bucket_public_access_block.data_pab | /s3.tf:15 | GDPR Art. 32(1)(b) |
-| HIGH | CKV_AWS_56 | aws_s3_bucket_public_access_block.data_pab | /s3.tf:15 | GDPR Art. 32(1)(b) |
-| HIGH | CKV2_AWS_6 | aws_s3_bucket.logs | /s3.tf:45 | GDPR Art. 32(1)(b) |
-| HIGH | CKV2_AWS_6 | aws_s3_bucket.backup_non_eu | /s3.tf:51 | GDPR Art. 32(1)(b) |
-| MEDIUM | CKV_AWS_40 | aws_iam_user_policy.deploy_user_admin | /iam.tf:21 | NIS2 Art. 21(2)(i) |
-| MEDIUM | CKV_AWS_40 | aws_iam_user_policy.deploy_user_iam_escalation | /iam.tf:39 | NIS2 Art. 21(2)(i) |
-| MEDIUM | CKV_AWS_40 | aws_iam_user_policy.readonly_user_actually_full_s3 | /iam.tf:62 | NIS2 Art. 21(2)(i) |
-| MEDIUM | CKV2_AWS_11 | aws_vpc.main | /network.tf:3 | NIS2 Art. 21(2)(b) |
-| MEDIUM | CKV2_AWS_12 | aws_vpc.main | /network.tf:3 | NIS2 Art. 21(2)(i) |
-| MEDIUM | CKV_AWS_260 | aws_security_group.web_sg | /network.tf:12 | NIS2 Art. 21(2)(i) |
-| MEDIUM | CKV_AWS_382 | aws_security_group.web_sg | /network.tf:12 | NIS2 Art. 21(2)(i) |
-| MEDIUM | CKV_AWS_260 | aws_security_group.admin_sg | /network.tf:43 | NIS2 Art. 21(2)(i) |
-| MEDIUM | CKV_AWS_118 | aws_db_instance.app_db | /rds.tf:6 | NIS2 Art. 21(2)(b) |
-| MEDIUM | CKV_AWS_129 | aws_db_instance.app_db | /rds.tf:6 | NIS2 Art. 21(2)(b) |
-| MEDIUM | CKV_AWS_157 | aws_db_instance.app_db | /rds.tf:6 | GDPR Art. 32(1)(c), NIS2 Art. 21(2)(c) |
-| MEDIUM | CKV_AWS_161 | aws_db_instance.app_db | /rds.tf:6 | GDPR Art. 32(1)(b), NIS2 Art. 21(2)(i) |
-| MEDIUM | CKV_AWS_226 | aws_db_instance.app_db | /rds.tf:6 | NIS2 Art. 21(2)(e) |
+| CRITICAL | CKV2\_AWS\_40 | aws\_iam\_user\_policy.deploy\_user\_admin | /iam.tf:21 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV\_AWS\_286 | aws\_iam\_user\_policy.deploy\_user\_admin | /iam.tf:21 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV\_AWS\_287 | aws\_iam\_user\_policy.deploy\_user\_admin | /iam.tf:21 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV\_AWS\_288 | aws\_iam\_user\_policy.deploy\_user\_admin | /iam.tf:21 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV\_AWS\_289 | aws\_iam\_user\_policy.deploy\_user\_admin | /iam.tf:21 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV\_AWS\_62 | aws\_iam\_user\_policy.deploy\_user\_admin | /iam.tf:21 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV\_AWS\_63 | aws\_iam\_user\_policy.deploy\_user\_admin | /iam.tf:21 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV2\_AWS\_40 | aws\_iam\_user\_policy.deploy\_user\_iam\_escalation | /iam.tf:39 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV\_AWS\_286 | aws\_iam\_user\_policy.deploy\_user\_iam\_escalation | /iam.tf:39 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV\_AWS\_287 | aws\_iam\_user\_policy.deploy\_user\_iam\_escalation | /iam.tf:39 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV\_AWS\_289 | aws\_iam\_user\_policy.deploy\_user\_iam\_escalation | /iam.tf:39 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV\_AWS\_288 | aws\_iam\_user\_policy.readonly\_user\_actually\_full\_s3 | /iam.tf:62 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV\_AWS\_289 | aws\_iam\_user\_policy.readonly\_user\_actually\_full\_s3 | /iam.tf:62 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV\_AWS\_24 | aws\_security\_group.web\_sg | /network.tf:12 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV\_AWS\_24 | aws\_security\_group.admin\_sg | /network.tf:43 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV\_AWS\_25 | aws\_security\_group.admin\_sg | /network.tf:43 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV\_AWS\_25 | aws\_security\_group.db\_sg | /network.tf:58 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV\_AWS\_17 | aws\_db\_instance.app\_db | /rds.tf:6 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV\_AWS\_20 | aws\_s3\_bucket.data | /s3.tf:6 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| CRITICAL | CKV\_AWS\_70 | aws\_s3\_bucket\_policy.data\_public\_policy | /s3.tf:26 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| HIGH | CKV\_AWS\_273 | aws\_iam\_user.deploy\_user | /iam.tf:11 | NIS2 Art. 21\(2\)\(i\) |
+| HIGH | CKV\_AWS\_290 | aws\_iam\_user\_policy.deploy\_user\_admin | /iam.tf:21 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| HIGH | CKV\_AWS\_355 | aws\_iam\_user\_policy.deploy\_user\_admin | /iam.tf:21 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| HIGH | CKV\_AWS\_355 | aws\_iam\_user\_policy.deploy\_user\_iam\_escalation | /iam.tf:39 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| HIGH | CKV\_AWS\_273 | aws\_iam\_user.readonly\_user | /iam.tf:58 | NIS2 Art. 21\(2\)\(i\) |
+| HIGH | CKV\_AWS\_290 | aws\_iam\_user\_policy.readonly\_user\_actually\_full\_s3 | /iam.tf:62 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| HIGH | CKV\_AWS\_355 | aws\_iam\_user\_policy.readonly\_user\_actually\_full\_s3 | /iam.tf:62 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| HIGH | CKV\_AWS\_133 | aws\_db\_instance.app\_db | /rds.tf:6 | GDPR Art. 32\(1\)\(c\), NIS2 Art. 21\(2\)\(c\) |
+| HIGH | CKV\_AWS\_16 | aws\_db\_instance.app\_db | /rds.tf:6 | GDPR Art. 32\(1\)\(a\), NIS2 Art. 21\(2\)\(h\) |
+| HIGH | CKV2\_AWS\_6 | aws\_s3\_bucket.data | /s3.tf:6 | GDPR Art. 32\(1\)\(b\) |
+| HIGH | CKV\_AWS\_379 | aws\_s3\_bucket\_acl.data\_acl | /s3.tf:10 | GDPR Art. 32\(1\)\(a\), NIS2 Art. 21\(2\)\(h\) |
+| HIGH | CKV\_AWS\_53 | aws\_s3\_bucket\_public\_access\_block.data\_pab | /s3.tf:15 | GDPR Art. 32\(1\)\(b\) |
+| HIGH | CKV\_AWS\_54 | aws\_s3\_bucket\_public\_access\_block.data\_pab | /s3.tf:15 | GDPR Art. 32\(1\)\(b\) |
+| HIGH | CKV\_AWS\_55 | aws\_s3\_bucket\_public\_access\_block.data\_pab | /s3.tf:15 | GDPR Art. 32\(1\)\(b\) |
+| HIGH | CKV\_AWS\_56 | aws\_s3\_bucket\_public\_access\_block.data\_pab | /s3.tf:15 | GDPR Art. 32\(1\)\(b\) |
+| HIGH | CKV2\_AWS\_6 | aws\_s3\_bucket.logs | /s3.tf:45 | GDPR Art. 32\(1\)\(b\) |
+| HIGH | CKV2\_AWS\_6 | aws\_s3\_bucket.backup\_non\_eu | /s3.tf:51 | GDPR Art. 32\(1\)\(b\) |
+| MEDIUM | CKV\_AWS\_40 | aws\_iam\_user\_policy.deploy\_user\_admin | /iam.tf:21 | NIS2 Art. 21\(2\)\(i\) |
+| MEDIUM | CKV\_AWS\_40 | aws\_iam\_user\_policy.deploy\_user\_iam\_escalation | /iam.tf:39 | NIS2 Art. 21\(2\)\(i\) |
+| MEDIUM | CKV\_AWS\_40 | aws\_iam\_user\_policy.readonly\_user\_actually\_full\_s3 | /iam.tf:62 | NIS2 Art. 21\(2\)\(i\) |
+| MEDIUM | CKV2\_AWS\_11 | aws\_vpc.main | /network.tf:3 | NIS2 Art. 21\(2\)\(b\) |
+| MEDIUM | CKV2\_AWS\_12 | aws\_vpc.main | /network.tf:3 | NIS2 Art. 21\(2\)\(i\) |
+| MEDIUM | CKV\_AWS\_260 | aws\_security\_group.web\_sg | /network.tf:12 | NIS2 Art. 21\(2\)\(i\) |
+| MEDIUM | CKV\_AWS\_382 | aws\_security\_group.web\_sg | /network.tf:12 | NIS2 Art. 21\(2\)\(i\) |
+| MEDIUM | CKV\_AWS\_260 | aws\_security\_group.admin\_sg | /network.tf:43 | NIS2 Art. 21\(2\)\(i\) |
+| MEDIUM | CKV\_AWS\_118 | aws\_db\_instance.app\_db | /rds.tf:6 | NIS2 Art. 21\(2\)\(b\) |
+| MEDIUM | CKV\_AWS\_129 | aws\_db\_instance.app\_db | /rds.tf:6 | NIS2 Art. 21\(2\)\(b\) |
+| MEDIUM | CKV\_AWS\_157 | aws\_db\_instance.app\_db | /rds.tf:6 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(c\) |
+| MEDIUM | CKV\_AWS\_161 | aws\_db\_instance.app\_db | /rds.tf:6 | GDPR Art. 32\(1\)\(b\), NIS2 Art. 21\(2\)\(i\) |
+| MEDIUM | CKV\_AWS\_226 | aws\_db\_instance.app\_db | /rds.tf:6 | NIS2 Art. 21\(2\)\(e\) |
 
 ... and 23 more
 

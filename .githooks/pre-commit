@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Local quality gate. Runs the same checks as the CI lint job (ruff check,
-# ruff format --check, mypy) and does not modify files or run the test suite.
-# The development environment is created only when it is missing.
-
 set -euo pipefail
 
 REPO_ROOT="$(git rev-parse --show-toplevel)"
@@ -10,7 +6,6 @@ cd "$REPO_ROOT"
 
 VENV_DIR="${UV_PROJECT_ENVIRONMENT:-.venv}"
 
-# POSIX venvs use bin/, Windows venvs (Git Bash) use Scripts/.
 find_venv_python() {
   if [ -x "$VENV_DIR/Scripts/python.exe" ]; then
     echo "$VENV_DIR/Scripts/python.exe"
@@ -44,9 +39,26 @@ run_check() {
   fi
 }
 
-# Keep these commands identical to the lint job in .github/workflows/ci.yml.
 run_check ruff "$VENV_PYTHON" -m ruff check .
 run_check "ruff format --check" "$VENV_PYTHON" -m ruff format --check .
 run_check mypy "$VENV_PYTHON" -m mypy --ignore-missing-imports tf_eu_guard tools
+snapshot="$(mktemp -d)"
+trap 'rm -rf "$snapshot"' EXIT
+git checkout-index -a -f --prefix="$snapshot/"
+
+if [ -f "$snapshot/tools/check_comments.py" ]; then
+  echo "pre-commit: running comment ratchet"
+  ratchet=0
+  "$VENV_PYTHON" "$snapshot/tools/check_comments.py" --root "$snapshot" || ratchet=$?
+  if [ "$ratchet" -eq 1 ]; then
+    echo "Remove the comments, or run /delete-comment <path> in Claude Code." >&2
+  fi
+  if [ "$ratchet" -ne 0 ]; then
+    status=1
+  fi
+else
+  echo "pre-commit: tools/check_comments.py is not in the index" >&2
+  status=1
+fi
 
 exit "$status"

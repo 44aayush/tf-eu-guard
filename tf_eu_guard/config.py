@@ -10,6 +10,7 @@ from typing import Any
 
 import yaml
 
+from tf_eu_guard.errors import InvalidInputError
 from tf_eu_guard.mapping.loader import RegistryValidationError, _UniqueKeyLoader
 
 __all__ = ["CONFIG_FILENAME", "ConfigError", "find_config", "load_config"]
@@ -31,7 +32,7 @@ _KEYS = {
 }
 
 
-class ConfigError(ValueError):
+class ConfigError(InvalidInputError):
     """The configuration file is unreadable or invalid (exit code 2)."""
 
 
@@ -52,7 +53,6 @@ def _strings(value: Any, key: str) -> list[str]:
 
 def load_config(path: Path) -> dict[str, Any]:
     """Parse and validate a config file into argparse-dest-keyed values."""
-    # Local import: the CLI package imports this module.
     from tf_eu_guard.cli.parser import (
         allowed_regions_arg,
         fail_on_severity_arg,

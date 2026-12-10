@@ -14,10 +14,10 @@ Checkov 3.4.5. Every check of this release with a `CKV_` / `CKV2_` AWS, Azure, G
 |----------|------:|-------:|-----------------------:|----------:|
 | AWS | 456 | 180 | 6 | 270 |
 | Azure | 302 | 23 | 0 | 279 |
-| GCP | 162 | 22 | 0 | 140 |
+| GCP | 162 | 21 | 1 | 140 |
 | Kubernetes | 119 | 24 | 0 | 95 |
 | Terraform (cloud-agnostic) | 2 | 2 | 0 | 0 |
-| **All** | 1041 | 251 | 6 | 784 |
+| **All** | 1041 | 250 | 7 | 784 |
 
 ## AWS
 
@@ -877,7 +877,7 @@ Checkov 3.4.5. Every check of this release with a `CKV_` / `CKV2_` AWS, Azure, G
 | CKV_GCP_48 | Ensure Default Service account is not used at a folder level | untriaged |  |
 | CKV_GCP_49 | Ensure roles do not impersonate or manage Service Accounts used at project level | mapped |  |
 | CKV_GCP_50 | Ensure MySQL database 'local_infile' flag is set to 'off' | untriaged |  |
-| CKV_GCP_51 | Ensure PostgreSQL database 'log_checkpoints' flag is set to 'on' | mapped |  |
+| CKV_GCP_51 | Ensure PostgreSQL database 'log_checkpoints' flag is set to 'on' | intentionally unmapped | Performance diagnostic, not security logging (v0.10.2 review F-06). |
 | CKV_GCP_52 | Ensure PostgreSQL database 'log_connections' flag is set to 'on' | untriaged |  |
 | CKV_GCP_53 | Ensure PostgreSQL database 'log_disconnections' flag is set to 'on' | untriaged |  |
 | CKV_GCP_54 | Ensure PostgreSQL database 'log_lock_waits' flag is set to 'on' | untriaged |  |

@@ -50,8 +50,6 @@ def prepare_scan_args(argv: list[str]) -> argparse.Namespace:
     if args.residency_policy != "custom" and args.allowed_regions:
         parser.error("--allowed-regions is only valid with --residency-policy custom")
 
-    # Default to the current working directory when no path is given (the
-    # pre-commit hook invokes the CLI with no positional arguments).
     if not args.path and not args.checkov_json:
         args.path = Path(".")
     return args
@@ -70,8 +68,6 @@ def run_scan(
     if with_provenance is None:
         with_provenance = needs_provenance(args)
     loaded = load_scan_findings(args, registry_path)
-    # Rows follow --framework: all 15 for 'all', otherwise that framework only.
-    # Known findings still fail the check; --changed-since does not alter the matrix.
     failed, skipped, matrix_waived = loaded.matrix_inputs or (
         [*loaded.findings, *loaded.baselined],
         loaded.suppressed,
@@ -144,6 +140,14 @@ def main(registry_path: Path | None = None) -> int:
                 write_evidence_bundle(ctx, shown)
         except (OSError, UnicodeEncodeError) as error:
             raise OutputWriteError(f"Cannot write report output: {error}") from error
-        return apply_scan_gate(args, shown.findings, shown.unmapped, suppressed=shown.suppressed)
+        return apply_scan_gate(
+            args,
+            shown.findings,
+            shown.unmapped,
+            suppressed=shown.suppressed,
+            baselined_suppressed_keys=shown.baselined_suppressed_keys,
+            suppressed_unmapped=shown.suppressed_unmapped,
+            baselined_suppressed_unmapped_keys=shown.baselined_suppressed_unmapped_keys,
+        )
     except Exception as error:
         return handle_scan_error(error)

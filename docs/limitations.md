@@ -83,8 +83,15 @@ Recurring structural blind spots (each also noted in the article docs):
   `--residency-policy eusc` uses the GCP EU/EEA table. The `google-beta` provider block is evaluated like `google`.
   GCP coverage gaps: `storage_locations` (`google_compute_image`, `google_compute_snapshot`) is not evaluated by the
   GCP residency checks, and nested placement settings (such as
-  `custom_placement_config.data_locations`, Secret Manager replica locations and Spanner instance configs) are not
-  evaluated, and multi-regions such as `europe` fail `EUGUARD_POLICY_004` because they are not on the allowlist.
+  `custom_placement_config.data_locations` and Spanner instance configs) are not evaluated. The `europe` multi-region
+  (Artifact Registry) is on the EU/EEA table: Google's Artifact Registry locations page
+  (https://docs.cloud.google.com/artifact-registry/docs/repositories/repo-locations, verified 2026-12-10) says a resource in it
+  persists in data centers within the European Union, and does not say which member states or let you choose.
+  Secret Manager secrets and Pub/Sub topics have no top-level location, so `EUGUARD_POLICY_004` reads the nested block:
+  `replication { auto {} }` or `automatic = true` (global replication) fails, `user_managed` replica locations are each
+  checked, and a topic without `message_storage_policy { allowed_persistence_regions }` fails (use EU replicas or regions,
+  or a waiver). `EUGUARD_GDPR_005` leaves global replication undecided. These two types get the `EUGUARD_POLICY_004` result,
+  so they do not trigger `EUGUARD_POLICY_006`.
 
 ## Unmapped findings
 
@@ -115,13 +122,17 @@ reads `skipped_checks` and never lets a suppression disappear:
   `--fail-on-severity` / `--fail-on-any`. A scan whose only failures were
   suppressed is reported as "No active findings; N suppressed", never as a
   clean result.
-- `--fail-on-suppressed` exits 1 when any *mapped* suppressed finding exists
-  (unmapped ones never trip it; `--unmapped-severity` only affects `--fail-on-severity` / `--fail-on-any`). `--framework` filters
+- `--fail-on-suppressed` exits 1 when any *mapped* suppressed finding exists. Suppressed
+  *unmapped* ones count too when `--fail-on-unmapped` or `--unmapped-severity` is set, and
+  never otherwise. With `--baseline`, a suppression the baseline already records as
+  `suppressed` does not count (an array baseline records no unmapped entries, so none are
+  excluded for it). `--framework` filters
   suppressed findings exactly as it filters active ones, so the gate follows
   the selected framework.
 - JSON entries carry `"suppressed"` and `"suppression_reason"` (`false`/`null`
-  for active findings). Unmapped suppressed checks are, like unmapped active
-  ones, only counted on stderr in JSON. SARIF results get
+  for active findings). In the default object layout unmapped suppressed checks are
+  listed in `unmapped[]` with `"suppressed": true`; the deprecated array layout only
+  counts them on stderr. SARIF results get
   `suppressions: [{"kind": "inSource", "justification": <reason>}]`
   (`justification` is omitted when no reason was given), for mapped and
   unmapped checks alike.
@@ -257,8 +268,8 @@ and are not claimed.
 
 ## Waivers live in the scanned checkout
 
-A waiver file found in the scanned checkout (`.tf-eu-guard-waivers.yaml`) can be edited
-by whoever can edit the code, so it is a convenience for reviewed acceptances and is not
+A waiver file found in the scanned checkout (`.tf-eu-guard-waivers.yaml`, read only with
+`--discover`) can be edited by whoever can edit the code, so it is a convenience for reviewed acceptances and is not
 tamper-proof. Every waived finding stays listed in the reports so a reviewer can
 see it. In the GitHub Action, use the `trusted-config` input to take settings from a file outside the checkout.
 

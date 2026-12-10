@@ -1,5 +1,6 @@
 """CLI invalid-input and scanner-error tests."""
 
+import ast
 import json
 import subprocess
 from pathlib import Path
@@ -7,14 +8,20 @@ from pathlib import Path
 import pytest
 from cli_helpers import FIXTURE, run_cli
 
+from tf_eu_guard.baseline import BaselineError
+from tf_eu_guard.checkov.types import CheckovInputError
 from tf_eu_guard.cli import _exit_code_for, main
+from tf_eu_guard.cli.errors import exit_code_for
+from tf_eu_guard.config import ConfigError
 from tf_eu_guard.constants import (
     EXIT_FINDINGS,
     EXIT_INVALID_INPUT,
     EXIT_OK,
     EXIT_RUNTIME_FAILURE,
 )
+from tf_eu_guard.errors import InvalidInputError
 from tf_eu_guard.mapping.loader import RegistryValidationError
+from tf_eu_guard.waivers import WaiverError
 
 
 def test_scan_checkov_json_rejects_raw_plan_json(monkeypatch, tmp_path, repo_root, capsys):
@@ -48,7 +55,7 @@ def test_exit_code_for_maps_exceptions():
     """User input errors and tool failures have distinct exit codes."""
     assert EXIT_OK == 0 and EXIT_FINDINGS == 1
     assert EXIT_INVALID_INPUT == 2 and EXIT_RUNTIME_FAILURE == 3
-    assert _exit_code_for(ValueError("bad iac_type")) == EXIT_INVALID_INPUT
+    assert _exit_code_for(InvalidInputError("bad iac_type")) == EXIT_INVALID_INPUT
     assert _exit_code_for(json.JSONDecodeError("malformed", "{}", 0)) == EXIT_INVALID_INPUT
     assert _exit_code_for(FileNotFoundError("no such file")) == EXIT_INVALID_INPUT
     assert _exit_code_for(RegistryValidationError("schema violation")) == EXIT_RUNTIME_FAILURE
@@ -243,7 +250,6 @@ def test_exit_code_for_explicit_types():
     assert _exit_code_for(UnicodeDecodeError("utf-8", b"\xff", 0, 1, "bad")) == EXIT_INVALID_INPUT
     assert _exit_code_for(OutputWriteError("disk")) == EXIT_INVALID_INPUT
     assert _exit_code_for(CheckovRuntimeError("crash")) == EXIT_RUNTIME_FAILURE
-    # An encode error outside output writing is an internal bug, not input.
     assert _exit_code_for(UnicodeEncodeError("ascii", "é", 0, 1, "bad")) == EXIT_RUNTIME_FAILURE
     assert _exit_code_for(OSError("boom")) == EXIT_RUNTIME_FAILURE
 
@@ -308,3 +314,77 @@ def test_handle_scan_error_neutralises_checkov_stderr(capsys):
     assert "forged" in err
     assert not any(line.startswith("::") for line in err.splitlines())
     assert "\x1b" not in err
+
+
+ALLOWED_BARE_VALUE_ERRORS = {
+    ("reporting/sarif_report.py", "_required_check_id"),
+    ("residency.py", "allowed_regions_from_env"),
+}
+
+
+def test_bare_value_error_is_runtime_failure():
+    assert exit_code_for(ValueError("internal bug")) == EXIT_RUNTIME_FAILURE
+
+
+def test_invalid_input_error_is_invalid_input():
+    assert exit_code_for(InvalidInputError("bad flag")) == EXIT_INVALID_INPUT
+    assert issubclass(InvalidInputError, ValueError)
+
+
+@pytest.mark.parametrize("cls", [ConfigError, BaselineError, WaiverError, CheckovInputError])
+def test_user_file_errors_are_invalid_input(cls):
+    assert issubclass(cls, InvalidInputError)
+    assert exit_code_for(cls("bad file")) == EXIT_INVALID_INPUT
+
+
+def test_registry_validation_error_stays_runtime_failure():
+    assert not issubclass(RegistryValidationError, InvalidInputError)
+    assert exit_code_for(RegistryValidationError("bad registry")) == EXIT_RUNTIME_FAILURE
+
+
+def _bare_value_error_raises(source_root: Path):
+    for path in sorted(source_root.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for function in ast.walk(tree):
+            if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
+                continue
+            for node in ast.walk(function):
+                if (
+                    isinstance(node, ast.Raise)
+                    and isinstance(node.exc, ast.Call)
+                    and isinstance(node.exc.func, ast.Name)
+                    and node.exc.func.id == "ValueError"
+                ):
+                    yield (path.relative_to(source_root).as_posix(), function.name)
+
+
+def test_no_bare_value_error_raised_outside_allowlist(repo_root):
+    found = set(_bare_value_error_raises(repo_root / "tf_eu_guard"))
+    assert found <= ALLOWED_BARE_VALUE_ERRORS
+
+
+def test_malformed_user_files_still_exit_2(monkeypatch, tmp_path, capsys):
+    waivers = tmp_path / "waivers.yaml"
+    waivers.write_text(
+        "schema_version: 1\nwaivers:\n  - check_id: CKV_AWS_18\n    resource: aws_s3_bucket.logs\n"
+        "    owner: team\n    reason: why\n    expires: '2026-13-45'\n",
+        encoding="utf-8",
+    )
+    config = tmp_path / "config.yaml"
+    config.write_text('waivers: "x\\0y"\n', encoding="utf-8")
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text("[" + "9" * 5000 + "]", encoding="utf-8")
+    huge = tmp_path / "huge.json"
+    huge.write_text("9" * 5000, encoding="utf-8")
+    fixture = str(Path(FIXTURE).resolve())
+    base = ("--checkov-json", fixture, "--iac-type", "terraform")
+    cases = (
+        (base, "--waivers", waivers),
+        (base, "--config", config),
+        (base, "--baseline", baseline),
+        (("--checkov-json", str(huge), "--iac-type", "terraform"), "--config", None),
+    )
+    for arguments, flag, path in cases:
+        extra = (flag, str(path)) if path else ()
+        assert run_cli(monkeypatch, tmp_path, *arguments, *extra) == EXIT_INVALID_INPUT
+        assert "invalid input/configuration" in capsys.readouterr().err

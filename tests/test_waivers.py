@@ -125,9 +125,6 @@ def test_unused_waiver_reported():
     assert result.unused == [waiver] and len(result.active) == 1
 
 
-# --- CLI ---------------------------------------------------------------------
-
-
 def _doc(failed=(), skipped=()):
     def check(cid, resource):
         return {
@@ -187,7 +184,7 @@ def test_waived_findings_listed_on_stderr_and_in_json(monkeypatch, tmp_path, cap
 
 def test_json_array_marks_waived(monkeypatch, tmp_path, capsys):
     args = _setup(tmp_path, failed=[LOGS, ("CKV_AWS_40", "aws_x.y")])
-    run_cli(monkeypatch, tmp_path, *args, "--output", "json")
+    run_cli(monkeypatch, tmp_path, *args, "--output", "json", "--json-format", "array")
     rows = {r["check_id"]: r for r in json.loads(capsys.readouterr().out)}
     assert rows["CKV_AWS_18"]["waived"] is True
     assert rows["CKV_AWS_40"]["waived"] is False
@@ -261,7 +258,7 @@ def test_waiver_file_discovered_in_scan_root(monkeypatch, tmp_path, capsys, repo
         monkeypatch,
         tmp_path,
         str(repo_root / "tests/fixtures/waiver-discovery"),
-        "--output", "json", "--json-format", "object",
+        "--discover", "--output", "json", "--json-format", "object",
     )  # fmt: skip
     out = capsys.readouterr()
     assert rc == 0
@@ -279,7 +276,7 @@ def test_explicit_config_disables_waiver_discovery(monkeypatch, tmp_path, capsys
         monkeypatch,
         tmp_path,
         str(repo_root / "tests/fixtures/waiver-discovery"),
-        "--config", str(cfg), "--output", "json", "--json-format", "object",
+        "--discover", "--config", str(cfg), "--output", "json", "--json-format", "object",
     )  # fmt: skip
     out = capsys.readouterr()
     assert rc == 0
@@ -293,7 +290,13 @@ def test_checkov_json_without_flag_discovers_nothing(monkeypatch, tmp_path, caps
     _write(tmp_path, HEADER + GOOD, ".tf-eu-guard-waivers.yaml")
     checkov = tmp_path / "c.json"
     checkov.write_text(json.dumps(_doc([LOGS])))
-    rc = run_cli(monkeypatch, tmp_path, "--checkov-json", str(checkov), "--fail-on-any")
+    rc = run_cli(
+        monkeypatch,
+        tmp_path,
+        str(tmp_path),
+        "--checkov-json", str(checkov),
+        "--fail-on-any", "--discover",
+    )  # fmt: skip
     assert rc == 1 and "waived by" not in capsys.readouterr().err
 
 
@@ -363,7 +366,6 @@ def test_waived_stderr_count_follows_framework(monkeypatch, tmp_path, capsys):
 def _source_root(monkeypatch, tmp_path):
     def fake_run_checkov(*_a, **_k):
         doc = _doc([LOGS])
-        # A provider region result, so the no-region finding (EUGUARD_POLICY_005) stays silent.
         doc["results"]["passed_checks"] = [
             {
                 "check_id": "EUGUARD_POLICY_001",
@@ -381,12 +383,22 @@ def _source_root(monkeypatch, tmp_path):
     return src
 
 
+def test_waiver_file_ignored_by_default(monkeypatch, tmp_path, capsys):
+    src = _source_root(monkeypatch, tmp_path)
+    _write(src, HEADER + GOOD, ".tf-eu-guard-waivers.yaml")
+    assert run_cli(monkeypatch, tmp_path, str(src), "--fail-on-any") == 1
+    err = capsys.readouterr().err
+    assert f"Note: ignored {src / '.tf-eu-guard-waivers.yaml'} (discovery is off" in err
+    assert run_cli(monkeypatch, tmp_path, str(src), "--fail-on-any", "--discover") == 0
+
+
 def test_no_discovery_ignores_scan_root_waivers(monkeypatch, tmp_path, capsys):
     src = _source_root(monkeypatch, tmp_path)
     _write(src, HEADER + GOOD, ".tf-eu-guard-waivers.yaml")
-    assert run_cli(monkeypatch, tmp_path, str(src), "--fail-on-any") == 0
+    args = (str(src), "--fail-on-any", "--discover")
+    assert run_cli(monkeypatch, tmp_path, *args) == 0
     capsys.readouterr()
-    assert run_cli(monkeypatch, tmp_path, str(src), "--fail-on-any", "--no-discovery") == 1
+    assert run_cli(monkeypatch, tmp_path, *args, "--no-discovery") == 1
     err = capsys.readouterr().err
     assert f"Note: --no-discovery: ignored {src / '.tf-eu-guard-waivers.yaml'}" in err
 
@@ -406,9 +418,6 @@ def test_no_discovery_keeps_explicit_waivers_and_config(monkeypatch, tmp_path, c
     )
     assert rc == 0
     assert "ignored" not in capsys.readouterr().err
-
-
-# --- bounds (TEG-01) -----------------------------------------------------------
 
 
 def test_waiver_beyond_max_days_is_not_applied():
@@ -465,7 +474,6 @@ def test_cli_max_waiver_days_trips_gate(monkeypatch, tmp_path, capsys):
         "Warning: waiver for CKV_AWS_16 aws_db_instance.app_db expires 9999-12-31, "
         "more than 90 days ahead (--max-waiver-days); not applied" in err
     )
-    # Without the limit the same waiver clears the gate.
     assert run_cli(monkeypatch, tmp_path, *args, "--fail-on-severity", "HIGH") == 0
 
 

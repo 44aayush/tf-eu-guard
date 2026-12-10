@@ -13,6 +13,7 @@ from typing import Any
 
 import yaml
 
+from tf_eu_guard.errors import InvalidInputError
 from tf_eu_guard.mapping.enrichment import split_findings
 from tf_eu_guard.mapping.requirements import ARTICLE_TITLES, canonical_article_title
 from tf_eu_guard.mapping.schema import (
@@ -36,9 +37,6 @@ class RegistryValidationError(ValueError):
     """Raised when a registry file violates the mapping schema."""
 
 
-# These namespaces are part of the runtime contract: a package with one of
-# them missing cannot produce a complete compliance report, even if the YAML
-# files that remain are individually valid.
 EXPECTED_REGISTRY_NAMESPACES = ("aws", "azure", "gcp", "kubernetes")
 
 
@@ -155,7 +153,7 @@ def _validate_entry(
             and framework is Framework.POLICY
             and article["article"].startswith("Policy ")
         ):
-            continue  # overlay policy articles are user-defined; any title is fine
+            continue
         canonical = canonical_article_title(framework, article["article"])
         if canonical is None:
             elsewhere = sorted(
@@ -184,7 +182,7 @@ def load_registry_file(
     """
     with open(registry_path, encoding="utf-8") as f:
         try:
-            raw_registry = yaml.load(f, Loader=_UniqueKeyLoader)
+            raw_registry = yaml.load(f, Loader=_UniqueKeyLoader)  # noqa: S506
         except RegistryValidationError as exc:
             raise RegistryValidationError(f"{registry_path.name}: {exc}") from None
         except yaml.YAMLError as exc:
@@ -260,9 +258,7 @@ class LoadedRegistry:
 
     mappings: dict[str, ComplianceMapping]
     overridden: list[str] = dataclasses.field(default_factory=list)
-    # overlay file -> (entry count, number of entries replacing an existing check)
     file_stats: dict[Path, tuple[int, int]] = dataclasses.field(default_factory=dict)
-    # every file read, bundled first then overlays, in load order (provenance digest)
     files: list[Path] = dataclasses.field(default_factory=list)
 
     @property
@@ -284,7 +280,7 @@ def overlay_files_in(directory: Path) -> list[Path]:
         raise FileNotFoundError(f"registry overlay directory does not exist: {directory}")
     paths = sorted(directory.glob("*.yaml"))
     if not paths:
-        raise ValueError(f"no *.yaml files found in overlay directory {directory}")
+        raise InvalidInputError(f"no *.yaml files found in overlay directory {directory}")
     return paths
 
 

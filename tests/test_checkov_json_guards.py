@@ -37,7 +37,6 @@ def _doc(*, parsing_errors=0, version=None, euguard=True, failed=None, skipped=N
     }
     if euguard:
         results["passed_checks"].append(EUGUARD_CHECK)
-        # A provider region result, so the no-region finding (EUGUARD_POLICY_005) stays silent.
         results["passed_checks"].append(
             dict(EUGUARD_CHECK, check_id="EUGUARD_POLICY_001", resource="aws.default")
         )
@@ -137,7 +136,7 @@ def test_allow_partial_in_source_mode(monkeypatch, tmp_path, capsys):
     with allow_partial_results(True):
         assert validate_scan_output(data, "terraform") is data
     assert "1 parsing error(s)" in capsys.readouterr().err
-    with pytest.raises(CheckovRuntimeError):  # flag does not leak
+    with pytest.raises(CheckovRuntimeError):
         validate_scan_output(data, "terraform")
 
 
@@ -145,9 +144,6 @@ def test_existing_fixture_still_scans(monkeypatch, tmp_path, capsys):
     code = run_cli(monkeypatch, tmp_path, "--checkov-json", ABS_FIXTURE)
     assert code == EXIT_OK
     assert "no EUGUARD_* result appears" in capsys.readouterr().err
-
-
-# --- T-14 -------------------------------------------------------------------
 
 
 def test_json_output_file_written_utf8(monkeypatch, tmp_path, capsys):
@@ -159,6 +155,8 @@ def test_json_output_file_written_utf8(monkeypatch, tmp_path, capsys):
         ABS_FIXTURE,
         "--output",
         "json",
+        "--json-format",
+        "array",
         "--output-file",
         str(out),
     )
@@ -171,7 +169,16 @@ def test_json_output_file_written_utf8(monkeypatch, tmp_path, capsys):
 
 
 def test_array_format_keys_unchanged(monkeypatch, tmp_path, capsys):
-    run_cli(monkeypatch, tmp_path, "--checkov-json", ABS_FIXTURE, "--output", "json")
+    run_cli(
+        monkeypatch,
+        tmp_path,
+        "--checkov-json",
+        ABS_FIXTURE,
+        "--output",
+        "json",
+        "--json-format",
+        "array",
+    )
     data = json.loads(capsys.readouterr().out)
     assert data
     for entry in data:
@@ -282,9 +289,6 @@ def test_schema_rejects_bad_documents():
     assert list(validator.iter_errors({"schema_version": "1"}))
 
 
-# --- Strict input when a gate is set (T-10, TEG-09) ---------------------------------
-
-#: The shape of the forged file from REVIEW.md E13: no checks at all, zero resources.
 FORGED = {
     "check_type": "terraform",
     "results": {
@@ -427,5 +431,5 @@ def test_checkov_json_gate_complete_input_passes(monkeypatch, tmp_path, capsys):
     code = run_cli(
         monkeypatch, tmp_path, "--checkov-json", COMPLETE_FIXTURE, "--fail-on-severity", "CRITICAL"
     )
-    assert code in (EXIT_OK, 1)  # a finding may trip the gate; the input itself is accepted
+    assert code in (EXIT_OK, 1)
     assert "cannot trust it" not in capsys.readouterr().err

@@ -121,7 +121,6 @@ class TestNonTerraformFormats:
 
     @staticmethod
     def _no_zero_line_ref(doc: str) -> bool:
-        # A rendered location is "file:lines" or bare "file" — never "file:0-0".
         return ":0-0" not in doc
 
     def test_security_report_omits_zero_lines(self):
@@ -141,7 +140,7 @@ class TestNonTerraformFormats:
         generate_dev_report(_zero_line_findings())
         out = capsys.readouterr().out
         assert "Lines: 0-0" not in out
-        assert "Resource: Pod/app" in out  # non-Terraform ID renders fine
+        assert "Resource: Pod/app" in out
 
     def test_non_terraform_resource_ids_render(self):
         for doc in (
@@ -204,7 +203,6 @@ class TestSecurityReport:
         assert "&lt;script&gt;" in doc
 
     def test_first_line_is_doctype(self):
-        # The test runner asserts on `head -1`, so the DOCTYPE must be line 1.
         doc = generate_security_report(_sample_findings())
         assert doc.splitlines()[0] == "<!DOCTYPE html>"
 
@@ -255,7 +253,6 @@ class TestAuditorReport:
 
     def test_toc_anchors_resolve(self):
         doc = generate_auditor_report(_sample_findings())
-        # The TOC links to #nis2-art-21-2-i and a matching id must exist.
         assert 'href="#nis2-art-21-2-i"' in doc
         assert 'id="nis2-art-21-2-i"' in doc
 
@@ -312,7 +309,6 @@ class TestDevHtmlReport:
         assert "Art. 32(1)(b)" in doc
 
     def test_groups_by_file(self):
-        # The dev view is organised by file; each sample file should head a group.
         doc = generate_dev_html_report(_sample_findings())
         for path in ("/s3.tf", "/rds.tf", "/main.tf"):
             assert f'class="file">{path}' in doc
@@ -346,7 +342,7 @@ class TestUnmappedCount:
     def test_security_report_shows_unmapped_count(self):
         doc = generate_security_report(_sample_findings(), unmapped_count=9)
         assert "Unmapped Checkov findings: 9" in doc
-        assert '<div class="label">Unmapped</div>' in doc  # summary stat card
+        assert '<div class="label">Unmapped</div>' in doc
         assert "no current EU regulatory mapping" in doc
 
     def test_security_report_unmapped_only_is_not_clean(self):
@@ -374,7 +370,7 @@ class TestUnmappedCount:
         doc = generate_auditor_report([], baselined_unmapped=known)
         assert "counted, not listed" in doc
         assert "--show-unmapped" in doc
-        assert "Every failed check that maps" in doc  # true here: no mapped finding is active
+        assert "Every failed check that maps" in doc
         assert "CKV_U_1" not in doc
         listed = generate_auditor_report([], baselined_unmapped=known, list_baselined_unmapped=True)
         assert "counted, not listed" not in listed
@@ -383,7 +379,7 @@ class TestUnmappedCount:
     def test_dev_html_report_shows_unmapped_count(self):
         doc = generate_dev_html_report(_sample_findings(), unmapped_count=9)
         assert "Unmapped Checkov findings: 9" in doc
-        assert "9</b> unmapped" in doc  # summary chip
+        assert "9</b> unmapped" in doc
 
     def test_dev_terminal_report_shows_unmapped_count(self, capsys):
         generate_dev_report(_sample_findings(), unmapped_count=9)
@@ -394,11 +390,8 @@ class TestUnmappedCount:
     def test_dev_terminal_report_unmapped_only_is_not_clean(self, capsys):
         generate_dev_report([], unmapped_count=4)
         out = capsys.readouterr().out
-        assert "No compliance findings" not in out
+        assert "No mapped findings (not a compliance determination)" not in out
         assert "4 unmapped" in out
-
-
-# --- Guideline URL scheme validation (TASKS.md P0 #3) --------------------------
 
 
 def test_safe_guideline_unit_gate():
@@ -416,11 +409,11 @@ def test_safe_guideline_unit_gate():
         "JAVASCRIPT:alert(1)",
         "data:text/html;base64,PHNjcmlwdD4=",
         "vbscript:msgbox(1)",
-        "//protocol-relative.example/x",  # no explicit scheme
-        "/relative/path",  # no scheme
+        "//protocol-relative.example/x",
+        "/relative/path",
         "file:///etc/passwd",
-        "https://ok.example/a]b",  # bracket — Rich markup breakout
-        "https://ok.example/a b",  # whitespace
+        "https://ok.example/a]b",
+        "https://ok.example/a b",
     ]
     for url in ok:
         assert safe_guideline(url) == url, url
@@ -465,8 +458,6 @@ def test_html_reports_still_link_safe_guidelines():
     ):
         assert f'href="{url}"' in doc
         assert 'class="doc"' in doc
-    # Auditor includes a versioned public mapping-document link, but does
-    # not turn the untrusted Checkov guideline into an external link.
     auditor = generate_auditor_report(findings)
     assert 'href="https://docs.prismacloud.io' not in auditor
     assert f'href="https://github.com/44aayush/tf-eu-guard/blob/v{__version__}/docs/' in auditor
@@ -496,7 +487,7 @@ def test_terminal_report_renders_no_link_for_javascript_guideline():
         sys.stdout = real_stdout
     out = buf.getvalue()
     assert "javascript:" not in out
-    assert "Documentation" not in out  # link line omitted entirely
+    assert "Documentation" not in out
 
 
 def test_terminal_report_still_links_safe_guidelines():
@@ -510,7 +501,7 @@ def test_terminal_report_still_links_safe_guidelines():
     finally:
         sys.stdout = real_stdout
     out = buf.getvalue()
-    assert "→ Documentation" in out  # link line rendered
+    assert "→ Documentation" in out
 
 
 def test_html_report_order_is_stable_for_permuted_findings():

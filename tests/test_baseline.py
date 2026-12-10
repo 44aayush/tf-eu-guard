@@ -7,7 +7,12 @@ import jsonschema
 import pytest
 from cli_helpers import FIXTURE, run_cli, run_command
 
-from tf_eu_guard.baseline import BaselineError, finding_key, load_baseline
+from tf_eu_guard.baseline import (
+    BaselineError,
+    finding_key,
+    load_baseline,
+    load_baseline_suppressed,
+)
 
 
 def _entry(check_id="CKV_AWS_18", resource="aws_s3_bucket.logs", path="/s3.tf", **extra):
@@ -133,7 +138,7 @@ def test_load_baseline_rejects_bad_files(tmp_path):
     with pytest.raises(BaselineError):
         load_baseline(bad)
     with pytest.raises(BaselineError):
-        load_baseline(tmp_path)  # a directory
+        load_baseline(tmp_path)
     with pytest.raises(FileNotFoundError):
         load_baseline(tmp_path / "missing.json")
 
@@ -277,7 +282,7 @@ def test_diff_baseline_report_vs_plain_report_has_no_false_fixed(monkeypatch, tm
 def test_array_report_with_baselined_entries_works_as_baseline(monkeypatch, tmp_path, capsys):
     base = _write(tmp_path, "b.json", [_entry("CKV_AWS_16", "aws_db_instance.app_db", "/rds.tf")])
     run_cli(monkeypatch, tmp_path, "--checkov-json", str(_abs(FIXTURE)), "--output", "json",
-            "--baseline", str(base))  # fmt: skip
+            "--json-format", "array", "--baseline", str(base))  # fmt: skip
     array = tmp_path / "arr.json"
     array.write_text(capsys.readouterr().out, encoding="utf-8")
     assert any(e["baselined"] for e in json.loads(array.read_text()))
@@ -372,9 +377,9 @@ def test_sarif_without_baseline_has_no_state_on_unmapped(monkeypatch, tmp_path, 
 
 def test_dev_report_with_only_baselined_unmapped_is_not_clean(monkeypatch, tmp_path, capsys):
     out = _known_unmapped_scan(monkeypatch, tmp_path, capsys, "--output", "dev").out
-    assert "No compliance findings" not in out
+    assert "No mapped findings (not a compliance determination)" not in out
     assert "Known unmapped (in baseline) (1)" in out
-    assert "CKV_ZZZ_999" not in out  # listed only with --show-unmapped
+    assert "CKV_ZZZ_999" not in out
     listed = _known_unmapped_scan(
         monkeypatch, tmp_path, capsys, "--output", "dev", "--show-unmapped"
     ).out
@@ -533,9 +538,185 @@ def test_array_baseline_known_mapped_now_unmapped_is_not_clean_in_dev_and_json(
     source, base = _array_baseline_with_mapped_9999(monkeypatch, tmp_path, capsys)
     run_cli(monkeypatch, tmp_path, "--checkov-json", str(source), "--no-config",
             "--baseline", str(base), "--output", "dev")  # fmt: skip
-    assert "No compliance findings" not in capsys.readouterr().out
+    assert "No mapped findings (not a compliance determination)" not in capsys.readouterr().out
     run_cli(monkeypatch, tmp_path, "--checkov-json", str(source), "--no-config",
             "--baseline", str(base), "--output", "json", "--json-format", "object")  # fmt: skip
     report = json.loads(capsys.readouterr().out)
     assert report["unmapped"] == []
     assert [u["check_id"] for u in report["baselined_unmapped"]] == ["CKV_AWS_9999"]
+
+
+def test_load_baseline_suppressed_reads_array_and_object(tmp_path):
+    entries = [
+        _entry("CKV_AWS_18", suppressed=True),
+        _entry("CKV_AWS_19"),
+        _entry("CKV_AWS_20", suppressed=False),
+    ]
+    expected = {finding_key("CKV_AWS_18", "aws_s3_bucket.logs", "/s3.tf")}
+    assert load_baseline_suppressed(_write(tmp_path, "a.json", entries)) == expected
+    obj = {"schema_version": "3", "findings": entries, "unmapped": [_entry("X", suppressed=True)]}
+    assert load_baseline_suppressed(_write(tmp_path, "o.json", obj)) == expected
+    known = {"findings": [], "baselined": [_entry("CKV_AWS_18", suppressed=True)]}
+    assert load_baseline_suppressed(_write(tmp_path, "k.json", known)) == expected
+    waived = {"findings": [], "waived": [_entry("CKV_AWS_18", suppressed=True)]}
+    assert load_baseline_suppressed(_write(tmp_path, "w.json", waived)) == expected
+
+
+def _skipped_only(repo_root, tmp_path):
+    data = json.loads((repo_root / "tests/fixtures/checkov-skipped-tf.json").read_text())
+    data["results"]["failed_checks"] = []
+    path = tmp_path / "only-skipped.json"
+    path.write_text(json.dumps(data))
+    return str(path)
+
+
+def _suppressed_scan(monkeypatch, tmp_path, source, *extra):
+    return run_cli(monkeypatch, tmp_path, "--checkov-json", source, "--output", "json", *extra)
+
+
+def _write_baseline(monkeypatch, tmp_path, source, layout):
+    base = tmp_path / "base.json"
+    args = ("--json-format", layout, "--output-file", str(base))
+    assert _suppressed_scan(monkeypatch, tmp_path, source, *args) == 0
+    return base
+
+
+def _findings_of(document):
+    return document["findings"] if isinstance(document, dict) else document
+
+
+def _unchanged_rescan_passes(monkeypatch, tmp_path, capsys, repo_root, layout):
+    source = _skipped_only(repo_root, tmp_path)
+    base = _write_baseline(monkeypatch, tmp_path, source, layout)
+    assert sum(e["suppressed"] for e in _findings_of(json.loads(base.read_text()))) >= 2
+    capsys.readouterr()
+    rc = _suppressed_scan(
+        monkeypatch, tmp_path, source, "--baseline", str(base), "--fail-on-suppressed"
+    )
+    assert rc == 0
+    assert "Fail:" not in capsys.readouterr().err
+
+
+def test_fail_on_suppressed_ignores_baselined_suppressions_from_array_baseline(
+    monkeypatch, tmp_path, capsys, repo_root
+):
+    _unchanged_rescan_passes(monkeypatch, tmp_path, capsys, repo_root, "array")
+
+
+def test_fail_on_suppressed_ignores_baselined_suppressions_from_object_baseline(
+    monkeypatch, tmp_path, capsys, repo_root
+):
+    _unchanged_rescan_passes(monkeypatch, tmp_path, capsys, repo_root, "object")
+
+
+@pytest.mark.parametrize("layout", ["array", "object"])
+def test_fail_on_suppressed_counts_new_suppression_with_baseline(
+    monkeypatch, tmp_path, capsys, repo_root, layout
+):
+    source = _skipped_only(repo_root, tmp_path)
+    base = _write_baseline(monkeypatch, tmp_path, source, layout)
+    document = json.loads(base.read_text())
+    entries = _findings_of(document)
+    entries.remove(next(e for e in entries if e["suppressed"]))
+    base.write_text(json.dumps(document))
+    capsys.readouterr()
+    rc = _suppressed_scan(
+        monkeypatch, tmp_path, source, "--baseline", str(base), "--fail-on-suppressed"
+    )
+    assert rc == 1
+    assert (
+        "Fail: 1 mapped finding(s) suppressed by inline Checkov comments and not in the "
+        "baseline (--fail-on-suppressed)" in capsys.readouterr().err
+    )
+
+
+def test_fail_on_suppressed_without_baseline_unchanged(monkeypatch, tmp_path, capsys, repo_root):
+    source = _skipped_only(repo_root, tmp_path)
+    rc = _suppressed_scan(monkeypatch, tmp_path, source, "--fail-on-suppressed")
+    err = capsys.readouterr().err
+    assert rc == 1
+    assert "mapped finding(s) suppressed by inline Checkov comments (--fail-on-suppressed)" in err
+    assert "not in the baseline" not in err
+
+
+def _skipped_unmapped(repo_root, tmp_path):
+    data = json.loads((repo_root / "tests/fixtures/checkov-skipped-tf.json").read_text())
+    data["results"]["failed_checks"] = []
+    data["results"]["skipped_checks"] = [
+        {
+            "check_id": "CKV_ZZZ_9",
+            "check_name": "Unmapped check",
+            "check_result": {"result": "SKIPPED", "suppress_comment": "accepted"},
+            "file_path": "/main.tf",
+            "file_line_range": [1, 4],
+            "resource": "google_thing.one",
+            "guideline": None,
+        }
+    ]
+    path = tmp_path / "only-skipped-unmapped.json"
+    path.write_text(json.dumps(data))
+    return str(path)
+
+
+@pytest.mark.parametrize("gate", [["--fail-on-unmapped"], ["--unmapped-severity", "HIGH"]])
+def test_fail_on_suppressed_counts_suppressed_unmapped_with_unmapped_gate(
+    monkeypatch, tmp_path, capsys, repo_root, gate
+):
+    source = _skipped_unmapped(repo_root, tmp_path)
+    rc = _suppressed_scan(
+        monkeypatch, tmp_path, source, "--fail-on-suppressed", "--fail-on-severity", "", *gate
+    )
+    assert rc == 1
+    assert (
+        "Fail: 1 unmapped Checkov finding(s) suppressed by inline Checkov comments "
+        "(--fail-on-suppressed)" in capsys.readouterr().err
+    )
+
+
+def test_fail_on_suppressed_ignores_suppressed_unmapped_without_unmapped_gate(
+    monkeypatch, tmp_path, capsys, repo_root
+):
+    source = _skipped_unmapped(repo_root, tmp_path)
+    rc = _suppressed_scan(
+        monkeypatch, tmp_path, source, "--fail-on-suppressed", "--fail-on-severity", ""
+    )
+    assert rc == 0
+    assert "Fail:" not in capsys.readouterr().err
+
+
+def test_fail_on_unmapped_ignores_suppressed_unmapped_without_fail_on_suppressed(
+    monkeypatch, tmp_path, capsys, repo_root
+):
+    source = _skipped_unmapped(repo_root, tmp_path)
+    rc = _suppressed_scan(
+        monkeypatch, tmp_path, source, "--fail-on-unmapped", "--fail-on-severity", ""
+    )
+    assert rc == 0
+    assert "Fail:" not in capsys.readouterr().err
+
+
+def test_fail_on_suppressed_unmapped_known_to_object_baseline(
+    monkeypatch, tmp_path, capsys, repo_root
+):
+    source = _skipped_unmapped(repo_root, tmp_path)
+    base = _write_baseline(monkeypatch, tmp_path, source, "object")
+    capsys.readouterr()
+    args = ("--fail-on-suppressed", "--fail-on-unmapped", "--fail-on-severity", "")
+    rc = _suppressed_scan(monkeypatch, tmp_path, source, "--baseline", str(base), *args)
+    assert rc == 0
+    assert "Fail:" not in capsys.readouterr().err
+
+
+def test_fail_on_suppressed_unmapped_not_excluded_by_array_baseline(
+    monkeypatch, tmp_path, capsys, repo_root
+):
+    source = _skipped_unmapped(repo_root, tmp_path)
+    base = _write_baseline(monkeypatch, tmp_path, source, "array")
+    capsys.readouterr()
+    args = ("--fail-on-suppressed", "--fail-on-unmapped", "--fail-on-severity", "")
+    rc = _suppressed_scan(monkeypatch, tmp_path, source, "--baseline", str(base), *args)
+    assert rc == 1
+    assert (
+        "Fail: 1 unmapped Checkov finding(s) suppressed by inline Checkov comments and not in "
+        "the baseline (--fail-on-suppressed)" in capsys.readouterr().err
+    )

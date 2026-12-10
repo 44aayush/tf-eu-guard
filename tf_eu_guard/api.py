@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from tf_eu_guard.cli.app import ScanResult, prepare_scan_args, run_scan
+from tf_eu_guard.errors import InvalidInputError
 
 __all__ = ["ScanResult", "scan"]
 
@@ -26,6 +27,7 @@ def scan(
     baseline: str | Path | None = None,
     config: str | Path | None = None,
     no_config: bool = False,
+    discover: bool = False,
     no_discovery: bool = False,
     secrets: bool = False,
     timeout: float = 600,
@@ -35,11 +37,12 @@ def scan(
     Invalid arguments raise ``ValueError``; config, waiver, baseline and scanner
     errors raise the same exceptions the CLI maps to exit codes.
 
-    Keywords left at their default yield to a config file (``config=`` or a
-    ``.tf-eu-guard.yaml`` discovered in the scan root); ``no_config=True`` makes the
-    keywords authoritative and also ignores ``config=``. ``no_discovery=True`` skips only the
-    files discovered in the scan root (``.tf-eu-guard.yaml``, ``.tf-eu-guard-waivers.yaml``);
-    an explicit ``config=`` or ``waivers=`` still applies.
+    Keywords left at their default yield to a config file (``config=``, or with
+    ``discover=True`` a ``.tf-eu-guard.yaml`` in the scan root); ``no_config=True`` makes the
+    keywords authoritative and also ignores ``config=``. Files in the scan root
+    (``.tf-eu-guard.yaml``, ``.tf-eu-guard-waivers.yaml``) are read only with
+    ``discover=True``; ``no_discovery=True`` wins over it. ``waivers=`` always applies, and so
+    does ``config=`` unless ``no_config=True``; a ``config=`` also turns waiver discovery off.
     """
     argv = ["scan"]
     if path is not None:
@@ -70,6 +73,8 @@ def scan(
         argv.append("--secrets")
     if no_config:
         argv.append("--no-config")
+    if discover:
+        argv.append("--discover")
     if no_discovery:
         argv.append("--no-discovery")
 
@@ -78,5 +83,5 @@ def scan(
         with contextlib.redirect_stderr(captured):
             args = prepare_scan_args(argv)
     except SystemExit as error:
-        raise ValueError(captured.getvalue().strip() or "invalid arguments") from error
+        raise InvalidInputError(captured.getvalue().strip() or "invalid arguments") from error
     return run_scan(args, with_provenance=True)

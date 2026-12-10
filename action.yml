@@ -30,7 +30,7 @@ inputs:
     required: false
     default: ''
   json-format:
-    description: 'JSON report shape for output json: array or object; empty omits --json-format, which prints the implicit-default deprecation warning (mirrors --json-format)'
+    description: 'JSON report shape for output json: array or object; empty omits --json-format, so the object layout is used; array is deprecated (mirrors --json-format)'
     required: false
     default: ''
   upload-reports:
@@ -42,9 +42,9 @@ inputs:
     required: false
     default: 'false'
   fail-on-suppressed:
-    description: 'Fail the workflow when any mapped finding is suppressed by an inline checkov:skip comment (true, 1 or yes, any case; mirrors --fail-on-suppressed)'
+    description: 'Fail the workflow when a mapped finding is suppressed by an inline checkov:skip comment, and an unmapped one too when fail-on-unmapped or unmapped-severity is set; with a baseline only suppressions not in the baseline count. auto (default, or empty) enables it on pull_request and pull_request_target events only, not on merge_group or comment-triggered runs; true, 1 or yes always enables it; false, 0 or no disables it (mirrors --fail-on-suppressed)'
     required: false
-    default: 'false'
+    default: 'auto'
   fail-on-unmapped:
     description: 'Fail the workflow when any active Checkov finding has no EU mapping; with a baseline only unmapped findings not in the baseline count (true, 1 or yes, any case; mirrors --fail-on-unmapped)'
     required: false
@@ -102,7 +102,11 @@ inputs:
     required: false
     default: ''
   waivers:
-    description: 'Workspace-relative path to a waivers file, passed as --waivers'
+    description: 'Workspace-relative path to a waivers file, passed as --waivers. It lives in the scanned checkout, so a pull request can change it; use trusted-waivers to prevent that. Cannot be combined with trusted-waivers'
+    required: false
+    default: ''
+  trusted-waivers:
+    description: 'Absolute path, outside the scanned checkout and the workspace (resolved with readlink -f), to a waivers file, for example a copy of the base-branch file in RUNNER_TEMP. It is mounted read-only at /trusted/waivers.yaml and passed as --waivers. Cannot be combined with waivers'
     required: false
     default: ''
   max-waiver-days:
@@ -110,7 +114,11 @@ inputs:
     required: false
     default: ''
   baseline:
-    description: 'Workspace-relative path to a baseline file, passed as --baseline'
+    description: 'Workspace-relative path to a baseline file, passed as --baseline. It lives in the scanned checkout, so a pull request can change it; use trusted-baseline to prevent that. Cannot be combined with trusted-baseline'
+    required: false
+    default: ''
+  trusted-baseline:
+    description: 'Absolute path, outside the scanned checkout and the workspace (resolved with readlink -f), to a baseline file, for example a copy of the base-branch file in RUNNER_TEMP. It is mounted read-only at /trusted/baseline.json and passed as --baseline. Cannot be combined with baseline'
     required: false
     default: ''
   discover-config:
@@ -190,8 +198,10 @@ runs:
         INPUT_CONFIG: ${{ inputs.config }}
         INPUT_TRUSTED_CONFIG: ${{ inputs.trusted-config }}
         INPUT_WAIVERS: ${{ inputs.waivers }}
+        INPUT_TRUSTED_WAIVERS: ${{ inputs.trusted-waivers }}
         INPUT_MAX_WAIVER_DAYS: ${{ inputs.max-waiver-days }}
         INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_TRUSTED_BASELINE: ${{ inputs.trusted-baseline }}
         INPUT_JOB_SUMMARY: ${{ inputs.job-summary }}
         INPUT_DISCOVER_CONFIG: ${{ inputs.discover-config }}
         ACTION_PATH: ${{ github.action_path }}
@@ -201,23 +211,19 @@ runs:
       run: |
         set -euo pipefail
 
-        # Boolean inputs accept true/True/TRUE/1/yes/YES (case-insensitive).
         is_true() {
           case "$1" in
             [Tt][Rr][Uu][Ee]|1|[Yy][Ee][Ss]) return 0 ;;
             *) return 1 ;;
           esac
         }
-        # Verification is switched off only by an explicit false value.
         is_false() {
           case "$1" in
             [Ff][Aa][Ll][Ss][Ee]|0|[Nn][Oo]) return 0 ;;
             *) return 1 ;;
           esac
         }
-        # Normalised values for the upload steps' `if:` conditions. Both start
-        # false so every early exit leaves uploads disabled; the real values
-        # are written after the scan, once the upload targets are checked.
+        # ADR-0008
         echo "upload-reports=false" >> "$GITHUB_OUTPUT"
         echo "upload-sarif=false" >> "$GITHUB_OUTPUT"
         upload_reports=false
@@ -225,15 +231,7 @@ runs:
         if is_true "$INPUT_UPLOAD_REPORTS"; then upload_reports=true; fi
         if is_true "$INPUT_UPLOAD_SARIF"; then upload_sarif=true; fi
 
-        # Prefer the release image published to GHCR by publish.yml (tagged
-        # with the action ref, e.g. v0.10.2). The tag is mutable, so the pulled
-        # digest must carry a build-provenance attestation from that workflow
-        # (gh attestation verify) and the scan then runs by digest. If the pull,
-        # the digest lookup or the verification fails (ref is a branch or SHA,
-        # image not published yet, no gh, registry unreachable) the notice names
-        # the failed stage (never gh's own output) and the action falls back to
-        # building the image from the action's own source. An explicit `image`
-        # input (for example a @sha256 digest) is used as given and never falls back.
+        # ADR-0008
         local_image="tf-eu-guard:action-${GITHUB_RUN_ID:-local}"
         if [ -n "$INPUT_IMAGE" ]; then
           docker pull --quiet "$INPUT_IMAGE" >/dev/null
@@ -241,7 +239,16 @@ runs:
         else
           image=""
           if [ -n "$ACTION_REF" ]; then
-            candidate="ghcr.io/44aayush/tf-eu-guard:${ACTION_REF}"
+            sha_re='^[0-9a-f]{40}$'
+            if [[ "$ACTION_REF" =~ $sha_re ]]; then
+              candidate="ghcr.io/44aayush/tf-eu-guard:sha-${ACTION_REF}"
+              source_flag="--source-digest"
+              source_value="$ACTION_REF"
+            else
+              candidate="ghcr.io/44aayush/tf-eu-guard:${ACTION_REF}"
+              source_flag="--source-ref"
+              source_value="refs/tags/${ACTION_REF}"
+            fi
             digest_re='^ghcr\.io/44aayush/tf-eu-guard@sha256:[0-9a-f]{64}$'
             ref=""
             reason=""
@@ -257,7 +264,7 @@ runs:
             elif ! GH_TOKEN="$ACTION_TOKEN" gh attestation verify "oci://$ref" \
               --repo 44aayush/tf-eu-guard \
               --signer-workflow 44aayush/tf-eu-guard/.github/workflows/publish.yml \
-              --source-ref "refs/tags/${ACTION_REF}" >/dev/null 2>&1; then
+              "$source_flag" "$source_value" >/dev/null 2>&1; then
               reason="the attestation check failed"
             else
               image="$ref"
@@ -272,32 +279,21 @@ runs:
           fi
         fi
 
-        # Refusal: also disable the always() upload steps so a symlink target
-        # is never published.
         refuse_symlink() {
           echo "upload-reports=false" >> "$GITHUB_OUTPUT"
           echo "upload-sarif=false" >> "$GITHUB_OUTPUT"
           echo "exit-code=2" >> "$GITHUB_OUTPUT"
-          # Encode like @actions/core so a newline in the name cannot start a command.
+          # ADR-0008
           msg=${1//'%'/%25}; msg=${msg//$'\r'/%0D}; msg=${msg//$'\n'/%0A}
           echo "::error::refusing to copy reports through a symlink in the workspace: $msg"
           exit 2
         }
 
-        # Writable output area. The workspace is mounted read-only (the scanned
-        # code is untrusted); every report is written under /out and copied
-        # back into the workspace after the scan, so later steps (artifact and
-        # SARIF upload) keep finding them at the usual relative paths.
         out_host="$(mktemp -d "${RUNNER_TEMP_DIR:-${TMPDIR:-/tmp}}/tf-eu-guard-out.XXXXXX")"
         trap 'rm -rf "$out_host"' EXIT
 
-        # Map a user-supplied output location to a path under /out. A leading
-        # $GITHUB_WORKSPACE/ (the workspace is mounted at its host path) or
-        # /workspace/ (the old container path) is accepted as
-        # workspace-relative; any other absolute path is rejected.
         out_rel() {
           local value="$1"
-          # The bare workspace itself (a workflow passing the workspace path) is the root.
           if [ "$value" = "$GITHUB_WORKSPACE" ] || [ "$value" = "/workspace" ]; then
             value="."
           fi
@@ -313,8 +309,6 @@ runs:
           printf '/out/%s' "$value"
         }
 
-        # Same validation for inputs that read from the (read-only) workspace
-        # mount: map to the host path, which is also the container path.
         ws_rel() {
           local value
           value="$(out_rel "$1")" || exit 2
@@ -334,16 +328,26 @@ runs:
           --output "$INPUT_OUTPUT"
           --framework "$INPUT_FRAMEWORK"
         )
-        # An empty fail-on-severity input means "no gating" — the CLI
-        # accepts '' with that meaning too, but omitting the flag entirely
-        # is what the input description promises.
         if [ -n "$INPUT_FAIL_ON_SEVERITY" ]; then
           args+=(--fail-on-severity "$INPUT_FAIL_ON_SEVERITY")
         fi
         if is_true "$INPUT_FAIL_ON_ANY"; then
           args+=(--fail-on-any)
         fi
+        fail_on_suppressed=false
         if is_true "$INPUT_FAIL_ON_SUPPRESSED"; then
+          fail_on_suppressed=true
+        elif is_false "$INPUT_FAIL_ON_SUPPRESSED"; then
+          fail_on_suppressed=false
+        elif [ -z "$INPUT_FAIL_ON_SUPPRESSED" ] || [ "$INPUT_FAIL_ON_SUPPRESSED" = auto ]; then
+          case "${GITHUB_EVENT_NAME:-}" in
+            pull_request|pull_request_target) fail_on_suppressed=true ;;
+          esac
+        else
+          echo "::error::fail-on-suppressed must be auto, true or false" >&2
+          exit 2
+        fi
+        if [ "$fail_on_suppressed" = true ]; then
           args+=(--fail-on-suppressed)
         fi
         if is_true "$INPUT_FAIL_ON_UNMAPPED"; then
@@ -364,22 +368,17 @@ runs:
         if [ -n "$INPUT_TIMEOUT" ]; then
           args+=(--timeout "$INPUT_TIMEOUT")
         fi
-        # Reports always go to the writable /out mount (default: reports/).
         output_dir="$INPUT_OUTPUT_DIR"
         if [ -z "$output_dir" ]; then
           output_dir=reports
         fi
         out_dir_path="$(out_rel "$output_dir")" || exit 2
         args+=(--output-dir "$out_dir_path")
-        # Machine-readable summary and counts go to a scratch dir under /out.
         args+=(
           --summary-file /out/.tf-eu-guard/summary.md
           --counts-file /out/.tf-eu-guard/counts.txt
         )
         mounts=()
-        # provenance.commit: the HEAD of the scanned checkout. GITHUB_SHA is not that commit under
-        # pull_request_target or a checkout with ref:/repository:/path:, so it is only the fallback.
-        # git runs on the untrusted checkout: no fsmonitor or hooks, and discovery stops at the workspace.
         scan_dir="$GITHUB_WORKSPACE"
         if [ -z "$INPUT_CHECKOV_JSON" ]; then
           scan_dir="$scan_path"
@@ -389,9 +388,6 @@ runs:
         fi
         commit=""
         if command -v git >/dev/null 2>&1; then
-          # The checkout is untrusted: drop any inherited git redirection, refuse bare repositories
-          # planted inside it, and accept the HEAD only when the repository's top level is the workspace
-          # (or inside it).
           ws_real="$(cd "$GITHUB_WORKSPACE" 2>/dev/null && pwd -P || true)"
           git_safe() {
             env -u GIT_DIR -u GIT_WORK_TREE -u GIT_COMMON_DIR -u GIT_INDEX_FILE \
@@ -428,48 +424,58 @@ runs:
           echo "::error::set only one of config and trusted-config" >&2
           exit 2
         fi
-        # The scanned directory is attacker-controlled in pull requests, so
-        # its .tf-eu-guard*.yaml files are ignored unless discovery is opted in.
-        if ! is_true "$INPUT_DISCOVER_CONFIG"; then
-          args+=(--no-discovery)
+        # ADR-0008
+        if is_true "$INPUT_DISCOVER_CONFIG"; then
+          args+=(--discover)
         fi
         if [ -n "$INPUT_CONFIG" ]; then
           config_path="$(ws_rel "$INPUT_CONFIG")" || exit 2
           args+=(--config "$config_path")
         fi
-        if [ -n "$INPUT_TRUSTED_CONFIG" ]; then
-          case "$INPUT_TRUSTED_CONFIG" in
-            /*:*|*,*) trusted_ok=false ;;
-            /*) trusted_ok=true ;;
-            *) trusted_ok=false ;;
+        trusted_path() {
+          local name="$1" value="$2" real ws_phys ok=false
+          case "$value" in
+            /*:*|*,*) ok=false ;;
+            /*) ok=true ;;
           esac
-          if [ "$trusted_ok" != true ] || [ ! -f "$INPUT_TRUSTED_CONFIG" ]; then
-            echo "::error::trusted-config must be an absolute path to an existing file (no ':' or ','): $INPUT_TRUSTED_CONFIG" >&2
-            exit 2
+          if [ "$ok" != true ] || [ ! -f "$value" ]; then
+            echo "::error::$name must be an absolute path to an existing file (no ':' or ','): $value" >&2
+            return 2
           fi
-          # Resolve symlinks first: a link outside the checkout can point into it.
-          trusted_real="$(readlink -f "$INPUT_TRUSTED_CONFIG")"
-          case "$trusted_real" in
-            *:*|*,*) trusted_real="" ;;
+          real="$(readlink -f "$value")"
+          case "$real" in
+            *:*|*,*) real="" ;;
           esac
-          if [ -z "$trusted_real" ] || [ ! -f "$trusted_real" ]; then
-            echo "::error::trusted-config must resolve to an existing file (no ':' or ','): $INPUT_TRUSTED_CONFIG" >&2
-            exit 2
+          if [ -z "$real" ] || [ ! -f "$real" ]; then
+            echo "::error::$name must resolve to an existing file (no ':' or ','): $value" >&2
+            return 2
           fi
-          # A file inside the checkout is controlled by the pull request.
           ws_phys="$(cd "$GITHUB_WORKSPACE" && pwd -P)"
-          case "$trusted_real" in
+          case "$real" in
             "$ws_phys"/*)
-              echo "::error::trusted-config must be outside the workspace (the checkout is attacker-controlled in pull requests): $INPUT_TRUSTED_CONFIG" >&2
-              exit 2
+              echo "::error::$name must be outside the workspace (the checkout is attacker-controlled in pull requests): $value" >&2
+              return 2
               ;;
           esac
+          printf '%s\n' "$real"
+        }
+        if [ -n "$INPUT_TRUSTED_CONFIG" ]; then
+          trusted_real="$(trusted_path trusted-config "$INPUT_TRUSTED_CONFIG")" || exit 2
           mounts+=(-v "$trusted_real:/trusted/config.yaml:ro")
           args+=(--config /trusted/config.yaml)
+        fi
+        if [ -n "$INPUT_WAIVERS" ] && [ -n "$INPUT_TRUSTED_WAIVERS" ]; then
+          echo "::error::Set only one of waivers and trusted-waivers" >&2
+          exit 2
         fi
         if [ -n "$INPUT_WAIVERS" ]; then
           waivers_path="$(ws_rel "$INPUT_WAIVERS")" || exit 2
           args+=(--waivers "$waivers_path")
+        fi
+        if [ -n "$INPUT_TRUSTED_WAIVERS" ]; then
+          trusted_waivers="$(trusted_path trusted-waivers "$INPUT_TRUSTED_WAIVERS")" || exit 2
+          mounts+=(-v "$trusted_waivers:/trusted/waivers.yaml:ro")
+          args+=(--waivers /trusted/waivers.yaml)
         fi
         if [ -n "$INPUT_MAX_WAIVER_DAYS" ]; then
           case "$INPUT_MAX_WAIVER_DAYS" in
@@ -480,12 +486,19 @@ runs:
           esac
           args+=(--max-waiver-days "$INPUT_MAX_WAIVER_DAYS")
         fi
+        if [ -n "$INPUT_BASELINE" ] && [ -n "$INPUT_TRUSTED_BASELINE" ]; then
+          echo "::error::Set only one of baseline and trusted-baseline" >&2
+          exit 2
+        fi
         if [ -n "$INPUT_BASELINE" ]; then
           baseline_path="$(ws_rel "$INPUT_BASELINE")" || exit 2
           args+=(--baseline "$baseline_path")
         fi
-        # SARIF always lands in the workspace (not just stdout) so later
-        # steps — and the Code Scanning upload below — can consume it.
+        if [ -n "$INPUT_TRUSTED_BASELINE" ]; then
+          trusted_baseline="$(trusted_path trusted-baseline "$INPUT_TRUSTED_BASELINE")" || exit 2
+          mounts+=(-v "$trusted_baseline:/trusted/baseline.json:ro")
+          args+=(--baseline /trusted/baseline.json)
+        fi
         if [ -n "$INPUT_OUTPUT_FILE" ]; then
           out_file_path="$(out_rel "$INPUT_OUTPUT_FILE")" || exit 2
           args+=(--output-file "$out_file_path")
@@ -493,16 +506,8 @@ runs:
           args+=(--output-file /out/tf-eu-guard.sarif)
         fi
 
-        # The Python runner executes the installed Checkov package from a
-        # trusted directory and ignores checkout .checkov.yml filters. Keep
-        # the mounted workspace available only as the scan target.
-
-        # The scan's exit code IS the gate (1 = findings at/above
-        # threshold, 2 = bad invocation, 3 = tool failure); let it
-        # propagate.
         set +e
-        # The container output is untrusted: stop workflow-command processing
-        # until the random token is echoed back after the scan.
+        # ADR-0008
         stop_token="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
         case "$stop_token" in
           *[!0-9a-f]*|"") stop_token="" ;;
@@ -512,13 +517,10 @@ runs:
           exit 3
         fi
         echo "::stop-commands::$stop_token"
-        # Hardening: the scanned code is untrusted and Checkov evaluates
-        # Terraform expressions from it (asteval), so the container has no
-        # network (Checkov runs with --skip-download), a read-only root
-        # filesystem, no capabilities, no privilege escalation, and a
-        # read-only workspace. Only /tmp (tmpfs) and /out are writable. The
-        # workspace is mounted at its host path so absolute runner paths in
-        # `path` and `checkov-json` resolve inside the container.
+        # ADR-0008
+        if [ -d "$GITHUB_WORKSPACE/.git" ] && [ ! -L "$GITHUB_WORKSPACE/.git" ]; then
+          mounts+=(--mount "type=tmpfs,destination=$GITHUB_WORKSPACE/.git,tmpfs-size=65536,tmpfs-mode=0555")
+        fi
         docker run --rm \
           --network none \
           --read-only \
@@ -538,10 +540,6 @@ runs:
         echo "::$stop_token::"
         set -e
 
-        # Publish the summary and counts. The container processed untrusted
-        # input, so only well-formed count lines reach $GITHUB_OUTPUT. Files
-        # are absent when the scan failed before writing them.
-        # The container can plant symlinks; never follow them on the host.
         meta="$out_host/.tf-eu-guard"
         if [ ! -L "$meta" ] && [ -d "$meta" ]; then
           if is_true "$INPUT_JOB_SUMMARY" && [ ! -L "$meta/summary.md" ] && [ -f "$meta/summary.md" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
@@ -557,14 +555,9 @@ runs:
           find "$out_host" -type l -exec rm -f {} +
         fi
 
-        # The upload steps follow symlinks and include every descendant of a
-        # matched directory, so each upload target must be absent or a regular
-        # file. Runs even when nothing was written or the scan failed.
         not_regular() {
           [ -L "$1" ] || { [ -e "$1" ] && [ ! -f "$1" ]; }
         }
-        # Refuse when any segment of a workspace-relative path is a symlink.
-        # Empty segments (repeated or trailing slashes) are skipped.
         refuse_symlink_in_path() {
           local rest="$1" seg walk="$GITHUB_WORKSPACE"
           while [ -n "$rest" ]; do
@@ -601,10 +594,7 @@ runs:
           refuse_symlink "$upload_file"
         fi
 
-        # Copy generated reports into the workspace for later steps.
         if [ -n "$(ls -A "$out_host")" ]; then
-          # The checkout is attacker-controlled: a committed symlink at any
-          # destination (directory or file) would redirect the copy elsewhere.
           while IFS= read -r -d '' src; do
             rel="${src#"$out_host"/}"
             refuse_symlink_in_path "$rel"
@@ -617,8 +607,6 @@ runs:
         exit "$status"
 
     - name: Upload HTML reports as artifact
-      # always(): the reports are exactly what you want to inspect when
-      # the severity gate failed the scan step.
       if: ${{ always() && steps.scan.outputs.upload-reports == 'true' && (inputs.output == 'all' || ((inputs.output == 'security' || inputs.output == 'auditor') && inputs.output-file == '')) }}
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:

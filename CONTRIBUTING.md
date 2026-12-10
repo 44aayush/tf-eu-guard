@@ -26,7 +26,7 @@ Kubernetes check namespace:
 |------|-----------|
 | `registry-aws.yaml` | AWS (189 mappings — covers Terraform source *and* plan JSON, since the same `CKV_AWS_*` IDs fire in both modes) |
 | `registry-azure.yaml` | Azure (25 mappings) |
-| `registry-gcp.yaml` | GCP (25 mappings) |
+| `registry-gcp.yaml` | GCP (24 mappings) |
 | `registry-kubernetes.yaml` | Kubernetes `CKV_K8S_*` (26 mappings) |
 
 Check IDs are globally unique keys, so a mapping works for every IaC type its
@@ -217,6 +217,29 @@ Custom `EUGUARD_*` checks live in `tf_eu_guard/checks/`. They must:
 - target an EU-specific requirement stock Checkov doesn't cover,
 - have a registry mapping (severity, articles, risk, remediation), and
 - fire against a fixture in `examples/`.
+
+## Comments
+
+Code explains itself. A comment that says *what* the code does is deleted; a
+comment that says *why not* something else goes to an ADR in `docs/adr/`.
+
+Allowed in code: tool directives (`noqa`, `type: ignore`, `shellcheck`, shebangs and
+so on, listed in `ALLOWLIST` in `tools/check_comments.py`) and a one-line
+`# ADR-NNNN` pointer where the code is easy to break by accident. Everything else
+is a prose comment and is counted by the comment ratchet, which runs in CI, in the
+pre-commit hook (on the staged files) and in the pre-push hook (on the tip commit
+of each pushed ref). Enable both hooks with `bash tools/install-git-hooks.sh`.
+
+- Lower the baseline after removing comments:
+  `python tools/check_comments.py --update`. It only ever lowers.
+- Request an exception: explain why in the PR, run
+  `python tools/check_comments.py --update --allow-increase` and let the reviewer
+  approve the `tools/comment-baseline.json` diff. Alternatively propose a new
+  directive pattern in `ALLOWLIST`.
+
+See [ADR-0013](docs/adr/0013-comment-policy-and-ratchet.md) for the rubric. The
+`/delete-comment` skill (`.claude/skills/delete-comment/SKILL.md`) walks through
+classifying and removing comments.
 
 ## Labels
 

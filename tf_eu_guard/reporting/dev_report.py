@@ -90,8 +90,7 @@ def generate_dev_report(
         baselined_unmapped: Unmapped findings already in the ``--baseline`` report;
             counted as known, listed in full when ``list_baselined_unmapped`` is set
     """
-    # soft_wrap: never let Rich re-wrap a line, which could move text to column 0;
-    # emoji=False: no :code: substitution inside untrusted names
+    # ADR-0004
     console = Console(soft_wrap=True, emoji=False)
 
     def print_unmapped() -> None:
@@ -115,12 +114,11 @@ def generate_dev_report(
 
     settings = weakening_rich(weakening_settings)
     if not (findings or unmapped_count or suppressed_list or waived_list or known_total):
-        console.print("\n[green]✓ No compliance findings![/green]\n")
+        console.print("\n[green]✓ No mapped findings (not a compliance determination)[/green]\n")
         for line in settings:
             console.print(line)
         return
 
-    # Header
     console.print("\n[bold]═══════════════════════════════════════════════════[/bold]")
     console.print("[bold]  tf-eu-guard: EU Compliance Scan Report[/bold]")
     console.print("[bold]═══════════════════════════════════════════════════[/bold]\n")
@@ -128,7 +126,6 @@ def generate_dev_report(
         console.print(line)
 
     if not findings and not unmapped_count:
-        # Only suppressed/waived findings — not a clean bill of health.
         console.print(
             f"[yellow]No active findings; {len(suppressed_list)} suppressed by "
             f"inline comment, {len(waived_list)} waived, {known_total} known in "
@@ -140,8 +137,6 @@ def generate_dev_report(
         return
 
     if not findings:
-        # Unmapped findings only — the scan is NOT clean, say so explicitly
-        # instead of printing the "no findings" success banner.
         console.print(
             f"[yellow]No mapped compliance findings, but {unmapped_count} unmapped "
             f"Checkov finding(s) exist (no current EU regulatory mapping):[/yellow]"
@@ -157,7 +152,6 @@ def generate_dev_report(
             console.print()
         return
 
-    # Summary
     severity_counts: dict[Severity, int] = {}
     for f in findings:
         severity_counts[f.severity] = severity_counts.get(f.severity, 0) + 1
@@ -197,14 +191,12 @@ def generate_dev_report(
 
     findings_by_file = _group_findings_by_file(findings)
 
-    # Display findings
     for file_path, file_findings in sorted(findings_by_file.items()):
         console.print(f"\n[bold cyan]File: {escape(sanitize(file_path))}[/bold cyan]")
 
         sorted_findings = _sort_findings_within_file(file_findings)
 
         for finding in sorted_findings:
-            # Severity badge
             severity_color = SEVERITY_COLOR_TERMINAL[finding.severity]
 
             console.print(
@@ -221,7 +213,6 @@ def generate_dev_report(
                 f"{escape(finding.severity.value)}[/{severity_color}]"
             )
 
-            # Compliance articles
             if finding.articles:
                 articles_str = ", ".join(
                     f"[bold]{escape(str(a.framework.value))}[/bold] {escape(str(a.article))}"
@@ -229,19 +220,14 @@ def generate_dev_report(
                 )
                 console.print(f"    [dim]Compliance:[/dim] {articles_str}")
 
-            # Risk explanation
             console.print(f"\n    [italic]{escape(str(finding.risk_explanation))}[/italic]")
 
-            # Remediation
             if finding.remediation:
                 console.print("\n    [bold]Remediation:[/bold]")
-                # Indent remediation code
                 for line in finding.remediation.strip().split("\n"):
                     console.print(f"      [dim]{escape(line)}[/dim]")
 
-            # Guideline link — scheme-validated: a javascript: guideline must
-            # not become a clickable link in terminal markup either, and Rich
-            # [link=...] interpolates the value raw (no markup escaping).
+            # ADR-0004
             guideline = safe_guideline(finding.guideline)
             if guideline:
                 console.print(f"\n    [link={escape(guideline)}]→ Documentation[/link]")
@@ -249,5 +235,4 @@ def generate_dev_report(
     for line in extra:
         console.print(line)
 
-    # Footer
     console.print("\n[bold]═══════════════════════════════════════════════════[/bold]\n")

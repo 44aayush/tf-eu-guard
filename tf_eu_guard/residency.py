@@ -23,6 +23,7 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from tf_eu_guard.errors import InvalidInputError
 from tf_eu_guard.regions import (
     AZURE_EU_EEA_LOCATIONS,
     EU_EEA_REGIONS,
@@ -41,18 +42,8 @@ RESIDENCY_POLICIES = (POLICY_EU_EEA, POLICY_EUSC, POLICY_CUSTOM)
 DEFAULT_POLICY = POLICY_EU_EEA
 
 _REGION_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
-# Only the resource-type segment counts: leading `module.<name>[index].` hops are skipped so a
-# module called aws_bridge does not look like an AWS resource. `data.` sources are kept, as
-# they matched before.
 _MODULE_PREFIX = r"^(?:module\.[^.\[]+(?:\[[^\]]*\])?\.)*(?:data\.)?"
 _AWS_RESOURCE_RE = re.compile(_MODULE_PREFIX + r"aws_[a-z0-9_]+\.")
-# Global GCP resource types: none of these has a region, location or zone argument, so a scan
-# with only such resources says nothing about where anything deploys. They never count as
-# evidence of an unset region (EUGUARD_POLICY_006). Each entry is a type name without the
-# `google_` prefix, matched in full. The IAM types are listed by parent family: many other
-# `google_*_iam_*` types (Cloud Run, Compute instances and subnetworks, Dataplex, ...) do take an
-# optional location, region or zone that falls back to the provider, so they stay counted. The
-# families below were checked against the provider docs for a missing location argument.
 _GCP_GLOBAL_IAM_PARENTS = (
     "billing_account|storage_bucket|storage_managed_folder|pubsub_(?:topic|subscription|schema)"
     "|kms_(?:key_ring|crypto_key)|secret_manager_secret|bigquery_(?:dataset|table|routine)"
@@ -96,10 +87,10 @@ def parse_allowed_regions(text: str) -> tuple[str, ...]:
     """
     regions = {part.strip().lower() for part in text.split(",") if part.strip()}
     if not regions:
-        raise ValueError("--allowed-regions needs at least one region code")
+        raise InvalidInputError("--allowed-regions needs at least one region code")
     for region in regions:
         if not _REGION_RE.match(region):
-            raise ValueError(f"invalid region code in --allowed-regions: {region!r}")
+            raise InvalidInputError(f"invalid region code in --allowed-regions: {region!r}")
     return tuple(sorted(regions))
 
 
@@ -131,9 +122,8 @@ def allowed_regions_from_env(environ: Mapping[str, str], cloud: str = "aws") -> 
         except ValueError:
             return strictest
     if policy == POLICY_EUSC:
-        # EUSC is an AWS partition: Azure and GCP use their EU/EEA tables.
         return EUSC_REGIONS if cloud == "aws" else eu_eea
-    # Any unrecognised value: strictest allowlist.
+    # ADR-0002
     return strictest
 
 
@@ -165,8 +155,6 @@ def _unset_region_resources(
     if policy_check_id in ids:
         return []
     if not custom_checks_loaded and not any(check_id.startswith("EUGUARD_") for check_id in ids):
-        # The custom checks did not run (or were not part of this file): the absence of a
-        # policy result says nothing about the region.
         return []
     return [check for check in checks if resource_re.search(str(check.get("resource") or ""))]
 

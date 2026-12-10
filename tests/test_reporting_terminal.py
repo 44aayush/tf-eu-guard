@@ -36,15 +36,18 @@ def _capture(findings):
     """Run generate_dev_report with stdout captured; return printed text."""
     buf = StringIO()
     console = Console(file=buf, force_terminal=False, width=200)
-    with patch.object(mod, "Console", return_value=console):
-        with contextlib.redirect_stdout(StringIO()):
-            generate_dev_report(findings)
+    with (
+        patch.object(mod, "Console", return_value=console),
+        contextlib.redirect_stdout(StringIO()),
+    ):
+        generate_dev_report(findings)
     return buf.getvalue()
 
 
 def test_empty_findings():
     out = _capture([])
-    assert "No compliance findings" in out
+    assert "No mapped findings (not a compliance determination)" in out
+    assert "No compliance findings" not in out
 
 
 def test_renders_finding_and_articles():
@@ -69,11 +72,10 @@ def test_severity_summary_counts():
     assert "CRITICAL: 1" in out
     assert "HIGH: 2" in out
     assert "LOW: 1" in out
-    assert "MEDIUM" not in out  # absent severity not printed
+    assert "MEDIUM" not in out
 
 
 def test_severity_sorting_within_file():
-    # Insert LOW first; report must sort CRITICAL before it.
     out = _capture(
         [
             _finding(severity=Severity.LOW),

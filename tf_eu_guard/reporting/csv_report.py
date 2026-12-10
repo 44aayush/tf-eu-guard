@@ -16,11 +16,24 @@ from tf_eu_guard.reporting.untrusted import sanitize
 if TYPE_CHECKING:
     from tf_eu_guard.cli.pipeline import ScanFindings
 
-COLUMNS = (
-    "status,severity,check_id,check_name,resource,file_path,line_start,line_end,"
-    "framework,article,article_title,risk,remediation,suppression_reason,"
-    "waiver_owner,waiver_expires"
-).split(",")
+COLUMNS = [
+    "status",
+    "severity",
+    "check_id",
+    "check_name",
+    "resource",
+    "file_path",
+    "line_start",
+    "line_end",
+    "framework",
+    "article",
+    "article_title",
+    "risk",
+    "remediation",
+    "suppression_reason",
+    "waiver_owner",
+    "waiver_expires",
+]
 
 
 def _cell(value: Any) -> Any:

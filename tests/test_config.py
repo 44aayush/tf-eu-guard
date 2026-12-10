@@ -147,7 +147,7 @@ def test_no_config_skips_explicit_config(monkeypatch, tmp_path, capsys):
 
 def test_checkov_json_does_not_discover_config(monkeypatch, tmp_path, capsys):
     _cfg(tmp_path, "exclude: [zzz]\n")
-    rc, doc = _object(monkeypatch, tmp_path, capsys)
+    rc, doc = _object(monkeypatch, tmp_path, capsys, "--discover")
     assert rc == 0 and doc["scan"]["weakening_settings"] == []
 
 
@@ -235,7 +235,7 @@ def test_non_utf8_config_exits_2(monkeypatch, tmp_path, capsys):
 
 
 def test_json_array_discloses_settings_on_stderr(monkeypatch, tmp_path, capsys):
-    _scan(monkeypatch, tmp_path, "--output", "json", "--exclude", "x")
+    _scan(monkeypatch, tmp_path, "--output", "json", "--json-format", "array", "--exclude", "x")
     captured = capsys.readouterr()
     assert "exclude: x" in captured.err
     assert "Scan settings that reduce findings:" in captured.err
@@ -254,11 +254,37 @@ def test_no_discovery_ignores_scan_root_config(monkeypatch, tmp_path, capsys):
     src.mkdir()
     _cfg(src, "severity_overrides: {CKV_AWS_16: INFO}\n")
     gate = [str(src), "--fail-on-severity", "HIGH", "--output", "json"]
-    assert run_cli(monkeypatch, tmp_path, *gate) == 0
+    assert run_cli(monkeypatch, tmp_path, *gate, "--discover") == 0
     capsys.readouterr()
-    assert run_cli(monkeypatch, tmp_path, *gate, "--no-discovery") == 1
+    assert run_cli(monkeypatch, tmp_path, *gate, "--discover", "--no-discovery") == 1
     err = capsys.readouterr().err
     assert f"Note: --no-discovery: ignored {src / '.tf-eu-guard.yaml'}" in err
+
+
+def _discovery_gate(monkeypatch, tmp_path):
+    doc = json.loads(_one_finding(tmp_path).read_text())
+    monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", lambda *a, **k: doc)
+    src = tmp_path / "src"
+    src.mkdir()
+    _cfg(src, "severity_overrides: {CKV_AWS_16: INFO}\n")
+    return src, [str(src), "--fail-on-severity", "HIGH", "--output", "json"]
+
+
+def test_config_in_scan_root_is_ignored_by_default(monkeypatch, tmp_path, capsys):
+    src, gate = _discovery_gate(monkeypatch, tmp_path)
+    assert run_cli(monkeypatch, tmp_path, *gate) == 1
+    err = capsys.readouterr().err
+    assert f"Note: ignored {src / '.tf-eu-guard.yaml'} (discovery is off; pass --discover" in err
+
+
+def test_discover_flag_reads_scan_root_config(monkeypatch, tmp_path):
+    _, gate = _discovery_gate(monkeypatch, tmp_path)
+    assert run_cli(monkeypatch, tmp_path, *gate, "--discover") == 0
+
+
+def test_no_discovery_wins_over_discover(monkeypatch, tmp_path):
+    _, gate = _discovery_gate(monkeypatch, tmp_path)
+    assert run_cli(monkeypatch, tmp_path, *gate, "--discover", "--no-discovery") == 1
 
 
 def test_config_max_waiver_days(tmp_path):
