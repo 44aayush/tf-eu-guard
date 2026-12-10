@@ -219,7 +219,7 @@ CKV_AZURE_103:
     - framework: GDPR
       article: "Art. 32(1)(b)"
       title: "Confidentiality, integrity, availability and resilience of processing systems"
-  risk: "Pipelines edited directly in production have no version history or peer review, weakening change control, a development and maintenance safeguard under NIS2 Art. 21(2)(e), for data-processing logic."
+  risk: "Pipelines edited directly in production have no version history or peer review, which weakens the change control that NIS2 Art. 21(2)(e) expects of system development and maintenance. Without a reviewable history, an unintended change to data-processing logic is also harder to detect and reverse, which undermines the integrity and resilience of processing systems under GDPR Art. 32(1)(b)."
   remediation: |
     resource "azurerm_data_factory" "example" {
       github_configuration {

@@ -3180,11 +3180,12 @@ CKV2_AWS_51:
   risk: >
     For a REST API stage, ``client_certificate_id`` is the certificate API Gateway
     presents when it connects to the integration backend. Omitting it leaves that
-    backend without certificate-based trust of API Gateway; it does not configure
-    mutual TLS for incoming callers and should not be described as caller
-    authentication. Incoming caller mTLS is a separate custom-domain truststore
-    control relevant to the access control measure in
-    NIS2 Art. 21(2)(i) and the confidentiality safeguards in GDPR Art. 32(1)(b).
+    backend unable to verify that a request came from API Gateway, so a caller that
+    reaches the backend directly is not stopped by certificate-based trust. That is a
+    gap in the access control policies of NIS2 Art. 21(2)(i) and in the confidentiality
+    safeguards of GDPR Art. 32(1)(b) for the data the backend processes. The check does
+    not configure mutual TLS for incoming callers (a separate custom-domain truststore
+    control) and should not be described as caller authentication.
   remediation: |
     Configure the certificate in the direction the check evaluates: API Gateway's
     client certificate for trust from the integration backend:
