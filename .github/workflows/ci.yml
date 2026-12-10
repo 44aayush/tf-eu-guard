@@ -482,7 +482,7 @@ jobs:
           echo "OK: vulnerable-kubernetes -> $count mapped findings"
           # The custom K8s secrets check must fire on the vulnerable fixture...
           for expected in EUGUARD_NIS2_002 CKV2_K8S_6; do
-            grep -q "\"$expected\"" k8s-scan.json \
+            jq -e --arg id "$expected" 'any(.findings[]; .check_id == $id)' k8s-scan.json > /dev/null \
               || { echo "::error::$expected did not fire on the vulnerable fixture"; exit 1; }
           done
           # ...and stay quiet on the compliant one.
@@ -500,7 +500,7 @@ jobs:
           set -euo pipefail
           tf-eu-guard scan examples/end2end/ --output json > scan.json
           for id in EUGUARD_POLICY_001 EUGUARD_NIS2_001; do
-            if grep -q "\"$id\"" scan.json; then
+            if jq -e --arg id "$id" 'any(.findings[]; .check_id == $id)' scan.json > /dev/null; then
               echo "OK: $id fired and was enriched"
             else
               echo "::error::Custom check $id did not fire against examples/end2end/ (external-check loading may be broken)"

@@ -21,7 +21,8 @@ weighted by regulatory impact.
 
 Findings with no registry mapping are kept in a separate list rather than
 silently discarded. The dev, security, and auditor reports show an unmapped
-count and caveat; JSON keeps its mapped-findings-only contract and writes the
+count and caveat; the default JSON object lists them under `unmapped`, while the
+deprecated `--json-format array` keeps its mapped-findings-only contract and writes the
 unmapped count to stderr; SARIF includes each unmapped result with its Checkov
 identity, resource, and location. Unmapped SARIF rules/results carry
 `properties.mapped: false` and no registry-authored severity, articles, or
