@@ -572,6 +572,7 @@ disabled (an explicit `--config` turns it off), so the trusted config wins.
 - uses: actions/checkout@v4
   with:
     fetch-depth: 0
+    persist-credentials: false
 - run: git show origin/main:.tf-eu-guard.yaml > "$RUNNER_TEMP/tf-eu-guard.yaml"
 - uses: 44aayush/tf-eu-guard@v0.10.2
   with:
@@ -625,6 +626,8 @@ jobs:
       security-events: write   # for upload-sarif
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: 44aayush/tf-eu-guard@v0.10.2
         with:
           path: './infra'

@@ -1442,3 +1442,26 @@ def test_action_declares_verify_image_input_and_token_env():
     assert _inputs()["verify-image"]["default"] == "true"
     assert "INPUT_VERIFY_IMAGE: ${{ inputs.verify-image }}" in text
     assert "ACTION_TOKEN: ${{ github.token }}" in text
+
+
+def test_container_hides_workspace_git_dir(tmp_path):
+    bash = _bash_or_skip()
+    ws = tmp_path / "ws"
+    (ws / ".git").mkdir(parents=True)
+    result, argv, _ = _run_action(tmp_path, bash)
+    assert result.returncode == 0, result.stderr
+    assert f"type=tmpfs,destination={ws}/.git,tmpfs-size=65536,tmpfs-mode=0555" in argv
+    assert (
+        argv[argv.index(f"type=tmpfs,destination={ws}/.git,tmpfs-size=65536,tmpfs-mode=0555") - 1]
+        == "--mount"
+    )
+
+
+def test_container_skips_git_tmpfs_for_git_file(tmp_path):
+    bash = _bash_or_skip()
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    (ws / ".git").write_text("gitdir: ../elsewhere\n", encoding="utf-8")
+    result, argv, _ = _run_action(tmp_path, bash)
+    assert result.returncode == 0, result.stderr
+    assert not [a for a in argv if "type=tmpfs" in a]

@@ -560,6 +560,9 @@ runs:
         # read-only workspace. Only /tmp (tmpfs) and /out are writable. The
         # workspace is mounted at its host path so absolute runner paths in
         # `path` and `checkov-json` resolve inside the container.
+        if [ -d "$GITHUB_WORKSPACE/.git" ] && [ ! -L "$GITHUB_WORKSPACE/.git" ]; then
+          mounts+=(--mount "type=tmpfs,destination=$GITHUB_WORKSPACE/.git,tmpfs-size=65536,tmpfs-mode=0555")
+        fi
         docker run --rm \
           --network none \
           --read-only \

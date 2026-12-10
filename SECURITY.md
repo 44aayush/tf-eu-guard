@@ -49,7 +49,7 @@ evaluates Terraform expressions from it in a restricted interpreter (asteval),
 and remote Terraform modules are not downloaded unless
 --download-external-modules is given. Scan untrusted code, such as pull requests
 from forks, with the GitHub Action, which runs the container without network access, with a
-read-only filesystem and with all capabilities dropped; to do the same locally, run the image with
+read-only filesystem and with all capabilities dropped, and with an empty tmpfs over the workspace `.git` directory so the token that `actions/checkout` persists there is not readable; to do the same locally, run the image with
 `docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges -v "$PWD:/scan:ro" ghcr.io/44aayush/tf-eu-guard:<version> /scan`.
 
 ## Safe handling of credentials and live infrastructure

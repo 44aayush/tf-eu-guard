@@ -37,6 +37,12 @@ release point.
   `tf_eu_guard.errors.InvalidInputError` (a `ValueError` subclass, so API callers that catch `ValueError` keep working) and still exit
   2; `ConfigError`, `BaselineError`, `WaiverError` and `CheckovInputError` now derive from it (F-10).
 
+### Security
+
+- The Action now mounts an empty read-only tmpfs over `$GITHUB_WORKSPACE/.git` in the scan container when it is a real directory (not a
+  symlink or a worktree pointer file), so credentials persisted by `actions/checkout` are not readable by scanned code. The README
+  `actions/checkout` examples now set `persist-credentials: false` (F-04).
+
 ## [0.10.2] - 2026-12-09
 
 ### Fixed
