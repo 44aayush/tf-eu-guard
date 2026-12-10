@@ -900,19 +900,25 @@ The EU compliance mapping registry is the core of the tool. It links "S3 bucket 
 
 ### Local development hook
 
-Enable the tracked Git hook once per checkout:
+Enable the tracked Git hooks once per clone:
 
 ```bash
 bash tools/install-git-hooks.sh
 ```
 
-The hook uses [uv](https://docs.astral.sh/uv/) to create `.venv` and install the
+The pre-commit hook uses [uv](https://docs.astral.sh/uv/) to create `.venv` and install the
 package's `dev` extra only when the environment is missing (it finds
 `.venv/bin/python`). It then runs
-`ruff check .`, `ruff format --check .` and mypy, the same commands as the CI lint
-job. It does not run the test suite and does not rewrite files; run
-`ruff format .` yourself if the format check fails. Run `.githooks/pre-commit`
-directly to invoke the same quality gate without creating a commit.
+`ruff check .`, `ruff format --check .`, mypy and the comment ratchet, the same
+commands as the CI lint job. The comment ratchet checks the staged files; the other
+checks read the working tree. It does not run the test suite and does not rewrite
+files; run `ruff format .` yourself if the format check fails. Run
+`.githooks/pre-commit` directly to invoke the same quality gate without creating a
+commit.
+
+The pre-push hook runs the comment ratchet on each commit being pushed. If either
+hook reports new comments, remove them or run `/delete-comment <path>` in Claude
+Code.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines — especially on proposing new registry mappings. See [SECURITY.md](SECURITY.md) for private vulnerability reporting, supported versions, and safe handling guidance. Release history lives in [CHANGELOG.md](CHANGELOG.md). Contributions welcome:
 

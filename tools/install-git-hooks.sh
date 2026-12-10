@@ -8,4 +8,4 @@ cd "$REPO_ROOT"
 
 git config core.hooksPath .githooks
 echo "Git hooks enabled: .githooks"
-echo "The pre-commit hook will provision .venv with uv and run ruff, mypy, and pytest."
+echo "pre-commit runs ruff, mypy and the comment ratchet; pre-push runs the comment ratchet."

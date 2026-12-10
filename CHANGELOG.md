@@ -68,6 +68,8 @@ release point.
   ADR-0013 in `docs/adr/`.
 - Comment ratchet (`tools/check_comments.py`, baseline in `tools/comment-baseline.json`) runs in the CI lint job and
   the pre-commit hook; prose comment counts may only shrink.
+- The pre-commit hook runs the comment ratchet on the staged files, and a new pre-push hook (`.githooks/pre-push`) runs it
+  on each pushed commit. Both point to `/delete-comment` on failure.
 - Ruff `ERA` (commented-out code) and `FIX` (FIXME/TODO markers) rules enabled.
 
 ### Fixed

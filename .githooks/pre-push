@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
+
+VENV_DIR="${UV_PROJECT_ENVIRONMENT:-.venv}"
+
+if [ -x "$VENV_DIR/Scripts/python.exe" ]; then
+  PYTHON="$VENV_DIR/Scripts/python.exe"
+elif [ -x "$VENV_DIR/bin/python" ]; then
+  PYTHON="$VENV_DIR/bin/python"
+else
+  PYTHON=python3
+fi
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+check_ref() {
+  local ref="$1" sha="$2" commit baseline snapshot
+  commit="$(git rev-parse --verify --quiet "$sha^{commit}")" || {
+    echo "pre-push: cannot resolve a commit for $ref ($sha)" >&2
+    return 1
+  }
+  baseline="$(git ls-tree --name-only "$commit" -- tools/comment-baseline.json)" || return 1
+  if [ -z "$baseline" ]; then
+    echo "pre-push: comment ratchet skipped for $ref (no baseline)"
+    return 0
+  fi
+  snapshot="$(mktemp -d "$work/XXXXXX")" || return 1
+  git archive --format=tar "$commit" >"$snapshot.tar" || return 1
+  tar -x -f "$snapshot.tar" -C "$snapshot" || return 1
+  echo "pre-push: running comment ratchet for $ref"
+  if ! "$PYTHON" tools/check_comments.py --root "$snapshot"; then
+    echo "Remove the comments, or run /delete-comment <path> in Claude Code." >&2
+    return 1
+  fi
+}
+
+status=0
+
+while read -r local_ref local_sha _ _; do
+  if [[ "$local_sha" =~ ^0+$ ]]; then
+    continue
+  fi
+  if ! check_ref "$local_ref" "$local_sha"; then
+    status=1
+  fi
+done
+
+exit "$status"

@@ -6,13 +6,14 @@
 
 ## Context
 
-The repository carries developer tooling that has to stay aligned with CI and with the registries: a local pre-commit gate, generators and checkers for documented counts and coverage tables, and a smoke check that is also wired into a Claude Code hook. Several of these exist because an earlier failure went unnoticed (hand-typed counts that drifted, a code path that silently returned nothing). The decisions below record how those tools are meant to behave so they are not loosened by accident.
+The repository carries developer tooling that has to stay aligned with CI and with the registries: local pre-commit and pre-push gates, generators and checkers for documented counts and coverage tables, and a smoke check that is also wired into a Claude Code hook. Several of these exist because an earlier failure went unnoticed (hand-typed counts that drifted, a code path that silently returned nothing). The decisions below record how those tools are meant to behave so they are not loosened by accident.
 
 ## Decision
 
 ### Local quality gate
 
-- **`.githooks/pre-commit::run_check`**: The hook runs the same checks as the CI lint job (`ruff check`, `ruff format --check`, `mypy --ignore-missing-imports tf_eu_guard tools`). It is check-only: it does not modify files and does not run the test suite. The development environment is created only when it is missing. The commands must stay identical to the `lint` job in `.github/workflows/ci.yml`; the current commands match. (C0001, C0003)
+- **`.githooks/pre-commit::run_check`**: The hook runs the same checks as the CI lint job (`ruff check`, `ruff format --check`, `mypy --ignore-missing-imports tf_eu_guard tools`, `tools/check_comments.py`). The comment check runs on a snapshot of the index; the other checks read the working tree. It is check-only: it does not modify files and does not run the test suite. The development environment is created only when it is missing. The commands must stay identical to the `lint` job in `.github/workflows/ci.yml`; the current commands match. (C0001, C0003)
+- **`.githooks/pre-push::check_ref`**: The hook runs only the comment check, on each commit being pushed, and fails closed when it cannot check one (ADR-0013). It uses the venv interpreter if there is one and `python3` otherwise, and does not create an environment. (`tests/test_githooks_ratchet.py`)
 - **`tests/test_precommit_hook.py::test_uv_development_hook_bootstraps_tools_and_runs_quality_gate`**: The development hook finds the venv interpreter for both layouts: `Scripts/python.exe` on Windows and `bin/python` on POSIX. (C0344)
 - **`tests/test_precommit_hook.py::test_uv_development_hook_bootstraps_tools_and_runs_quality_gate`**: The hook is check-only: it must not rewrite files during a commit. (C0345)
 
@@ -52,7 +53,7 @@ The repository carries developer tooling that has to stay aligned with CI and wi
 
 ## Consequences
 
-- Changing a command in `.githooks/pre-commit` requires the same change in the `lint` job of `.github/workflows/ci.yml`, and the reverse.
+- Changing a command in `.githooks/pre-commit` requires the same change in the `lint` job of `.github/workflows/ci.yml`, and the reverse. The comment check also runs in `.githooks/pre-push`.
 - Documented counts are not edited by hand. `tools/check_doc_counts.py` fails CI on drift (`tests/test_doc_counts.py::test_check_detects_a_stale_count` shows it catches a stale count). Rewording a documented line means updating its pattern in `CHECKS` in the same commit.
 - Region tables, `docs/regulatory-coverage.md` and `docs/checkov-coverage.md` are generated or snapshot-backed. Edit them through their tools and review the snapshot or regenerated output.
 - Smoke baselines change only in `tools/smoke_baselines.json`. The vulnerable-example floor stays at least 1 (`tests/test_smoke_check.py::test_vulnerable_zero_fails_even_with_zero_min`).

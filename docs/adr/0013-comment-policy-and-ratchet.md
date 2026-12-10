@@ -42,7 +42,10 @@ Decision question: could better code make this comment unnecessary? If yes, it i
 - It fails on any increase and on a new file with comments.
 - It notes decreases; `--update` lowers the baseline and never raises it.
 - `--allow-increase` is the reviewable exception: the baseline diff goes through code review.
-- It runs in the CI `lint` job and in `.githooks/pre-commit`, next to ruff and mypy.
+- It runs in the CI `lint` job and in `.githooks/pre-commit`, next to ruff and mypy, and in `.githooks/pre-push`.
+- The pre-commit hook checks a snapshot of the index, so unstaged edits and untracked files do not change the result.
+- The pre-push hook checks a `git archive` snapshot of each pushed commit, using the checker from the working tree. Ref deletions are ignored, and a commit without `tools/comment-baseline.json` is skipped with a message. It rejects the push if the commit cannot be resolved or if the archive, the extraction or the checker fails.
+- A failing hook points to `/delete-comment <path>`.
 
 ### Linter rules
 
@@ -53,4 +56,4 @@ Ruff `ERA` (commented-out code) and `FIX` (FIXME, TODO, XXX, HACK markers) are e
 - The baseline still holds 56 prose lines: region location labels in `tf_eu_guard/regions.py` and `tests/test_custom_checks.py`, fixture-file labels in `tests/test_registry.py` (`EXPANSION_IDS`), the `GDPR_TITLES` note in `tf_eu_guard/mapping/requirements.py`, the usage header of `install_and_test.sh` and the header of `tools/install-git-hooks.sh`. They may only be removed.
 - Tests must not anchor on comment text. `tests/test_action.py` used to; that coupling is gone.
 - `docs/comment-cleanup-issues.md` tracks the hacks behind the removed Excuse comments.
-- Changing a ratchet command means changing both the CI `lint` job and the pre-commit hook (ADR-0011).
+- Changing a ratchet command means changing the CI `lint` job and both git hooks (ADR-0011).

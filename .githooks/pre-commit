@@ -42,6 +42,16 @@ run_check() {
 run_check ruff "$VENV_PYTHON" -m ruff check .
 run_check "ruff format --check" "$VENV_PYTHON" -m ruff format --check .
 run_check mypy "$VENV_PYTHON" -m mypy --ignore-missing-imports tf_eu_guard tools
-run_check "comment ratchet" "$VENV_PYTHON" tools/check_comments.py
+snapshot="$(mktemp -d)"
+trap 'rm -rf "$snapshot"' EXIT
+git checkout-index -a -f --prefix="$snapshot/"
+
+lint_status="$status"
+status=0
+run_check "comment ratchet" "$VENV_PYTHON" tools/check_comments.py --root "$snapshot"
+if [ "$status" -ne 0 ]; then
+  echo "Remove the comments, or run /delete-comment <path> in Claude Code." >&2
+fi
+status=$((status | lint_status))
 
 exit "$status"
