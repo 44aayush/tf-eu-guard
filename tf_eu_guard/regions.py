@@ -124,6 +124,8 @@ def normalise_azure_location(value: str) -> str:
 
 # Source: Google Cloud regions and zones
 # (https://docs.cloud.google.com/compute/docs/regions-zones), verified 2026-11-27.
+# `europe` (Artifact Registry multi-region): https://docs.cloud.google.com/artifact-registry/docs/repositories/repo-locations,
+# verified 2026-12-10.
 # GCP locations. Regions, zones and multi-regions are compared in normalised
 # form (lower case; a zone maps to its region; "EU" == "eu"). Dual-regions such
 # as `eur4` could not be verified, so they are left out: they fail the
@@ -143,6 +145,7 @@ GCP_EU_EEA_LOCATIONS = frozenset(
         "europe-central2",  # Warsaw
         "europe-southwest1",  # Madrid
         "eu",  # multi-region
+        "europe",  # Artifact Registry multi-region
     }
 )
 

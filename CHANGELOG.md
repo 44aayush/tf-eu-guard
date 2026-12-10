@@ -18,6 +18,13 @@ release point.
 
 ### Changed
 
+- `EUGUARD_POLICY_004` now fails closed for GCP resources whose placement is a nested block: a `google_secret_manager_secret` with
+  `replication { auto {} }` or `automatic = true` fails, `user_managed` replica locations are each checked, and a
+  `google_pubsub_topic` without `message_storage_policy { allowed_persistence_regions }` fails (each listed region is checked).
+  `EUGUARD_GDPR_005` stays undecided for global replication. The `europe` Artifact Registry multi-region is now on the GCP EU/EEA
+  table (Google's Artifact Registry locations page, verified 2026-12-10) (F-12).
+  - Upgrade note: `EUGUARD_POLICY_004` is HIGH, so auto-replicated secrets and topics without a storage policy now fail the Action's
+    default gate. Use EU `user_managed` replicas or `allowed_persistence_regions`, or add a waiver.
 - Action input `fail-on-suppressed` now defaults to `auto` (was `false`): with `auto` or an empty value it passes `--fail-on-suppressed` on
   `pull_request` and `pull_request_target` events only; `true`, `1` or `yes` always passes it, `false`, `0` or `no` never does, and any other
   value fails with exit 2 (F-01).

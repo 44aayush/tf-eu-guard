@@ -83,8 +83,15 @@ Recurring structural blind spots (each also noted in the article docs):
   `--residency-policy eusc` uses the GCP EU/EEA table. The `google-beta` provider block is evaluated like `google`.
   GCP coverage gaps: `storage_locations` (`google_compute_image`, `google_compute_snapshot`) is not evaluated by the
   GCP residency checks, and nested placement settings (such as
-  `custom_placement_config.data_locations`, Secret Manager replica locations and Spanner instance configs) are not
-  evaluated, and multi-regions such as `europe` fail `EUGUARD_POLICY_004` because they are not on the allowlist.
+  `custom_placement_config.data_locations` and Spanner instance configs) are not evaluated. The `europe` multi-region
+  (Artifact Registry) is on the EU/EEA table: Google's Artifact Registry locations page
+  (https://docs.cloud.google.com/artifact-registry/docs/repositories/repo-locations, verified 2026-12-10) says a resource in it
+  persists in data centers within the European Union, and does not say which member states or let you choose.
+  Secret Manager secrets and Pub/Sub topics have no top-level location, so `EUGUARD_POLICY_004` reads the nested block:
+  `replication { auto {} }` or `automatic = true` (global replication) fails, `user_managed` replica locations are each
+  checked, and a topic without `message_storage_policy { allowed_persistence_regions }` fails (use EU replicas or regions,
+  or a waiver). `EUGUARD_GDPR_005` leaves global replication undecided. These two types get the `EUGUARD_POLICY_004` result,
+  so they do not trigger `EUGUARD_POLICY_006`.
 
 ## Unmapped findings
 
