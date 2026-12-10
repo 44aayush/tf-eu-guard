@@ -1,17 +1,3 @@
-# =============================================================================
-# AWS Compliance Mapping Registry: Checkov Check ID -> EU Regulations
-# =============================================================================
-# NIS2 Art. 21(2) and GDPR Art. 32(1)/44 mappings for Checkov AWS checks.
-# Article letters verified against Directive (EU) 2022/2555 and Regulation
-# (EU) 2016/679 — see docs/nis2-mapping.md, docs/gdpr-mapping.md and
-# docs/check-mapping-table.md for the reasoning and verification status.
-# Severity is authored here (Checkov 3.4.5 leaves `severity` null).
-# =============================================================================
-
-
-# -----------------------------------------------------------------------------
-# IAM / Access control  (iam.tf)  ->  NIS2 Art. 21(2)(i), GDPR Art. 32(1)(b)
-# -----------------------------------------------------------------------------
 
 CKV_AWS_273:
   check_name: "Ensure access is controlled through SSO and not AWS IAM defined users"
@@ -267,10 +253,6 @@ CKV_AWS_9:
   severity: MEDIUM
 
 
-# -----------------------------------------------------------------------------
-# S3 storage  (s3.tf)  ->  encryption / public exposure / logging / resilience
-# -----------------------------------------------------------------------------
-
 CKV_AWS_145:
   check_name: "Ensure that S3 buckets are encrypted with KMS by default"
   articles:
@@ -447,10 +429,6 @@ CKV_AWS_21:
   severity: MEDIUM
 
 
-# -----------------------------------------------------------------------------
-# RDS database  (rds.tf)  ->  encryption / exposure / backup / logging / auth
-# -----------------------------------------------------------------------------
-
 CKV_AWS_16:
   check_name: "Ensure all data stored in the RDS is securely encrypted at rest"
   articles:
@@ -603,10 +581,6 @@ CKV_AWS_157:
   severity: MEDIUM
 
 
-# -----------------------------------------------------------------------------
-# DynamoDB  (dynamodb.tf)  ->  encryption / backup
-# -----------------------------------------------------------------------------
-
 CKV_AWS_119:
   check_name: "Ensure DynamoDB Tables are encrypted using a KMS Customer Managed CMK"
   articles:
@@ -673,10 +647,6 @@ CKV_AWS_28:
   severity: HIGH
 
 
-# -----------------------------------------------------------------------------
-# Network  (network.tf)  ->  security groups / flow logging / subnet exposure
-# -----------------------------------------------------------------------------
-
 CKV2_AWS_11:
   check_name: "Ensure VPC flow logging is enabled in all VPCs"
   articles:
@@ -697,9 +667,6 @@ CKV2_AWS_11:
       }
   severity: MEDIUM
 
-# CKV_AWS_24 / CKV_AWS_25 / CKV_AWS_260 were originally identified from the
-# historical 3.3.13 policy index. Their IDs, semantics, and remediations are now
-# verified against live Checkov 3.3.29 scans; see docs/check-mapping-table.md.
 CKV_AWS_24:
   check_name: "Ensure no security groups allow ingress from 0.0.0.0:0 to port 22"
   articles:
@@ -855,20 +822,6 @@ CKV_AWS_130:
   severity: MEDIUM
 
 
-# -----------------------------------------------------------------------------
-# Custom tf-eu-guard checks (Phase 3)  ->  EU-specific requirements not covered
-# by stock Checkov policies. Implemented under tf_eu_guard/checks/ and loaded via
-# `--external-checks-dir tf_eu_guard/checks` (wired into checkov_runner.py).
-#   EUGUARD_POLICY_001  provider-level residency policy (eu-eea | eusc | custom)
-#   EUGUARD_POLICY_002  resource-level regions (region arg, replicas, copy vaults)
-#   EUGUARD_POLICY_005  no AWS provider region in source: injected by the scan pipeline
-#                       (residency.aws_region_unset_finding), not a Checkov check class
-#   EUGUARD_GDPR_001    DEPRECATED alias of EUGUARD_POLICY_001 (0.7.x JSON)
-#   EUGUARD_GDPR_002    known third-country provider region: Chapter V review
-#   EUGUARD_GDPR_003    known third-country resource region: Chapter V review
-#   EUGUARD_NIS2_001    hardcoded secrets in IaC (NIS2 secure development)
-# -----------------------------------------------------------------------------
-
 EUGUARD_POLICY_001:
   check_name: "Ensure the AWS provider region is within the configured residency policy"
   articles:
@@ -895,8 +848,6 @@ EUGUARD_POLICY_001:
     variable region needs a literal value in the scanned configuration.
   severity: HIGH
 
-# Deprecated alias: 0.7.x --checkov-json files carry this ID. Identical mapping
-# to EUGUARD_POLICY_001; removed in the next release.
 EUGUARD_GDPR_001:
   check_name: "Ensure the AWS provider region is within the configured residency policy"
   articles:
@@ -1041,19 +992,6 @@ EUGUARD_NIS2_001:
       # or a variable marked `sensitive` and sourced from the environment/a vault.
   severity: CRITICAL
 
-
-# =============================================================================
-# Registry extension (2026-08-30): every remaining Checkov AWS check that fires
-# against the in-repo stacks (examples/vulnerable-aws/, examples/end2end/) is now
-# mapped. 76 additional mappings, grouped by
-# theme. Same citation rules as above: NIS2 Art. 21(2) letters (b) incident
-# handling, (c) backup/DR, (e) secure development and maintenance,
-# (h) cryptography, (i) access control; GDPR Art. 32(1)(a)-(c).
-# =============================================================================
-
-# -----------------------------------------------------------------------------
-# Encryption at rest  ->  NIS2 Art. 21(2)(h), GDPR Art. 32(1)(a)
-# -----------------------------------------------------------------------------
 
 CKV2_AWS_2:
   check_name: "Ensure that only encrypted EBS volumes are attached to EC2 instances"
@@ -1466,10 +1404,6 @@ CKV2_AWS_64:
       }
   severity: MEDIUM
 
-# -----------------------------------------------------------------------------
-# Encryption in transit  ->  NIS2 Art. 21(2)(h), GDPR Art. 32(1)(a)
-# -----------------------------------------------------------------------------
-
 CKV_AWS_127:
   check_name: "Ensure that Elastic Load Balancer(s) uses SSL certificates provided by AWS Certificate Manager"
   articles:
@@ -1585,10 +1519,6 @@ CKV2_AWS_69:
         parameter { name = "rds.force_ssl" value = "1" }
       }
   severity: HIGH
-
-# -----------------------------------------------------------------------------
-# Logging, monitoring and detection  ->  NIS2 Art. 21(2)(b), GDPR Art. 32(1)(b)
-# -----------------------------------------------------------------------------
 
 CKV_AWS_101:
   check_name: "Ensure Neptune logging is enabled"
@@ -1891,10 +1821,6 @@ CKV2_AWS_62:
                           events = ["s3:ObjectCreated:*"] }
       }
   severity: LOW
-
-# -----------------------------------------------------------------------------
-# Backup, resilience and recovery  ->  NIS2 Art. 21(2)(c), GDPR Art. 32(1)(b)/(c)
-# -----------------------------------------------------------------------------
 
 CKV_AWS_144:
   check_name: "Ensure that S3 bucket has cross-region replication enabled"
@@ -2204,11 +2130,6 @@ CKV2_AWS_60:
       }
   severity: LOW
 
-# -----------------------------------------------------------------------------
-# Secure development, maintenance and supply chain
-#   ->  NIS2 Art. 21(2)(e), GDPR Art. 32(1)(b)
-# -----------------------------------------------------------------------------
-
 CKV_AWS_226:
   check_name: "Ensure DB instance gets all minor upgrades automatically"
   articles:
@@ -2313,10 +2234,6 @@ CKV_AWS_163:
       }
   severity: HIGH
 
-# -----------------------------------------------------------------------------
-# Secrets in code  ->  NIS2 Art. 21(2)(e), GDPR Art. 32(1)(b)
-# -----------------------------------------------------------------------------
-
 CKV_AWS_41:
   check_name: "Ensure no hard coded AWS access key and secret key exists in provider"
   articles:
@@ -2385,10 +2302,6 @@ CKV_AWS_46:
         })
       }
   severity: CRITICAL
-
-# -----------------------------------------------------------------------------
-# IAM and access control  ->  NIS2 Art. 21(2)(i), GDPR Art. 32(1)(b)
-# -----------------------------------------------------------------------------
 
 CKV2_AWS_40:
   check_name: "Ensure AWS IAM policy does not allow full IAM privileges"
@@ -2627,10 +2540,6 @@ CKV2_AWS_52:
       }
   severity: HIGH
 
-# -----------------------------------------------------------------------------
-# Network segmentation and exposure  ->  NIS2 Art. 21(2)(i), GDPR Art. 32(1)(b)
-# -----------------------------------------------------------------------------
-
 CKV_AWS_137:
   check_name: "Ensure that Elasticsearch is configured inside a VPC"
   articles:
@@ -2819,10 +2728,6 @@ CKV_AWS_338:
       }
   severity: MEDIUM
 
-
-# -----------------------------------------------------------------------------
-# CloudFront  (cloudfront.tf)  ->  transport encryption / WAF / logging / resilience
-# -----------------------------------------------------------------------------
 
 CKV_AWS_34:
   check_name: "Ensure CloudFront distribution ViewerProtocolPolicy is set to HTTPS"
@@ -3084,12 +2989,6 @@ CKV_AWS_310:
   severity: MEDIUM
 
 
-# -----------------------------------------------------------------------------
-# API Gateway  (apigateway.tf)  ->  tracing / logging / caching / deployment hygiene
-# -----------------------------------------------------------------------------
-# Graph checks CKV2_AWS_29 / CKV2_AWS_51 are mapped below, not deferred: the
-# loader keys findings by check ID, so graph findings enrich the same way.
-
 CKV_AWS_276:
   check_name: "Ensure Data Trace is not enabled in API Gateway Method Settings"
   articles:
@@ -3324,10 +3223,6 @@ CKV_AWS_217:
   severity: MEDIUM
 
 
-# -----------------------------------------------------------------------------
-# SNS  (sns.tf)  ->  encryption at rest
-# -----------------------------------------------------------------------------
-
 CKV_AWS_26:
   check_name: "Ensure all data stored in the SNS topic is encrypted"
   articles:
@@ -3351,14 +3246,6 @@ CKV_AWS_26:
       }
   severity: MEDIUM
 
-
-# -----------------------------------------------------------------------------
-# Secrets Manager  (secretsmanager.tf)  ->  secret encryption / rotation
-# -----------------------------------------------------------------------------
-# CKV_AWS_149 and the custom EUGUARD_NIS2_001 check are two halves of one
-# pattern: EUGUARD_NIS2_001 flags the *bad* version (a literal password in
-# aws_db_instance), and a properly configured Secrets Manager secret is the
-# *fix* — see the remediation below.
 
 CKV_AWS_149:
   check_name: "Ensure that Secrets Manager secret is encrypted using KMS CMK"
@@ -3419,12 +3306,6 @@ CKV2_AWS_57:
       }
   severity: MEDIUM
 
-
-# -----------------------------------------------------------------------------
-# ALB / ELBv2  (alb.tf)  ->  transport encryption / logging / availability / hardening
-# -----------------------------------------------------------------------------
-# Graph checks CKV2_AWS_20 / CKV2_AWS_28 are mapped below, not deferred: the
-# loader keys findings by check ID, so graph findings enrich the same way.
 
 CKV_AWS_2:
   check_name: "Ensure ALB protocol is HTTPS"
@@ -3684,13 +3565,6 @@ CKV_AWS_261:
   severity: LOW
 
 
-# -----------------------------------------------------------------------------
-# CloudTrail  (cloudtrail.tf)  ->  audit logging / integrity / cryptography
-# -----------------------------------------------------------------------------
-# Account-level trail: coverage, integrity, delivery notification, log
-# integration and encryption all left off. CKV2_AWS_10 is a graph check; the
-# loader keys findings by check ID, so graph findings enrich the same way.
-
 CKV_AWS_67:
   check_name: "Ensure CloudTrail is enabled in all Regions"
   articles:
@@ -3805,10 +3679,6 @@ CKV2_AWS_10:
   severity: MEDIUM
 
 
-# -----------------------------------------------------------------------------
-# CodeBuild  (codebuild.tf)  ->  supply chain / build hardening / logging
-# -----------------------------------------------------------------------------
-
 CKV_AWS_316:
   check_name: "Ensure CodeBuild project environments do not have privileged mode enabled"
   articles:
@@ -3883,10 +3753,6 @@ CKV_AWS_314:
       }
   severity: MEDIUM
 
-
-# -----------------------------------------------------------------------------
-# ECS  (ecs.tf)  ->  network exposure, logging, and workload hardening
-# -----------------------------------------------------------------------------
 
 CKV_AWS_333:
   check_name: "Ensure ECS task definitions do not have public IP assigned"
@@ -4074,14 +3940,6 @@ CKV_AWS_249:
   severity: MEDIUM
 
 
-# -----------------------------------------------------------------------------
-# ElastiCache  (elasticache.tf)  ->  encryption / auth / availability
-# -----------------------------------------------------------------------------
-# Redis replication group used as a session cache: the values it holds are
-# session tokens, so they are simultaneously credentials and personal data.
-# CKV2_AWS_50 is a graph check; the loader keys findings by check ID, so graph
-# findings enrich the same way.
-
 CKV_AWS_29:
   check_name: "Ensure all data stored in the ElastiCache Replication Group is securely encrypted at rest"
   articles:
@@ -4191,14 +4049,6 @@ CKV2_AWS_50:
       }
   severity: MEDIUM
 
-
-# -----------------------------------------------------------------------------
-# Redshift  (redshift.tf)  ->  exposure / encryption / logging / routing
-# -----------------------------------------------------------------------------
-# Data warehouse: holds the analytics copy of personal data, so exposure and
-# encryption gaps are GDPR-relevant. CKV_AWS_391 is a compound check (username
-# and public access together); CKV_AWS_154 is a graph check. The loader keys
-# findings by check ID, so graph findings enrich the same way.
 
 CKV_AWS_87:
   check_name: "Redshift cluster should not be publicly accessible"
@@ -4334,13 +4184,6 @@ CKV_AWS_154:
   severity: HIGH
 
 
-# -----------------------------------------------------------------------------
-# WAFv2  (waf.tf)  ->  edge protection / detection evidence
-# -----------------------------------------------------------------------------
-# An ACL that is present but carries no rules and no logging provides no
-# protection. CKV2_AWS_31 is a graph check; the loader keys findings by check
-# ID, so graph findings enrich the same way.
-
 CKV_AWS_192:
   check_name: "Ensure WAF prevents message lookup in Log4j2. See CVE-2021-44228 aka log4jshell"
   articles:
@@ -4429,15 +4272,6 @@ CKV2_AWS_31:
         resource_arn            = aws_wafv2_web_acl.app.arn
       }
   severity: MEDIUM
-
-# -----------------------------------------------------------------------------
-# Terraform module supply chain  (any *.tf with a module block)  ->  NIS2 Art. 21(2)(d)
-# -----------------------------------------------------------------------------
-# Cloud-agnostic Checkov module checks (CKV_TF_*), kept in this file because the
-# registry layout is one file per Terraform provider namespace and the packaged
-# file list is fixed. Both fire on the module call itself, so they are reported
-# even though Checkov does not download remote modules (see docs/limitations.md).
-# -----------------------------------------------------------------------------
 
 CKV_TF_1:
   check_name: "Ensure Terraform module sources use a commit hash"

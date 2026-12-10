@@ -29,7 +29,6 @@ SNAPSHOT_DIR = REPO_ROOT / "tools" / "region_snapshots"
 LIST_KEYS = ("eu_eea", "third_country", "unclassified")
 REQUIRED_KEYS = ("source", "verified", *LIST_KEYS)
 
-# provider -> (snapshot file, EU/EEA table name, known table name) in tf_eu_guard.regions
 PROVIDERS = {
     "azure": ("azure.json", "AZURE_EU_EEA_LOCATIONS", "AZURE_KNOWN_LOCATIONS"),
     "gcp": ("gcp.json", "GCP_EU_EEA_LOCATIONS", "GCP_KNOWN_LOCATIONS"),

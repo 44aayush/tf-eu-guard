@@ -29,9 +29,7 @@ def finding_key(check_id: str, resource: str | None, file_path: str | None) -> K
 class Baseline:
     keys: frozenset[Key]
     created: datetime | None
-    # Unmapped findings of the object format (`unmapped[]` plus `baselined_unmapped[]`).
     unmapped_keys: frozenset[Key] = frozenset()
-    # Whether the document could record unmapped findings (object reports; not the array).
     covers_unmapped: bool = True
 
 

@@ -125,9 +125,6 @@ def test_unused_waiver_reported():
     assert result.unused == [waiver] and len(result.active) == 1
 
 
-# --- CLI ---------------------------------------------------------------------
-
-
 def _doc(failed=(), skipped=()):
     def check(cid, resource):
         return {
@@ -363,7 +360,6 @@ def test_waived_stderr_count_follows_framework(monkeypatch, tmp_path, capsys):
 def _source_root(monkeypatch, tmp_path):
     def fake_run_checkov(*_a, **_k):
         doc = _doc([LOGS])
-        # A provider region result, so the no-region finding (EUGUARD_POLICY_005) stays silent.
         doc["results"]["passed_checks"] = [
             {
                 "check_id": "EUGUARD_POLICY_001",
@@ -406,9 +402,6 @@ def test_no_discovery_keeps_explicit_waivers_and_config(monkeypatch, tmp_path, c
     )
     assert rc == 0
     assert "ignored" not in capsys.readouterr().err
-
-
-# --- bounds (TEG-01) -----------------------------------------------------------
 
 
 def test_waiver_beyond_max_days_is_not_applied():
@@ -465,7 +458,6 @@ def test_cli_max_waiver_days_trips_gate(monkeypatch, tmp_path, capsys):
         "Warning: waiver for CKV_AWS_16 aws_db_instance.app_db expires 9999-12-31, "
         "more than 90 days ahead (--max-waiver-days); not applied" in err
     )
-    # Without the limit the same waiver clears the gate.
     assert run_cli(monkeypatch, tmp_path, *args, "--fail-on-severity", "HIGH") == 0
 
 

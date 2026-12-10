@@ -243,7 +243,6 @@ def test_exit_code_for_explicit_types():
     assert _exit_code_for(UnicodeDecodeError("utf-8", b"\xff", 0, 1, "bad")) == EXIT_INVALID_INPUT
     assert _exit_code_for(OutputWriteError("disk")) == EXIT_INVALID_INPUT
     assert _exit_code_for(CheckovRuntimeError("crash")) == EXIT_RUNTIME_FAILURE
-    # An encode error outside output writing is an internal bug, not input.
     assert _exit_code_for(UnicodeEncodeError("ascii", "é", 0, 1, "bad")) == EXIT_RUNTIME_FAILURE
     assert _exit_code_for(OSError("boom")) == EXIT_RUNTIME_FAILURE
 

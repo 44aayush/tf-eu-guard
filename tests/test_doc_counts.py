@@ -41,7 +41,6 @@ def test_check_detects_a_stale_count(tmp_path, monkeypatch, capsys):
     def doctored_read_text(self, *args, **kwargs):
         text = original_read_text(self, *args, encoding="utf-8")
         if self.name == "README.md":
-            # 38 is the historical stale count this tool exists to catch
             text = text.replace("AWS: 189 mappings", "AWS: 38 mappings")
         return text
 

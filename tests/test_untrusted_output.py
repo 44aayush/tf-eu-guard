@@ -83,7 +83,7 @@ def test_sanitize_keeps_tabs_and_unicode_letters():
 def test_dev_report_neutralises_workflow_commands():
     finding = _finding(resource=EVIL_RESOURCE, file_path=EVIL_PATH)
     out = _render(findings=[finding])
-    assert "forged" in out  # escaped, not dropped
+    assert "forged" in out
     _assert_neutral(out)
 
 
@@ -164,7 +164,7 @@ def test_csv_report_neutralises_untrusted_cells():
     from tf_eu_guard.reporting.csv_report import render_csv
 
     out = render_csv(_result())
-    assert "forged" in out  # escaped, not dropped
+    assert "forged" in out
     _assert_no_forgery(out)
 
 

@@ -3,6 +3,10 @@
 Key technical decisions behind tf-eu-guard, taken from the project's
 implementation history.
 
+Detailed, per-area decisions live in Architecture Decision Records under
+[`docs/adr/`](adr/README.md) (Context / Decision / Consequences). Code that is easy to
+break by accident points at them with a one-line `# ADR-NNNN` comment.
+
 ## 1. Wrap Checkov; don't reimplement scanning
 
 Checkov (pinned at 3.4.5 for reproducible scans) provides detection; tf-eu-guard

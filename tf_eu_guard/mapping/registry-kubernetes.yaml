@@ -1,17 +1,3 @@
-# =============================================================================
-# Kubernetes Compliance Mapping Registry: Checkov Check ID -> EU Regulations
-# =============================================================================
-# NIS2 Art. 21(2) and GDPR Art. 32(1) mappings for Checkov Kubernetes checks
-# (CKV_K8S_* namespace — no overlap with the AWS/Azure/GCP provider registries).
-# Check IDs are those that actually fire against examples/vulnerable-kubernetes;
-# severities are authored here (Checkov leaves `severity` null), following the
-# same risk/remediation authoring pattern as registry-aws.yaml.
-# =============================================================================
-
-
-# -----------------------------------------------------------------------------
-# Secrets in manifests and environment  ->  NIS2 Art. 21(2)(e), GDPR Art. 32(1)(b)
-# -----------------------------------------------------------------------------
 
 EUGUARD_NIS2_002:
   check_name: "Ensure Kubernetes Secret manifests do not contain hardcoded literal values"
@@ -70,10 +56,6 @@ EUGUARD_NIS2_003:
               key: password
       # Or mount the Secret as a file and point the app at it (DB_PASSWORD_FILE).
   severity: CRITICAL
-
-# -----------------------------------------------------------------------------
-# Pod security context  (privileged / root / capabilities)  ->  NIS2 21(2)(i)(g), GDPR 32(1)(b)
-# -----------------------------------------------------------------------------
 
 CKV_K8S_16:
   check_name: "Container should not be privileged"
@@ -327,10 +309,6 @@ CKV_K8S_38:
   severity: MEDIUM
 
 
-# -----------------------------------------------------------------------------
-# RBAC  (over-broad bindings)  ->  NIS2 21(2)(i), GDPR 32(1)(b)
-# -----------------------------------------------------------------------------
-
 CKV_K8S_17:
   check_name: "Containers should not privilege escalations permissions - RBAC"
   articles:
@@ -354,10 +332,6 @@ CKV_K8S_17:
           verbs: ["get", "list"]   # never create/exec/patch pods broadly
   severity: CRITICAL
 
-
-# -----------------------------------------------------------------------------
-# Network policy  ->  NIS2 21(2)(g), GDPR 32(1)(b)
-# -----------------------------------------------------------------------------
 
 CKV2_K8S_6:
   check_name: "Minimize the admission of pods which lack an associated NetworkPolicy"
@@ -388,10 +362,6 @@ CKV2_K8S_6:
   severity: HIGH
 
 
-# -----------------------------------------------------------------------------
-# Secrets  (literal values in manifests / env)  ->  NIS2 21(2)(e), GDPR 32(1)(b)
-# -----------------------------------------------------------------------------
-
 CKV_K8S_35:
   check_name: "Prefer using secrets as files over secrets as environment variables"
   articles:
@@ -418,10 +388,6 @@ CKV_K8S_35:
             secretName: app-credentials
   severity: MEDIUM
 
-
-# -----------------------------------------------------------------------------
-# Resource limits / resilience  ->  NIS2 21(2)(c), GDPR 32(1)(c)
-# -----------------------------------------------------------------------------
 
 CKV_K8S_10:
   check_name: "CPU requests should be set"
@@ -499,10 +465,6 @@ CKV_K8S_13:
   severity: LOW
 
 
-# -----------------------------------------------------------------------------
-# Supply chain / image hygiene  ->  NIS2 21(2)(d)(e), GDPR 32(1)(d)
-# -----------------------------------------------------------------------------
-
 CKV_K8S_15:
   check_name: "Image Pull Policy should be Always"
   articles:
@@ -534,10 +496,6 @@ CKV_K8S_43:
       image: nginx:1.25.5@sha256:<digest>
   severity: LOW
 
-
-# -----------------------------------------------------------------------------
-# Health probes (availability detection)  ->  NIS2 21(2)(c), GDPR 32(1)(c)
-# -----------------------------------------------------------------------------
 
 CKV_K8S_8:
   check_name: "Liveness Probe Should be Configured"

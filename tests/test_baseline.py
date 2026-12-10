@@ -133,7 +133,7 @@ def test_load_baseline_rejects_bad_files(tmp_path):
     with pytest.raises(BaselineError):
         load_baseline(bad)
     with pytest.raises(BaselineError):
-        load_baseline(tmp_path)  # a directory
+        load_baseline(tmp_path)
     with pytest.raises(FileNotFoundError):
         load_baseline(tmp_path / "missing.json")
 
@@ -374,7 +374,7 @@ def test_dev_report_with_only_baselined_unmapped_is_not_clean(monkeypatch, tmp_p
     out = _known_unmapped_scan(monkeypatch, tmp_path, capsys, "--output", "dev").out
     assert "No compliance findings" not in out
     assert "Known unmapped (in baseline) (1)" in out
-    assert "CKV_ZZZ_999" not in out  # listed only with --show-unmapped
+    assert "CKV_ZZZ_999" not in out
     listed = _known_unmapped_scan(
         monkeypatch, tmp_path, capsys, "--output", "dev", "--show-unmapped"
     ).out

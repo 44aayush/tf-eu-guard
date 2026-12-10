@@ -10,6 +10,14 @@ release point.
 
 ## [Unreleased]
 
+### Changed
+
+- Prose comments removed from code, tests, tools and workflows; the decisions they recorded moved into ADR-0001 to
+  ADR-0013 in `docs/adr/`.
+- Comment ratchet (`tools/check_comments.py`, baseline in `tools/comment-baseline.json`) runs in the CI lint job and
+  the pre-commit hook; prose comment counts may only shrink.
+- Ruff `ERA` (commented-out code) and `FIX` (FIXME/TODO markers) rules enabled.
+
 ## [0.10.2] - 2026-12-09
 
 ### Fixed

@@ -22,8 +22,6 @@ def split_findings(
         mapping = registry.get(check_id)
 
         if not mapping:
-            # No EU compliance mapping — keep the raw finding so reports can
-            # show it as present-but-unmapped rather than absent.
             unmapped.append(check)
             continue
 

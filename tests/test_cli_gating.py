@@ -309,7 +309,6 @@ def test_unmapped_severity_with_baseline_only_new_fail(monkeypatch, tmp_path, ca
     assert rc == 0
     report = json.loads((tmp_path / "n.json").read_text())
     assert any(s.endswith("1 unmapped)") for s in report["scan"]["weakening_settings"])
-    # the array format keeps stdout pure and prints the settings list on stderr
     rc = run_cli(
         monkeypatch, tmp_path, "--checkov-json", str(tmp_path / "in.json"), "--no-config",
         "--output", "json", "--json-format", "array", "--baseline", base, *_UNMAPPED_GATE,

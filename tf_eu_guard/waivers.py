@@ -42,7 +42,6 @@ class WaiverResult:
     waived: list[EnrichedFinding]
     expired: list[Waiver] = field(default_factory=list)
     unused: list[Waiver] = field(default_factory=list)
-    # Matched a finding but expire beyond ``today + max_days``; not applied.
     too_long: list[Waiver] = field(default_factory=list)
 
 
@@ -87,7 +86,7 @@ def load_waivers(path: Path) -> list[Waiver]:
     try:
         text = Path(path).read_text(encoding="utf-8")
     except FileNotFoundError:
-        raise  # exit 2 via the existing handler
+        raise
     except OSError as error:
         raise WaiverError(f"{path}: cannot read waiver file: {error}") from error
     try:
@@ -136,7 +135,7 @@ def apply_waivers(
         try:
             limit = today + timedelta(days=max_days)
         except OverflowError:
-            pass  # the limit lies beyond every representable date: nothing is too long
+            pass
     result = WaiverResult([], [])
     matched: set[Waiver] = set()
     too_long: set[Waiver] = set()
@@ -148,7 +147,6 @@ def apply_waivers(
             result.waived.append(replace(finding, waiver=valid))
         else:
             result.active.append(finding)
-            # Only a waiver that decided the outcome (nothing else in range applied) counts.
             too_long.update(w for w in hits if w.expires > limit)
     result.expired = [w for w in waivers if w.expires < today]
     result.too_long = [w for w in waivers if w in too_long]

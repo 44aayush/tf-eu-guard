@@ -27,9 +27,6 @@ sbom_lock = _load("check_sbom_lock")
 dep_exc = _load("check_dependency_exceptions")
 
 
-# --- check_sbom_lock -------------------------------------------------------
-
-
 def _run_sbom(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, lock: str, components: list[dict[str, str]]
 ) -> int:
@@ -90,9 +87,6 @@ def test_sbom_lock_normalises_names(monkeypatch: pytest.MonkeyPatch, tmp_path: P
         _run_sbom(monkeypatch, tmp_path, "Foo_Bar==1.0\n", [{"name": "foo-bar", "version": "1.0"}])
         == 0
     )
-
-
-# --- check_dependency_exceptions -------------------------------------------
 
 
 def _exception(**overrides: Any) -> dict[str, Any]:
