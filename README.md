@@ -460,8 +460,8 @@ esac
 
 ### Project configuration (`.tf-eu-guard.yaml`)
 
-> Put defaults in `.tf-eu-guard.yaml` in the scan root and pass `--discover`, or pass `--config FILE`;
-> `--no-config` ignores it). Keys are the flag names in snake_case; CLI flags win and
+> Put defaults in `.tf-eu-guard.yaml` in the scan root and pass `--discover`, or pass `--config FILE`
+> (`--no-config` ignores it). Keys are the flag names in snake_case; CLI flags win and
 > `exclude` / `registry_dirs` concatenate. `severity_overrides` re-grades mapped checks.
 > Anything that reduces findings (excludes, waivers, severity overrides, overlays, the
 > config file) is listed under "Scan settings that reduce findings" in every report.

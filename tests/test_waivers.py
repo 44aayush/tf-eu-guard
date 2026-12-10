@@ -294,8 +294,12 @@ def test_checkov_json_without_flag_discovers_nothing(monkeypatch, tmp_path, caps
     checkov = tmp_path / "c.json"
     checkov.write_text(json.dumps(_doc([LOGS])))
     rc = run_cli(
-        monkeypatch, tmp_path, "--checkov-json", str(checkov), "--fail-on-any", "--discover"
-    )
+        monkeypatch,
+        tmp_path,
+        str(tmp_path),
+        "--checkov-json", str(checkov),
+        "--fail-on-any", "--discover",
+    )  # fmt: skip
     assert rc == 1 and "waived by" not in capsys.readouterr().err
 
 
