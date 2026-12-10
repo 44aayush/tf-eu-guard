@@ -651,7 +651,7 @@ def run_checkov(
         cmd.extend(["--download-external-modules", "true"])
 
     try:
-        result = subprocess.run(
+        result = subprocess.run(  # noqa: S603
             cmd,
             capture_output=True,
             encoding="utf-8",

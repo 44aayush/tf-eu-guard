@@ -143,7 +143,7 @@ def test_region_allowlist_is_exact():
     """The allowlist — not a prefix — is the source of truth. Pin its contents
     so an accidental widening (e.g. reintroducing prefix logic or readmitting
     commercial EU regions) can't pass."""
-    assert EUSC_REGIONS == frozenset({"eusc-de-east-1"})
+    assert frozenset({"eusc-de-east-1"}) == EUSC_REGIONS
 
 
 def test_region_check_identity():

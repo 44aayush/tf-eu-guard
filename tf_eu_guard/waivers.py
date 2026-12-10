@@ -5,6 +5,7 @@ only cover *mapped* findings (active or inline-suppressed); unmapped findings
 cannot be waived.
 """
 
+import contextlib
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from fnmatch import fnmatchcase
@@ -136,10 +137,8 @@ def apply_waivers(
     """
     limit = date.max
     if max_days is not None:
-        try:
+        with contextlib.suppress(OverflowError):
             limit = today + timedelta(days=max_days)
-        except OverflowError:
-            pass  # the limit lies beyond every representable date: nothing is too long
     result = WaiverResult([], [])
     matched: set[Waiver] = set()
     too_long: set[Waiver] = set()

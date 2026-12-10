@@ -34,7 +34,7 @@ def registry_digest(files: Sequence[Path]) -> str:
 
 def _git(directory: Path, *argv: str) -> str | None:
     try:
-        done = subprocess.run(
+        done = subprocess.run(  # noqa: S603
             safe_git_argv(directory, *argv),
             capture_output=True,
             text=True,

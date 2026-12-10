@@ -844,7 +844,7 @@ def test_checkov_environment_module_credentials_only_when_downloading(monkeypatc
         monkeypatch.setenv(name, "secret")
     assert not CHECKOV_MODULE_DOWNLOAD_ENV & set(checkov_environment())
     env = checkov_environment(allow_module_download=True)
-    assert CHECKOV_MODULE_DOWNLOAD_ENV <= set(env)
+    assert set(env) >= CHECKOV_MODULE_DOWNLOAD_ENV
     assert {"PROXY_URL", "PROXY_CA_PATH", "PROXY_HEADER_KEY", "PROXY_HEADER_VALUE"} <= (
         CHECKOV_MODULE_DOWNLOAD_ENV
     )
@@ -873,14 +873,14 @@ def test_checkov_environment_windows_matches_case_insensitively(monkeypatch):
 def test_checkov_env_allowlist_is_exact():
     from tf_eu_guard.checkov.process import CHECKOV_ENV_ALLOWLIST
 
-    assert CHECKOV_ENV_ALLOWLIST == {
+    assert {
         "PATH", "HOME", "USER", "LOGNAME", "LANG", "LANGUAGE", "TZ", "TMPDIR", "TEMP", "TMP",
         "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "USERPROFILE", "APPDATA",
         "LOCALAPPDATA", "PROGRAMDATA", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy",
         "https_proxy", "no_proxy", "ALL_PROXY", "all_proxy", "REQUESTS_CA_BUNDLE", "SSL_CERT_FILE", "SSL_CERT_DIR",
         "CURL_CA_BUNDLE", "XDG_CACHE_HOME", "XDG_CONFIG_HOME",
         "CHECKOV_TERRAFORM_ALLOWED_MODULE_PREFIXES", "VCS_ALLOWED_HOSTS",
-    }  # fmt: skip
+    } == CHECKOV_ENV_ALLOWLIST  # fmt: skip
 
 
 def test_checkov_environment_applies_extra(monkeypatch):

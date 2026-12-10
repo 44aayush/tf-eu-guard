@@ -41,9 +41,11 @@ def _finding(**overrides):
 def _render(**kwargs) -> str:
     buf = StringIO()
     console = Console(file=buf, force_terminal=False, width=200)
-    with patch.object(mod, "Console", return_value=console):
-        with contextlib.redirect_stdout(StringIO()):
-            generate_dev_report(**kwargs)
+    with (
+        patch.object(mod, "Console", return_value=console),
+        contextlib.redirect_stdout(StringIO()),
+    ):
+        generate_dev_report(**kwargs)
     return buf.getvalue()
 
 
@@ -56,9 +58,11 @@ def _render_default_width(monkeypatch, **kwargs) -> str:
     def factory(**kw):
         return real(file=buf, force_terminal=False, **kw)
 
-    with patch.object(mod, "Console", side_effect=factory):
-        with contextlib.redirect_stdout(StringIO()):
-            generate_dev_report(**kwargs)
+    with (
+        patch.object(mod, "Console", side_effect=factory),
+        contextlib.redirect_stdout(StringIO()),
+    ):
+        generate_dev_report(**kwargs)
     return buf.getvalue()
 
 

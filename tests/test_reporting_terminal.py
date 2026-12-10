@@ -36,9 +36,11 @@ def _capture(findings):
     """Run generate_dev_report with stdout captured; return printed text."""
     buf = StringIO()
     console = Console(file=buf, force_terminal=False, width=200)
-    with patch.object(mod, "Console", return_value=console):
-        with contextlib.redirect_stdout(StringIO()):
-            generate_dev_report(findings)
+    with (
+        patch.object(mod, "Console", return_value=console),
+        contextlib.redirect_stdout(StringIO()),
+    ):
+        generate_dev_report(findings)
     return buf.getvalue()
 
 

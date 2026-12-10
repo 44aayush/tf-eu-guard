@@ -35,7 +35,7 @@ def safe_git_env(keep_index: bool = False) -> dict[str, str]:
 
 def _git(repo: Path, *argv: str) -> str:
     try:
-        done = subprocess.run(
+        done = subprocess.run(  # noqa: S603
             safe_git_argv(repo, *argv),
             capture_output=True,
             text=True,

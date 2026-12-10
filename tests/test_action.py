@@ -45,10 +45,10 @@ def _find_bash() -> str | None:
     found = shutil.which("bash")
     if found:
         candidates.append(found)
-    for root in (os.environ.get("ProgramFiles"), os.environ.get("ProgramW6432")):
+    for root in (os.environ.get("ProgramFiles"), os.environ.get("ProgramW6432")):  # noqa: SIM112
         if root:
             candidates.append(str(Path(root) / "Git" / "bin" / "bash.exe"))
-    system32 = Path(os.environ.get("SystemRoot", r"C:\Windows")).resolve() / "System32"
+    system32 = Path(os.environ.get("SystemRoot", r"C:\Windows")).resolve() / "System32"  # noqa: SIM112
     for candidate in candidates:
         path = Path(candidate)
         if path.is_file() and path.resolve().parent != system32:
@@ -365,9 +365,24 @@ def _run_action(tmp_path, bash, no_gh=False, **extra):
         # A real gh may sit beside the coreutils, so PATH becomes symlinks to just the tools used.
         tools_dir = tmp_path / "tools"
         tools_dir.mkdir(exist_ok=True)
-        for (
-            tool
-        ) in "bash sh mktemp od tr head find ls cp rm id grep cat dirname seq readlink".split():
+        for tool in [
+            "bash",
+            "sh",
+            "mktemp",
+            "od",
+            "tr",
+            "head",
+            "find",
+            "ls",
+            "cp",
+            "rm",
+            "id",
+            "grep",
+            "cat",
+            "dirname",
+            "seq",
+            "readlink",
+        ]:
             found = shutil.which(tool)
             if found and not (tools_dir / tool).exists():
                 (tools_dir / tool).symlink_to(found)
@@ -397,11 +412,30 @@ def _run_action(tmp_path, bash, no_gh=False, **extra):
         "INPUT_JOB_SUMMARY": "true",
         **{
             f"INPUT_{n}": ""
-            for n in (
-                "UPLOAD_REPORTS UPLOAD_SARIF FAIL_ON_SEVERITY FAIL_ON_ANY FAIL_ON_SUPPRESSED FAIL_ON_UNMAPPED UNMAPPED_SEVERITY JSON_FORMAT "
-                "RESIDENCY_POLICY ALLOWED_REGIONS TIMEOUT CHECKOV_JSON OUTPUT_DIR OUTPUT_FILE "
-                "CONFIG TRUSTED_CONFIG WAIVERS TRUSTED_WAIVERS MAX_WAIVER_DAYS BASELINE TRUSTED_BASELINE DISCOVER_CONFIG"
-            ).split()
+            for n in [
+                "UPLOAD_REPORTS",
+                "UPLOAD_SARIF",
+                "FAIL_ON_SEVERITY",
+                "FAIL_ON_ANY",
+                "FAIL_ON_SUPPRESSED",
+                "FAIL_ON_UNMAPPED",
+                "UNMAPPED_SEVERITY",
+                "JSON_FORMAT",
+                "RESIDENCY_POLICY",
+                "ALLOWED_REGIONS",
+                "TIMEOUT",
+                "CHECKOV_JSON",
+                "OUTPUT_DIR",
+                "OUTPUT_FILE",
+                "CONFIG",
+                "TRUSTED_CONFIG",
+                "WAIVERS",
+                "TRUSTED_WAIVERS",
+                "MAX_WAIVER_DAYS",
+                "BASELINE",
+                "TRUSTED_BASELINE",
+                "DISCOVER_CONFIG",
+            ]
         },
     }
     env.update(extra)

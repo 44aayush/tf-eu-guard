@@ -93,7 +93,7 @@ def _output(*, extra_passed=(), resources=("aws_s3_bucket.b",)):
                     "file_path": path,
                     "file_line_range": [line, line + 1],
                 }
-                for r, path, line in zip(resources, ["/z.tf", "/a.tf"], [3, 9])
+                for r, path, line in zip(resources, ["/z.tf", "/a.tf"], [3, 9], strict=False)
             ],
             "skipped_checks": [],
         }

@@ -185,7 +185,7 @@ def load_registry_file(
     """
     with open(registry_path, encoding="utf-8") as f:
         try:
-            raw_registry = yaml.load(f, Loader=_UniqueKeyLoader)
+            raw_registry = yaml.load(f, Loader=_UniqueKeyLoader)  # noqa: S506
         except RegistryValidationError as exc:
             raise RegistryValidationError(f"{registry_path.name}: {exc}") from None
         except yaml.YAMLError as exc:

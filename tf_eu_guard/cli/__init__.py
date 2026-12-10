@@ -1,5 +1,6 @@
 """Public CLI entry point and compatibility exports."""
 
+import contextlib
 import sys
 from pathlib import Path
 
@@ -22,10 +23,8 @@ def _ensure_utf8_streams() -> None:
         encoding = (getattr(stream, "encoding", None) or "").lower().replace("_", "-")
         if encoding in ("utf-8", "utf8"):
             continue
-        try:
+        with contextlib.suppress(AttributeError, ValueError, OSError):
             stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
-        except (AttributeError, ValueError, OSError):
-            pass
 
 
 def main(registry_path: Path | None = None) -> int:

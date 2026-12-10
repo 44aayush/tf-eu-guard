@@ -178,22 +178,22 @@ def load_scan_findings(
             "--changed-since cannot be used with --checkov-json or --iac-type terraform_plan: "
             "finding paths cannot be matched to a checkout"
         )
-    if getattr(args, "var_files", None) or getattr(args, "download_external_modules", False):
-        if args.checkov_json or args.iac_type != "terraform":
-            raise InvalidInputError(
-                "--var-file and --download-external-modules are only valid with "
-                "--iac-type terraform and a live scan (not --checkov-json)"
-            )
+    if (getattr(args, "var_files", None) or getattr(args, "download_external_modules", False)) and (
+        args.checkov_json or args.iac_type != "terraform"
+    ):
+        raise InvalidInputError(
+            "--var-file and --download-external-modules are only valid with "
+            "--iac-type terraform and a live scan (not --checkov-json)"
+        )
     policy = getattr(args, "residency_policy", DEFAULT_POLICY)
     allowed = getattr(args, "allowed_regions", None)
-    if args.checkov_json:
-        if policy != DEFAULT_POLICY or allowed:
-            print(
-                "Warning: --residency-policy/--allowed-regions are ignored with "
-                "--checkov-json; the results were computed with the policy in "
-                "effect when Checkov ran.",
-                file=sys.stderr,
-            )
+    if args.checkov_json and (policy != DEFAULT_POLICY or allowed):
+        print(
+            "Warning: --residency-policy/--allowed-regions are ignored with "
+            "--checkov-json; the results were computed with the policy in "
+            "effect when Checkov ran.",
+            file=sys.stderr,
+        )
     extra_types = ("secrets",) if getattr(args, "secrets", False) else ()
     with allow_partial_results(getattr(args, "allow_partial", False)):
         if args.checkov_json:
@@ -313,7 +313,8 @@ def load_scan_findings(
     changed_ref = getattr(args, "changed_since", None)
     if changed_ref:
         scan_root = sarif_scan_root(args.path, args.iac_type)
-        assert scan_root is not None  # --changed-since without --checkov-json always has a path
+        if scan_root is None:
+            raise InvalidInputError("--changed-since needs a scan path")
         changed = changed_files(scan_root, changed_ref)
 
         def inside(file_path: str | None) -> bool:
