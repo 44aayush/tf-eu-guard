@@ -48,6 +48,8 @@ def _read_document(path: Path) -> Any:
         raise BaselineError(f"{path}: not UTF-8 text ({error})") from error
     except OSError as error:
         raise BaselineError(f"{path}: cannot be read ({error})") from error
+    except ValueError as error:
+        raise BaselineError(f"{path}: cannot be parsed ({error})") from error
     return document
 
 

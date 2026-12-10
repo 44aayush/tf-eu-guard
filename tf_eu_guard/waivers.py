@@ -91,6 +91,8 @@ def load_waivers(path: Path) -> list[Waiver]:
         raise  # exit 2 via the existing handler
     except OSError as error:
         raise WaiverError(f"{path}: cannot read waiver file: {error}") from error
+    except ValueError as error:
+        raise WaiverError(f"{path}: cannot read waiver file: {error}") from error
     try:
         data = yaml.load(text, Loader=_UniqueKeyLoader)  # noqa: S506 (SafeLoader subclass)
     except (yaml.YAMLError, RegistryValidationError) as error:

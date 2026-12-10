@@ -120,7 +120,7 @@ def allowed_regions_from_env(environ: Mapping[str, str], cloud: str = "aws") -> 
     sovereign partition, to an empty allowlist (nothing is allowed).
     """
     if cloud not in _CLOUDS:
-        raise InvalidInputError(f"unsupported cloud for a residency allowlist: {cloud!r}")
+        raise ValueError(f"unsupported cloud for a residency allowlist: {cloud!r}")
     eu_eea = _EU_EEA_BY_CLOUD.get(cloud, EU_EEA_REGIONS)
     strictest = EUSC_REGIONS if cloud == "aws" else frozenset()
     policy = (environ.get(POLICY_ENV_VAR) or "").strip().lower() or DEFAULT_POLICY

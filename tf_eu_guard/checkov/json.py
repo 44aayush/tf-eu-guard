@@ -163,7 +163,12 @@ def load_checkov_json(
                 f"Cannot read Checkov JSON input '{path}': {exc.strerror or exc}"
             ) from exc
 
-    data = json.loads(text)
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        raise
+    except ValueError as exc:
+        raise CheckovInputError(f"Checkov JSON input cannot be parsed: {exc}") from exc
     _check_parsing_errors(data)
     output = normalize_checkov_output(data, iac_type, extra_check_types)
     _warn_installed_version_mismatch(output)

@@ -317,7 +317,10 @@ def test_handle_scan_error_neutralises_checkov_stderr(capsys):
     assert "\x1b" not in err
 
 
-ALLOWED_BARE_VALUE_ERRORS = {("reporting/sarif_report.py", "_required_check_id")}
+ALLOWED_BARE_VALUE_ERRORS = {
+    ("reporting/sarif_report.py", "_required_check_id"),
+    ("residency.py", "allowed_regions_from_env"),
+}
 
 
 def test_bare_value_error_is_runtime_failure():
@@ -361,7 +364,7 @@ def test_no_bare_value_error_raised_outside_allowlist(repo_root):
     assert found <= ALLOWED_BARE_VALUE_ERRORS
 
 
-def test_malformed_user_files_still_exit_2(monkeypatch, tmp_path):
+def test_malformed_user_files_still_exit_2(monkeypatch, tmp_path, capsys):
     waivers = tmp_path / "waivers.yaml"
     waivers.write_text(
         "schema_version: 1\nwaivers:\n  - check_id: CKV_AWS_18\n    resource: aws_s3_bucket.logs\n"
@@ -369,15 +372,20 @@ def test_malformed_user_files_still_exit_2(monkeypatch, tmp_path):
         encoding="utf-8",
     )
     config = tmp_path / "config.yaml"
-    config.write_text("timeout: abc\n", encoding="utf-8")
+    config.write_text('waivers: "x\\0y"\n', encoding="utf-8")
     baseline = tmp_path / "baseline.json"
-    baseline.write_text(
-        json.dumps({"scan": {"timestamp": "not-a-time"}, "findings": "oops"}), encoding="utf-8"
+    baseline.write_text("[" + "9" * 5000 + "]", encoding="utf-8")
+    huge = tmp_path / "huge.json"
+    huge.write_text("9" * 5000, encoding="utf-8")
+    fixture = str(Path(FIXTURE).resolve())
+    base = ("--checkov-json", fixture, "--iac-type", "terraform")
+    cases = (
+        (base, "--waivers", waivers),
+        (base, "--config", config),
+        (base, "--baseline", baseline),
+        (("--checkov-json", str(huge), "--iac-type", "terraform"), "--config", None),
     )
-    base = ("--checkov-json", str(Path(FIXTURE).resolve()), "--iac-type", "terraform")
-    for flag, path in (
-        ("--waivers", waivers),
-        ("--config", config),
-        ("--baseline", baseline),
-    ):
-        assert run_cli(monkeypatch, tmp_path, *base, flag, str(path)) == EXIT_INVALID_INPUT
+    for arguments, flag, path in cases:
+        extra = (flag, str(path)) if path else ()
+        assert run_cli(monkeypatch, tmp_path, *arguments, *extra) == EXIT_INVALID_INPUT
+        assert "invalid input/configuration" in capsys.readouterr().err
