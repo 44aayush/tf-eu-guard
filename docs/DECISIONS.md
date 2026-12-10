@@ -131,9 +131,10 @@ The previous EUSC-only behaviour is `--residency-policy eusc`.
 standard library (`html` for escaping) into a single file with embedded CSS, no
 JavaScript and no external assets. There is no template engine, so the
 generator has no template-loading or packaging surface and the output can be
-attached to a ticket or opened offline. The auditor report is built only from
-*failed* Checkov checks that map to a control, so every article it shows has
-open findings. It never states that a control passes: the absence of a finding
-is explicitly not evidence of compliance (see
-[`limitations.md`](limitations.md)). Showing passed-check evidence is a
-planned feature ([`roadmap.md`](roadmap.md)), not current behaviour.
+attached to a ticket or opened offline. The auditor report's article sections
+are built only from *failed* Checkov checks that map to a control, so every
+article section has open findings. It never states that a control passes: the
+absence of a finding is explicitly not evidence of compliance (see
+[`limitations.md`](limitations.md)). A separate "Requirement evidence" table
+shows per-requirement counts of checks that ran, passed and failed, labelled as
+evidence and not a compliance score.

@@ -374,7 +374,7 @@ def render_scan_output(ctx: ReportContext) -> None:
 
 
 def check_evidence_dir(directory: Path) -> None:
-    """Refuse an existing file or non-empty directory (``ValueError``: exit 2)."""
+    """Refuse an existing file or non-empty directory (``InvalidInputError``: exit 2)."""
     if directory.is_file() or (directory.is_dir() and any(directory.iterdir())):
         raise InvalidInputError(
             f"--evidence-dir {directory} must not exist or must be an empty directory"

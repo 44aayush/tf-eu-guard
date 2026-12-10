@@ -33,9 +33,9 @@ The composite Action scans a checkout that, in pull requests, is controlled by t
 
 ### Untrusted checkout and configuration
 
-- **`action.yml::scan::Run tf-eu-guard scan (--no-discovery)`**: The scanned directory is attacker-controlled in pull requests, so its `.tf-eu-guard*.yaml` files are ignored (`--no-discovery`) unless discovery is opted in with `discover-config`. Marked in code with `# ADR-0008`. (C0126)
-- **`action.yml::scan::Run tf-eu-guard scan::trusted_real`**: The `trusted-config` path is resolved with `readlink -f` first, because a link outside the checkout can point into it. (C0127)
-- **`action.yml::scan::Run tf-eu-guard scan (trusted-config workspace check)`**: A trusted-config file inside the checkout is controlled by the pull request, so a resolved path under the physical workspace is rejected. (C0128)
+- **`action.yml::scan::Run tf-eu-guard scan (discover-config)`**: The scanned directory is attacker-controlled in pull requests. The CLI reads `.tf-eu-guard.yaml` and `.tf-eu-guard-waivers.yaml` from the scan root only with `--discover`, which is off by default, and the Action adds `--discover` only when the `discover-config` input is true (default `false`). Marked in code with `# ADR-0008`. (C0126)
+- **`action.yml::scan::Run tf-eu-guard scan::trusted_path`**: Every trusted file input (`trusted-config`, `trusted-waivers`, `trusted-baseline`) goes through `trusted_path`, which resolves the path with `readlink -f` first, because a link outside the checkout can point into it. (C0127)
+- **`action.yml::scan::Run tf-eu-guard scan::trusted_path (workspace check)`**: A trusted file inside the checkout is controlled by the pull request, so a resolved path under the physical workspace is rejected with exit 2. `trusted-config`, `trusted-waivers` and `trusted-baseline` are mounted read-only at `/trusted/config.yaml`, `/trusted/waivers.yaml` and `/trusted/baseline.json`, and each is exclusive with its workspace-relative counterpart (`config`, `waivers`, `baseline`). (C0128)
 - **`action.yml::scan::Run tf-eu-guard scan (commit detection)`**: `provenance.commit` is the HEAD of the scanned checkout. GITHUB_SHA is only the fallback, because it is not that commit under `pull_request_target` or a checkout with `ref:`, `repository:` or `path:`. git runs on the untrusted checkout with no fsmonitor and no hooks, and discovery stops at the workspace. (C0124)
 - **`action.yml::scan::Run tf-eu-guard scan::git_safe`**: Because the checkout is untrusted, `git_safe` unsets inherited git redirection variables (`GIT_DIR`, `GIT_WORK_TREE` and others), refuses bare repositories planted inside the checkout (`safe.bareRepository=explicit`), and accepts HEAD only when the repository top level is the workspace or inside it. (C0125)
 - **`tf_eu_guard/provenance.py::_COMMIT_ENV`**: `TF_EU_GUARD_COMMIT` is accepted only as a full git object id (SHA-1 or SHA-256). The Action passes its GITHUB_SHA in this variable. (C0684)
@@ -46,7 +46,7 @@ The composite Action scans a checkout that, in pull requests, is controlled by t
 - **`action.yml::scan::Run tf-eu-guard scan::out_rel`**: A user-supplied output location is mapped to a path under `/out`. A leading `$GITHUB_WORKSPACE/` (the workspace is mounted at its host path) or `/workspace/` (the old container path) is accepted as workspace-relative. Any other absolute path is rejected. (C0118)
 - **`action.yml::scan::Run tf-eu-guard scan::ws_rel`**: Inputs read from the read-only workspace mount get the same validation as `out_rel`, and map to the host path, which is also the container path. (C0120)
 - **`action.yml::scan::Run tf-eu-guard scan (output-file handling)`**: SARIF always lands in the workspace (default `tf-eu-guard.sarif`), not just on stdout, so later steps and the Code Scanning upload can consume it. (C0129)
-- **`action.yml::scan::Run tf-eu-guard scan (docker run flags)`**: Checkov evaluates Terraform expressions from untrusted code (asteval), so the container has no network (Checkov runs with `--skip-download`), a read-only root filesystem, no capabilities, no privilege escalation and a read-only workspace. Only `/tmp` (tmpfs) and `/out` are writable. The workspace is mounted at its host path so absolute runner paths in `path` and `checkov-json` resolve inside the container. `-e HOME=/tmp` is set because Python and Checkov need a writable HOME on a read-only root. `test_action_docker_run_is_hardened` checks the mounts and flags. Marked in code with `# ADR-0008`. (C0133, C0209, C0210)
+- **`action.yml::scan::Run tf-eu-guard scan (docker run flags)`**: Checkov evaluates Terraform expressions from untrusted code (asteval), so the container has no network (Checkov runs with `--skip-download`), a read-only root filesystem, no capabilities, no privilege escalation and a read-only workspace. Only `/tmp` (tmpfs) and `/out` are writable. When `$GITHUB_WORKSPACE/.git` is a directory and not a symlink, an empty tmpfs with mode `0555` is mounted over it, so code that escapes Checkov's expression evaluation cannot read the token `actions/checkout` persists in `.git/config`. A `.git` file (a worktree or submodule pointer) is not masked; `test_container_hides_workspace_git_dir` and `test_container_skips_git_tmpfs_for_git_file` (tests/test_action.py) pin both cases. The workspace is mounted at its host path so absolute runner paths in `path` and `checkov-json` resolve inside the container. `-e HOME=/tmp` is set because Python and Checkov need a writable HOME on a read-only root. `test_action_docker_run_is_hardened` checks the mounts and flags. Marked in code with `# ADR-0008`. (C0133, C0209, C0210)
 - **`action.yml::scan::Run tf-eu-guard scan (docker run)`**: The Python runner executes the installed Checkov package from a trusted directory (`trusted_checkov_workdir` in `tf_eu_guard/checkov/process.py`) and ignores `.checkov.yml` filters in the checkout. The mounted workspace is available only as the scan target. (C0130)
 
 ### Exit code and inputs
@@ -61,7 +61,7 @@ The composite Action scans a checkout that, in pull requests, is controlled by t
 - Every new early exit before the scan must leave `upload-reports` and `upload-sarif` false. `test_upload_conditions_use_normalised_boolean_outputs` checks the initial writes.
 - Anything copied from the container into the host (summary, counts, reports) must refuse symlinks and validate its format. Do not forward container output to `$GITHUB_OUTPUT` without a format check.
 - Messages that contain user-controlled file names must be percent-encoded, and the `::stop-commands::` bracket must stay around the container run.
-- Do not make the Action read configuration from the scanned checkout by default (`--no-discovery`), and keep `trusted-config` outside the physical workspace.
+- Do not make the Action read configuration or waivers from the scanned checkout by default: pass `--discover` only when `discover-config` is true (`test_action_passes_discover_only_when_enabled`). Keep `trusted-config`, `trusted-waivers` and `trusted-baseline` outside the physical workspace, and keep the `.git` tmpfs mask on the scan container (`test_container_hides_workspace_git_dir`).
 - Do not replace the commit detection with GITHUB_SHA alone; it is only the fallback.
 - The Action supports Linux runners only (GNU `cp --remove-destination`).
 
@@ -104,6 +104,7 @@ The composite Action scans a checkout that, in pull requests, is controlled by t
 # building the image from the action's own source. An explicit `image`
 # input (for example a @sha256 digest) is used as given and never falls back.
 ```
+Note: since 0.11.0 a full commit SHA ref is no longer a fallback case: it pulls `sha-<commit>` and is verified with `--source-digest` (see the image selection decision above).
 
 </details>
 

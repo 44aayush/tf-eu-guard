@@ -13,10 +13,10 @@ The tf-eu-guard CLI runs in CI pipelines and as a pre-commit hook, so exit codes
 ### Exit codes and error mapping
 
 - **`tf_eu_guard/constants.py::EXIT_OK, EXIT_FINDINGS, EXIT_INVALID_INPUT, EXIT_RUNTIME_FAILURE`**: The documented exit codes let a pipeline tell "the scan found blocking issues" apart from "the tool itself failed to run", which the old binary 0/1 exit conflated. 0: scan ran, no blocking findings. 1: scan ran, blocking findings found (`--fail-on-*` threshold met). 2: invalid invocation or configuration (bad flags, unusable Checkov JSON input, missing scan target, an output destination that cannot be written or encoded). 3: scanner or runtime failure (Checkov crashed or timed out, the shipped registry is malformed or failed to load, unexpected internal error). argparse's own rejection of bad flags also exits 2. (C0600)
-- **`tf_eu_guard/cli/errors.py::exit_code_for (RegistryValidationError)`**: The registry ships with the tool, so a malformed registry is a runtime failure (exit 3), not invalid user input. The `RegistryValidationError` check must come before the generic `ValueError` branch because it is a `ValueError` subclass. (C0566) Marked in code with `# ADR-0006`.
+- **`tf_eu_guard/cli/errors.py::exit_code_for (RegistryValidationError)`**: The registry ships with the tool, so a malformed registry is a runtime failure (exit 3), not invalid user input. `RegistryValidationError` is a `ValueError` subclass but not an `InvalidInputError`; `exit_code_for` checks it, together with `CheckovRuntimeError`, before the invalid-input types. (C0566) Marked in code with `# ADR-0006`.
 - **`tf_eu_guard/cli/errors.py::exit_code_for (UnicodeEncodeError)`**: A `UnicodeEncodeError` outside output writing is an internal bug, not invalid input, so it maps to the runtime failure code. (C0567, C0233)
-- **`tf_eu_guard/cli/errors.py::exit_code_for (ValueError)`**: Remaining `ValueError`s are raised by explicit argument validation (unsupported `iac_type`, wrong target kind, bad region list) and map to exit 2. (C0568)
-- **`tf_eu_guard/waivers.py::load_waivers`**: A missing waiver file re-raises `FileNotFoundError` so the existing handler maps it to exit 2. Other `OSError`s become `WaiverError`. (C0774)
+- **`tf_eu_guard/errors.py::InvalidInputError`**: Input and invocation errors (unsupported `iac_type`, wrong target kind, bad region list, unusable config, waiver, baseline or Checkov JSON input) raise `InvalidInputError`, a `ValueError` subclass, and map to exit 2. `ConfigError`, `BaselineError`, `WaiverError` and `CheckovInputError` derive from it. Any other `ValueError` is an internal bug and maps to exit 3. (C0568)
+- **`tf_eu_guard/waivers.py::load_waivers`**: A missing waiver file re-raises `FileNotFoundError` so the existing handler maps it to exit 2. Other `OSError`s and decode errors (`ValueError`, for example `UnicodeDecodeError`) become `WaiverError`. (C0774)
 
 ### Scan inputs and defaults
 
@@ -31,9 +31,9 @@ The tf-eu-guard CLI runs in CI pipelines and as a pre-commit hook, so exit codes
 ### Gating and suppression
 
 - **`tf_eu_guard/cli/gating.py::apply_scan_gate (fail-on-unmapped)`**: When `--fail-on-unmapped` is set, the unmapped-severity Fail line is not printed, because `--fail-on-unmapped` reports the same findings below and two Fail lines would be printed. (C0570)
-- **`tf_eu_guard/cli/gating.py::apply_scan_gate (unmapped notice)`**: Unmapped Checkov findings do not affect the gate unless `--unmapped-severity` counts them, because severity is registry-authored. When a gate is used this policy is surfaced in CI output. (C0571)
+- **`tf_eu_guard/cli/gating.py::apply_scan_gate (unmapped notice)`**: Unmapped Checkov findings do not affect the gate unless `--unmapped-severity` or `--fail-on-unmapped` counts them, because severity is registry-authored. When a severity gate is used without `--fail-on-unmapped`, this policy is surfaced in CI output. (C0571)
 - **`tf_eu_guard/models.py::EnrichedFinding.suppressed`**: Findings suppressed inline (`#checkov:skip=ID:reason` or `checkov.io/skip`) are reported but never counted as active findings. (C0682)
-- **`tests/test_t01_t07_gaps.py::test_k8s_skip_fail_on_suppressed_and_dev_report`**: Under the default gate, suppressed findings never fail the run: the exit is `EXIT_OK` when only suppressed findings match. `--fail-on-suppressed` opts in to failing on them (see also tests/test_suppressed.py). (C0479)
+- **`tests/test_t01_t07_gaps.py::test_k8s_skip_fail_on_suppressed_and_dev_report`**: Under the default gate, suppressed findings never fail the run: the exit is `EXIT_OK` when only suppressed findings match. `--fail-on-suppressed` opts in to failing on them (see also tests/test_suppressed.py). With `--baseline`, only suppressions the baseline does not already flag `suppressed` count. With `--fail-on-unmapped` or `--unmapped-severity` also set, suppressed unmapped findings count the same way (an array baseline records none). The Action's `fail-on-suppressed` input defaults to `auto`. (C0479)
 
 ### Baseline and requirement matrix
 
@@ -51,7 +51,7 @@ The tf-eu-guard CLI runs in CI pipelines and as a pre-commit hook, so exit codes
 ### Reports and output
 
 - **`tf_eu_guard/constants.py::OUTPUT_FORMATS`**: `--output all` writes the dev, security and auditor HTML files together (see `--output-dir`). `--output sarif` emits a SARIF 2.1.0 document to stdout for GitHub Code Scanning. (C0602)
-- **`tests/test_cli_scan.py::test_implicit_json_format_warns_once_for_all`**: `--output all` writes HTML reports only, never a JSON report, so it must not emit the implicit `--json-format` warning. (C0259)
+- **`tests/test_cli_scan.py::test_array_warning_not_printed_for_other_outputs`**: `--output all` writes HTML reports only, never a JSON report, so even with `--json-format array` it must not print the array deprecation warning. (C0259)
 - **`tests/test_suppressed.py::test_html_reports_list_suppressed and tests/test_t01_t07_gaps.py::test_framework_filter_applies_to_suppressed_in_every_format`**: The dev HTML report has no `--output` choice of its own (`--output dev` prints the terminal report) and is written only by `--output all`. Tests that need it run `--output all` with `--output-dir` and glob `dev_report_*.html`. (C0468, C0481)
 - **`tf_eu_guard/cli/reports.py::render_html_reports (destination)`**: `--output-file` overrides the destination only for a single format. With `--output all` every report goes to the output directory under its default name. (C0594)
 - **`tf_eu_guard/cli/reports.py::render_html_reports (parent directories)`**: Parent directories of a custom `--output-file` are created for HTML outputs too, so `--output-file` behaves the same across report formats. (C0595)
@@ -64,7 +64,7 @@ The tf-eu-guard CLI runs in CI pipelines and as a pre-commit hook, so exit codes
 ## Consequences
 
 - Do not change the meaning of exit codes 0 to 3 without revisiting this ADR; pipelines depend on telling findings (1) from tool failure (3) and bad input (2).
-- Keep `exit_code_for` ordering: `RegistryValidationError` before the generic `ValueError` branch. Tests: `test_exit_code_for_explicit_types` in tests/test_cli_errors.py.
+- Keep `RegistryValidationError` and `CheckovRuntimeError` mapped to exit 3 ahead of the invalid-input types, and raise `InvalidInputError`, not a bare `ValueError`, for user-input errors: a bare `ValueError` exits 3. Tests: `test_exit_code_for_explicit_types`, `test_bare_value_error_is_runtime_failure`, `test_registry_validation_error_stays_runtime_failure` and `test_no_bare_value_error_raised_outside_allowlist` in tests/test_cli_errors.py.
 - The pre-commit hook must keep `pass_filenames: false` and an entry and args that parse with no path; `test_hook_definition_wiring` in tests/test_precommit_hook.py enforces this.
 - Unmapped findings affect the gate only through `--unmapped-severity` or `--fail-on-unmapped`; do not make them count silently.
 - The requirement matrix must not depend on `--changed-since`; baseline matching must use every baseline key.
@@ -255,6 +255,7 @@ The tf-eu-guard CLI runs in CI pipelines and as a pre-commit hook, so exit codes
 # Remaining ValueErrors are raised by explicit argument validation
 # (unsupported iac_type, wrong target kind, bad region list).
 ```
+Note: superseded in 0.11.0. Only `InvalidInputError` and the listed input types map to exit 2; a bare `ValueError` exits 3 (see the decision above).
 
 </details>
 

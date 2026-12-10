@@ -25,12 +25,12 @@ publish.yml turns a version tag into a PyPI release, a GitHub release with an SB
 
 ### GHCR image
 
-- **`publish.yml::image`**: The job publishes the Action's container image to GHCR with SBOM and provenance attestations. action.yml pulls `ghcr.io/<owner>/tf-eu-guard:<action ref>` and falls back to a local build when the pull fails. The source comment names only the pull; action.yml now also falls back when the digest lookup or the attestation verification fails (see ADR-0008, C0114). (C0091)
+- **`publish.yml::image`**: The job publishes the Action's container image to GHCR with SBOM and provenance attestations. action.yml pulls `ghcr.io/<owner>/tf-eu-guard:<action ref>`, or `:sha-<commit>` when the action ref is a full commit SHA, and falls back to a local build when the pull fails. The source comment names only the pull; action.yml also falls back when the digest lookup or the attestation verification fails (see ADR-0008, C0114). (C0091)
 - **`publish.yml::image::Compute image name`**: The owner is lower-cased because GHCR repository names must be lower case. (C0097)
 - **`publish.yml::image::Build and push image by digest (untagged)`**: The image is built once and pushed by digest only; no tag points at it yet. A failed scan leaves an untagged digest in GHCR that no tag points to, and the tag is created only after the scan passes. Output syntax: https://docs.docker.com/build/exporters/image-registry/. Marked in code with `# ADR-0009`. (C0100)
 - **`publish.yml::image::Install trivy (pinned release, sha256-verified)`**: The trivy version and checksum must equal those in the `image-scan` job of ci.yml; `test_publish_trivy_pin_matches_ci` enforces it. Update both together from the release's checksums file. (C0102)
 - **`publish.yml::image::Scan the pushed digest for fixable HIGH and CRITICAL vulnerabilities`**: Trivy reads the registry credentials that `docker/login-action` wrote to the Docker config earlier in the job, so `TRIVY_USERNAME` and `TRIVY_PASSWORD` are not set. (C0103)
-- **`publish.yml::image::Tag the scanned digest`**: `imagetools create` copies a single-source image index unchanged, but wraps a single manifest in a new index (`--prefer-index` defaults to true). The build is an index only because `sbom` and `provenance` are on, and the next step (Verify the tag resolves to the scanned digest) catches any drift. (C0104)
+- **`publish.yml::image::Tag the scanned digest`**: `imagetools create` copies a single-source image index unchanged, but wraps a single manifest in a new index (`--prefer-index` defaults to true). The build is an index only because `sbom` and `provenance` are on, and the next step (Verify the tag resolves to the scanned digest) catches any drift. The step creates two tags, `<ref>` and `sha-<commit>` (the tagged commit), and the verify step checks that both resolve to the scanned digest. (C0104)
 
 ## Consequences
 
@@ -40,7 +40,7 @@ publish.yml turns a version tag into a PyPI release, a GitHub release with an SB
 - Do not tag the image before the trivy scan passes. Scan and tag by the pushed digest, and keep the verify step after `imagetools create`.
 - Change the trivy version and checksum in publish.yml and ci.yml together (`test_publish_trivy_pin_matches_ci`).
 - Keep the release venv outside the checkout (`RUNNER_TEMP`).
-- The GHCR tag layout (`<owner>/tf-eu-guard:<ref>`) is also what action.yml pulls and verifies (see ADR-0008); change both together.
+- The GHCR tag layout (`<owner>/tf-eu-guard:<ref>` and `<owner>/tf-eu-guard:sha-<commit>`) is also what action.yml pulls and verifies (see ADR-0008); change both together.
 
 ## Source comments
 

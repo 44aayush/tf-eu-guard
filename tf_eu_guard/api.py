@@ -41,8 +41,8 @@ def scan(
     ``discover=True`` a ``.tf-eu-guard.yaml`` in the scan root); ``no_config=True`` makes the
     keywords authoritative and also ignores ``config=``. Files in the scan root
     (``.tf-eu-guard.yaml``, ``.tf-eu-guard-waivers.yaml``) are read only with
-    ``discover=True``; ``no_discovery=True`` wins over it. An explicit ``config=`` or
-    ``waivers=`` always applies.
+    ``discover=True``; ``no_discovery=True`` wins over it. ``waivers=`` always applies, and so
+    does ``config=`` unless ``no_config=True``; a ``config=`` also turns waiver discovery off.
     """
     argv = ["scan"]
     if path is not None:

@@ -18,7 +18,7 @@ The repository carries developer tooling that has to stay aligned with CI and wi
 
 ### Generated and checked documentation
 
-- **`.github/workflows/ci.yml::test::Check documented mapping counts against the registries`**: Documented mapping counts are checked against the registry files by `tools/check_doc_counts.py`. Hand-typed counts drifted before (historical figures: docs said 38/44/30 while the registries held 116/23/22/24). The counts are regenerated from the registries instead. Today the check verifies AWS 189, Azure 25, GCP 25, Kubernetes 26, total 284. (C0053)
+- **`.github/workflows/ci.yml::test::Check documented mapping counts against the registries`**: Documented mapping counts are checked against the registry files by `tools/check_doc_counts.py`. Hand-typed counts drifted before (historical figures: docs said 38/44/30 while the registries held 116/23/22/24). The counts are regenerated from the registries instead. Today the check verifies AWS 189, Azure 25, GCP 24, Kubernetes 26, total 283. (C0053)
 - **`tools/check_doc_counts.py::compute_counts`**: The `tf_gdpr_32` count covers GDPR Art. 32(1) only: cloud entries that cite an "Art. 32" article. The Art. 44-only custom checks have their own row in the README scope table and are counted separately. (C0782)
 - **`tools/check_doc_counts.py::CHECKS`**: Each entry is (file, regex, expected, what-it-is). `expected` names one count key per capture group; a tuple means several keys in one documented sentence. The patterns mirror the docs wording, so rewording a documented line requires updating its pattern in the same commit. (C0785) Marked in code with `# ADR-0011`.
 - **`tools/check_doc_counts.py::CHECKS`**: The README scope-table patterns are anchored on the row label, so reordering columns cannot silently detach a number from its row. (C0787)
@@ -39,7 +39,7 @@ The repository carries developer tooling that has to stay aligned with CI and wi
 - **`tools/smoke_check.py (module import of `tf_eu_guard.constants`)`**: The script may run from any directory, so it puts the repo root on `sys.path` (as `conftest.py` does) before importing `SUPPORTED_IAC_TYPES`, the single source of truth for IaC types. (C0832)
 - **`tools/hook_smoke_dispatch.py (module import of `tf_eu_guard.constants`)`**: The hook puts the repo root on `sys.path` (as `conftest.py` does) so the IaC-type list has a single source of truth. (C0810)
 - **`tools/smoke_check.py::IAC_TYPE_FLAG`**: `terraform` is the CLI default, but the flag is passed explicitly so the invocation is self-documenting in any output. (C0835)
-- **`tools/smoke_check.py::_scan`**: The scan uses `--output json`, which prints findings on stdout. Without `--fail-on-*` flags the exit code is 0 even when findings exist. (C0836)
+- **`tools/smoke_check.py::_scan`**: The scan uses `--output json`, which prints the versioned JSON object on stdout. The count is the length of its `findings` array, and any other shape raises. Without `--fail-on-*` flags the exit code is 0 even when findings exist. (C0836)
 - **`tools/smoke_check.py::check_iac_type`**: This guards against a shipped bug where a code path silently returned nothing. `min` is a floor, so legitimate registry or check growth does not fail the guard. A vulnerable example must always yield at least one finding, even if the baseline `min` was set to 0 (the baselines file's "and > 0" contract). `expected` is reported for context only. (C0837)
 
 ### Smoke guard: failure reporting and the Claude Code hook

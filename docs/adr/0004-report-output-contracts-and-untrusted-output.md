@@ -308,6 +308,7 @@ tf-eu-guard writes the same findings as terminal text, JSON, SARIF, CSV, Markdow
 # goes to stderr so pipelines parsing stdout are unaffected while humans
 # still see it.
 ```
+Note: since 0.11.0 this applies only to the deprecated `--json-format array`; the default object carries unmapped findings in the document.
 
 </details>
 

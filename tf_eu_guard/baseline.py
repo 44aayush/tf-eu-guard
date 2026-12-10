@@ -118,8 +118,8 @@ def _unmapped_keys_of(document: Any, path: Path) -> frozenset[Key]:
 def load_baseline_suppressed(path: Path) -> frozenset[Key]:
     """Keys of the mapped entries a previous report flagged ``suppressed``.
 
-    Both layouts carry them: the array's entries, and the object's ``findings[]``
-    (and ``baselined[]``) entries. Unmapped entries are not read.
+    Both layouts carry them: the array's entries, and the object's ``findings[]``,
+    ``baselined[]`` and ``waived[]`` entries. Unmapped entries are not read.
     """
     document = _read_document(path)
     if isinstance(document, list):

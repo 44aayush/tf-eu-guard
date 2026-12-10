@@ -132,7 +132,9 @@ def _resource_locations(entity_type, conf):
 
 
 def _policy_result(found, global_key=None):
-    """PASSED if every location is allowlisted, FAILED otherwise, UNKNOWN if none."""
+    """FAILED for a global default or any location off the allowlist, PASSED if all are on it,
+    UNKNOWN if none.
+    """
     if global_key:
         return CheckResult.FAILED, [*found] or [global_key]
     if not found:
@@ -206,7 +208,9 @@ class GcpLocationPolicy(BaseResourceCheck):
         )
 
     def scan_resource_conf(self, conf):
-        """PASSED if every region/location/zone is allowlisted; FAILED on any other."""
+        """PASSED if every region/location/zone is allowlisted; FAILED on any other or on a
+        global default.
+        """
         found, global_key = _resource_locations(self.entity_type, conf)
         result, keys = _policy_result(found, global_key)
         self.evaluated_keys = keys
