@@ -131,6 +131,28 @@ def test_pre_push_fails_when_checker_errors(repo: Path):
     assert "baseline is not valid JSON" in result.stderr
 
 
+@pytest.mark.parametrize(
+    ("source", "worktree_exit", "expected"), [(BAD, 0, 1), (CLEAN, 1, 0)], ids=["looser", "strict"]
+)
+def test_pre_push_uses_the_pushed_checker(
+    repo: Path, source: str, worktree_exit: int, expected: int
+):
+    sha = _commit(repo, source)
+    _write(repo / "tools" / "check_comments.py", f"raise SystemExit({worktree_exit})\n")
+    result = _pre_push(repo, sha)
+    assert result.returncode == expected, result.stderr
+
+
+def test_pre_push_rejects_baseline_without_checker(repo: Path):
+    checker = repo / "tools" / "check_comments.py"
+    checker.unlink()
+    sha = _commit(repo, CLEAN)
+    shutil.copy(ROOT / "tools" / "check_comments.py", checker)
+    result = _pre_push(repo, sha)
+    assert result.returncode != 0
+    assert "check_comments.py" in result.stderr
+
+
 def test_pre_push_fails_on_unknown_object(repo: Path):
     _commit(repo, CLEAN)
     assert _pre_push(repo, "1" * 40).returncode != 0

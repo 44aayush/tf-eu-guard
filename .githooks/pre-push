@@ -31,8 +31,12 @@ check_ref() {
   snapshot="$(mktemp -d "$work/XXXXXX")" || return 1
   git archive --format=tar "$commit" >"$snapshot.tar" || return 1
   tar -x -f "$snapshot.tar" -C "$snapshot" || return 1
+  if [ ! -f "$snapshot/tools/check_comments.py" ]; then
+    echo "pre-push: $ref has a comment baseline but no tools/check_comments.py" >&2
+    return 1
+  fi
   echo "pre-push: running comment ratchet for $ref"
-  if ! "$PYTHON" tools/check_comments.py --root "$snapshot"; then
+  if ! "$PYTHON" "$snapshot/tools/check_comments.py" --root "$snapshot"; then
     echo "Remove the comments, or run /delete-comment <path> in Claude Code." >&2
     return 1
   fi
