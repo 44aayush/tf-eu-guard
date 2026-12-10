@@ -399,7 +399,7 @@ def _run_action(tmp_path, bash, no_gh=False, **extra):
             for n in (
                 "UPLOAD_REPORTS UPLOAD_SARIF FAIL_ON_SEVERITY FAIL_ON_ANY FAIL_ON_SUPPRESSED FAIL_ON_UNMAPPED UNMAPPED_SEVERITY JSON_FORMAT "
                 "RESIDENCY_POLICY ALLOWED_REGIONS TIMEOUT CHECKOV_JSON OUTPUT_DIR OUTPUT_FILE "
-                "CONFIG TRUSTED_CONFIG WAIVERS MAX_WAIVER_DAYS BASELINE DISCOVER_CONFIG"
+                "CONFIG TRUSTED_CONFIG WAIVERS TRUSTED_WAIVERS MAX_WAIVER_DAYS BASELINE TRUSTED_BASELINE DISCOVER_CONFIG"
             ).split()
         },
     }
@@ -736,6 +736,88 @@ def test_action_trusted_config_inside_workspace_is_exit_2(tmp_path):
     assert result.returncode == 2
     assert "::error::" in result.stderr
     assert argv == []
+
+
+def _trusted_file(tmp_path, name):
+    f = tmp_path / name
+    f.write_text("{}\n", encoding="utf-8")
+    return f
+
+
+def test_trusted_waivers_mounted_read_only(tmp_path):
+    bash = _bash_or_skip()
+    real = _trusted_file(tmp_path, "w.yaml")
+    result, argv, _ = _run_action(tmp_path, bash, INPUT_TRUSTED_WAIVERS=str(real))
+    assert result.returncode == 0, result.stderr
+    assert f"{real}:/trusted/waivers.yaml:ro" in argv
+    assert argv[argv.index("--waivers") + 1] == "/trusted/waivers.yaml"
+
+
+def test_trusted_baseline_mounted_read_only(tmp_path):
+    bash = _bash_or_skip()
+    real = _trusted_file(tmp_path, "b.json")
+    result, argv, _ = _run_action(tmp_path, bash, INPUT_TRUSTED_BASELINE=str(real))
+    assert result.returncode == 0, result.stderr
+    assert f"{real}:/trusted/baseline.json:ro" in argv
+    assert argv[argv.index("--baseline") + 1] == "/trusted/baseline.json"
+
+
+def test_trusted_waivers_inside_workspace_refused(tmp_path):
+    bash = _bash_or_skip()
+    (tmp_path / "ws").mkdir()
+    inside = _trusted_file(tmp_path / "ws", "w.yaml")
+    result, argv, _ = _run_action(tmp_path, bash, INPUT_TRUSTED_WAIVERS=str(inside))
+    assert result.returncode == 2
+    assert "trusted-waivers must be outside the workspace" in result.stderr
+    assert argv == []
+
+
+def test_trusted_baseline_symlink_into_workspace_refused(tmp_path):
+    bash = _bash_or_skip()
+    (tmp_path / "ws").mkdir()
+    inside = _trusted_file(tmp_path / "ws", "b.json")
+    link = tmp_path / "link.json"
+    link.symlink_to(inside)
+    result, argv, _ = _run_action(tmp_path, bash, INPUT_TRUSTED_BASELINE=str(link))
+    assert result.returncode == 2
+    assert "trusted-baseline must be outside the workspace" in result.stderr
+    assert argv == []
+
+
+@pytest.mark.parametrize(
+    "plain, trusted", [("WAIVERS", "TRUSTED_WAIVERS"), ("BASELINE", "TRUSTED_BASELINE")]
+)
+def test_plain_and_trusted_inputs_conflict(tmp_path, plain, trusted):
+    bash = _bash_or_skip()
+    real = _trusted_file(tmp_path, "t.file")
+    result, argv, _ = _run_action(
+        tmp_path, bash, **{f"INPUT_{plain}": "x", f"INPUT_{trusted}": str(real)}
+    )
+    name = plain.lower()
+    assert result.returncode == 2
+    assert f"::error::Set only one of {name} and trusted-{name}" in result.stderr
+    assert argv == []
+
+
+def test_trusted_config_messages_unchanged(tmp_path):
+    bash = _bash_or_skip()
+    (tmp_path / "ws").mkdir()
+    inside = _trusted_file(tmp_path / "ws", "c.yaml")
+    result, _, _ = _run_action(tmp_path, bash, INPUT_TRUSTED_CONFIG="c.yaml")
+    assert (
+        "::error::trusted-config must be an absolute path to an existing file (no ':' or ','): c.yaml"
+        in result.stderr
+    )
+    result, _, _ = _run_action(tmp_path, bash, INPUT_TRUSTED_CONFIG=str(inside))
+    assert (
+        f"::error::trusted-config must be outside the workspace (the checkout is attacker-controlled in pull requests): {inside}"
+        in result.stderr
+    )
+    dangling = tmp_path / "dangling.yaml"
+    dangling.symlink_to(tmp_path / "nowhere")
+    result, _, _ = _run_action(tmp_path, bash, INPUT_TRUSTED_CONFIG=str(dangling))
+    assert result.returncode == 2
+    assert "::error::trusted-config must be an absolute path to an existing file" in result.stderr
 
 
 def _assert_copy_back_refused(tmp_path, result, gh_output, outside_file):

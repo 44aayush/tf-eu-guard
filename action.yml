@@ -102,7 +102,11 @@ inputs:
     required: false
     default: ''
   waivers:
-    description: 'Workspace-relative path to a waivers file, passed as --waivers'
+    description: 'Workspace-relative path to a waivers file, passed as --waivers. It lives in the scanned checkout, so a pull request can change it; use trusted-waivers to prevent that. Cannot be combined with trusted-waivers'
+    required: false
+    default: ''
+  trusted-waivers:
+    description: 'Absolute path, outside the scanned checkout and the workspace (resolved with readlink -f), to a waivers file, for example a copy of the base-branch file in RUNNER_TEMP. It is mounted read-only at /trusted/waivers.yaml and passed as --waivers. Cannot be combined with waivers'
     required: false
     default: ''
   max-waiver-days:
@@ -110,7 +114,11 @@ inputs:
     required: false
     default: ''
   baseline:
-    description: 'Workspace-relative path to a baseline file, passed as --baseline'
+    description: 'Workspace-relative path to a baseline file, passed as --baseline. It lives in the scanned checkout, so a pull request can change it; use trusted-baseline to prevent that. Cannot be combined with trusted-baseline'
+    required: false
+    default: ''
+  trusted-baseline:
+    description: 'Absolute path, outside the scanned checkout and the workspace (resolved with readlink -f), to a baseline file, for example a copy of the base-branch file in RUNNER_TEMP. It is mounted read-only at /trusted/baseline.json and passed as --baseline. Cannot be combined with baseline'
     required: false
     default: ''
   discover-config:
@@ -190,8 +198,10 @@ runs:
         INPUT_CONFIG: ${{ inputs.config }}
         INPUT_TRUSTED_CONFIG: ${{ inputs.trusted-config }}
         INPUT_WAIVERS: ${{ inputs.waivers }}
+        INPUT_TRUSTED_WAIVERS: ${{ inputs.trusted-waivers }}
         INPUT_MAX_WAIVER_DAYS: ${{ inputs.max-waiver-days }}
         INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_TRUSTED_BASELINE: ${{ inputs.trusted-baseline }}
         INPUT_JOB_SUMMARY: ${{ inputs.job-summary }}
         INPUT_DISCOVER_CONFIG: ${{ inputs.discover-config }}
         ACTION_PATH: ${{ github.action_path }}
@@ -435,39 +445,50 @@ runs:
           config_path="$(ws_rel "$INPUT_CONFIG")" || exit 2
           args+=(--config "$config_path")
         fi
-        if [ -n "$INPUT_TRUSTED_CONFIG" ]; then
-          case "$INPUT_TRUSTED_CONFIG" in
-            /*:*|*,*) trusted_ok=false ;;
-            /*) trusted_ok=true ;;
-            *) trusted_ok=false ;;
+        trusted_path() {
+          local name="$1" value="$2" real ws_phys ok=false
+          case "$value" in
+            /*:*|*,*) ok=false ;;
+            /*) ok=true ;;
           esac
-          if [ "$trusted_ok" != true ] || [ ! -f "$INPUT_TRUSTED_CONFIG" ]; then
-            echo "::error::trusted-config must be an absolute path to an existing file (no ':' or ','): $INPUT_TRUSTED_CONFIG" >&2
-            exit 2
+          if [ "$ok" != true ] || [ ! -f "$value" ]; then
+            echo "::error::$name must be an absolute path to an existing file (no ':' or ','): $value" >&2
+            return 2
           fi
-          # Resolve symlinks first: a link outside the checkout can point into it.
-          trusted_real="$(readlink -f "$INPUT_TRUSTED_CONFIG")"
-          case "$trusted_real" in
-            *:*|*,*) trusted_real="" ;;
+          real="$(readlink -f "$value")"
+          case "$real" in
+            *:*|*,*) real="" ;;
           esac
-          if [ -z "$trusted_real" ] || [ ! -f "$trusted_real" ]; then
-            echo "::error::trusted-config must resolve to an existing file (no ':' or ','): $INPUT_TRUSTED_CONFIG" >&2
-            exit 2
+          if [ -z "$real" ] || [ ! -f "$real" ]; then
+            echo "::error::$name must resolve to an existing file (no ':' or ','): $value" >&2
+            return 2
           fi
-          # A file inside the checkout is controlled by the pull request.
           ws_phys="$(cd "$GITHUB_WORKSPACE" && pwd -P)"
-          case "$trusted_real" in
+          case "$real" in
             "$ws_phys"/*)
-              echo "::error::trusted-config must be outside the workspace (the checkout is attacker-controlled in pull requests): $INPUT_TRUSTED_CONFIG" >&2
-              exit 2
+              echo "::error::$name must be outside the workspace (the checkout is attacker-controlled in pull requests): $value" >&2
+              return 2
               ;;
           esac
+          printf '%s\n' "$real"
+        }
+        if [ -n "$INPUT_TRUSTED_CONFIG" ]; then
+          trusted_real="$(trusted_path trusted-config "$INPUT_TRUSTED_CONFIG")" || exit 2
           mounts+=(-v "$trusted_real:/trusted/config.yaml:ro")
           args+=(--config /trusted/config.yaml)
+        fi
+        if [ -n "$INPUT_WAIVERS" ] && [ -n "$INPUT_TRUSTED_WAIVERS" ]; then
+          echo "::error::Set only one of waivers and trusted-waivers" >&2
+          exit 2
         fi
         if [ -n "$INPUT_WAIVERS" ]; then
           waivers_path="$(ws_rel "$INPUT_WAIVERS")" || exit 2
           args+=(--waivers "$waivers_path")
+        fi
+        if [ -n "$INPUT_TRUSTED_WAIVERS" ]; then
+          trusted_waivers="$(trusted_path trusted-waivers "$INPUT_TRUSTED_WAIVERS")" || exit 2
+          mounts+=(-v "$trusted_waivers:/trusted/waivers.yaml:ro")
+          args+=(--waivers /trusted/waivers.yaml)
         fi
         if [ -n "$INPUT_MAX_WAIVER_DAYS" ]; then
           case "$INPUT_MAX_WAIVER_DAYS" in
@@ -478,9 +499,18 @@ runs:
           esac
           args+=(--max-waiver-days "$INPUT_MAX_WAIVER_DAYS")
         fi
+        if [ -n "$INPUT_BASELINE" ] && [ -n "$INPUT_TRUSTED_BASELINE" ]; then
+          echo "::error::Set only one of baseline and trusted-baseline" >&2
+          exit 2
+        fi
         if [ -n "$INPUT_BASELINE" ]; then
           baseline_path="$(ws_rel "$INPUT_BASELINE")" || exit 2
           args+=(--baseline "$baseline_path")
+        fi
+        if [ -n "$INPUT_TRUSTED_BASELINE" ]; then
+          trusted_baseline="$(trusted_path trusted-baseline "$INPUT_TRUSTED_BASELINE")" || exit 2
+          mounts+=(-v "$trusted_baseline:/trusted/baseline.json:ro")
+          args+=(--baseline /trusted/baseline.json)
         fi
         # SARIF always lands in the workspace (not just stdout) so later
         # steps — and the Code Scanning upload below — can consume it.

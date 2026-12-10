@@ -531,8 +531,10 @@ Action inputs mirror the scan options:
 | `config` | `--config` (workspace-relative path) | empty |
 | `trusted-config` | `--config` (absolute path outside the checkout) | empty |
 | `waivers` | `--waivers` (workspace-relative path) | empty |
+| `trusted-waivers` | `--waivers` (absolute path outside the checkout) | empty |
 | `max-waiver-days` | `--max-waiver-days` (whole number of days) | empty (no limit) |
 | `baseline` | `--baseline` (workspace-relative path) | empty |
+| `trusted-baseline` | `--baseline` (absolute path outside the checkout) | empty |
 | `discover-config` | read `.tf-eu-guard.yaml` and `.tf-eu-guard-waivers.yaml` from the scanned directory (passes `--discover`) | `false` |
 | `job-summary` | append the Markdown summary to the job summary | `true` |
 
@@ -542,17 +544,21 @@ review, whereas `trusted-config` points at a file outside the workspace, mounted
 into the container, and the checkout's `.tf-eu-guard.yaml` and `.tf-eu-guard-waivers.yaml` are ignored.
 Keep a trusted config self-contained: inline settings and `severity_overrides` only. Only the file
 itself is mounted, at `/trusted/config.yaml`, so any file it references (`waivers`, `registry_dirs`,
-`var_files`) must be in the workspace, which means the pull request controls that file. The same
-holds for the `waivers` and `baseline` inputs. Inline `checkov:skip` comments in the pull request
+`var_files`) must be in the workspace, which means the pull request controls that file. The
+`waivers` and `baseline` inputs are read from the checkout too; use `trusted-waivers` and `trusted-baseline` instead
+(same rules as `trusted-config`: absolute, outside the workspace, mounted read-only at `/trusted/waivers.yaml` and
+`/trusted/baseline.json`). Inline `checkov:skip` comments in the pull request
 still remove findings from the gate unless `fail-on-suppressed` is set.
 `trusted-config` must be outside the workspace (it is resolved with `readlink -f`), so a separate
 checkout of the protected branch does not work. Copy the base-branch config out instead.
-Set only one of `config` and `trusted-config`.
+Set only one of `config` and `trusted-config`, one of `waivers` and `trusted-waivers`, and one of `baseline` and
+`trusted-baseline`.
 
 Since 0.10 the Action does not auto-discover `.tf-eu-guard.yaml` or `.tf-eu-guard-waivers.yaml` in the scanned
 directory: it passes `--discover` only when `discover-config` is `true`, because a pull request controls those
 files (the CLI itself also ignores them unless `--discover` is given). In `pull_request` workflows supply settings only through `trusted-config`: the `config`, `waivers`
-and `baseline` inputs are read from the checkout and are just as pull-request-controlled. With
+and `baseline` inputs are read from the checkout and are just as pull-request-controlled; use `trusted-waivers` and
+`trusted-baseline` for those. With
 `discover-config: true` plus `trusted-config`, the explicit config is used and waiver discovery is
 disabled (an explicit `--config` turns it off), so the trusted config wins.
 
@@ -564,6 +570,18 @@ disabled (an explicit `--config` turns it off), so the trusted config wins.
 - uses: 44aayush/tf-eu-guard@v0.10.2
   with:
     trusted-config: ${{ runner.temp }}/tf-eu-guard.yaml
+```
+
+The same pattern works for the other two:
+
+```yaml
+- run: |
+    git show origin/main:.tf-eu-guard-waivers.yaml > "$RUNNER_TEMP/waivers.yaml"
+    git show origin/main:.tf-eu-guard-baseline.json > "$RUNNER_TEMP/baseline.json"
+- uses: 44aayush/tf-eu-guard@v0.10.2
+  with:
+    trusted-waivers: ${{ runner.temp }}/waivers.yaml
+    trusted-baseline: ${{ runner.temp }}/baseline.json
 ```
 
 Outputs: `exit-code`, plus the finding counts `critical`, `high`, `medium`, `low`,

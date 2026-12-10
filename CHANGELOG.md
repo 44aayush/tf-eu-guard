@@ -10,6 +10,12 @@ release point.
 
 ## [Unreleased]
 
+### Added
+
+- Action inputs `trusted-waivers` and `trusted-baseline`: absolute paths outside the workspace (resolved with `readlink -f`), mounted
+  read-only at `/trusted/waivers.yaml` and `/trusted/baseline.json` and passed as `--waivers` and `--baseline`, so a pull request cannot
+  change them. Each is exclusive with its workspace-relative counterpart (F-03).
+
 ### Changed
 
 - Config and waiver discovery is now opt-in. The CLI reads `.tf-eu-guard.yaml` and `.tf-eu-guard-waivers.yaml` from the scan root
