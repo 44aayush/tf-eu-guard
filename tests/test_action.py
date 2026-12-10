@@ -118,7 +118,7 @@ def test_action_e2e_covers_custom_single_html_destination():
 def test_action_exposes_fail_on_suppressed_and_residency_inputs():
     text = ACTION.read_text(encoding="utf-8")
     inputs = yaml.safe_load(text)["inputs"]
-    assert inputs["fail-on-suppressed"]["default"] == "false"
+    assert inputs["fail-on-suppressed"]["default"] == "auto"
     assert inputs["residency-policy"]["default"] == "eu-eea"
     assert inputs["allowed-regions"]["default"] == ""
     assert "INPUT_FAIL_ON_SUPPRESSED: ${{ inputs.fail-on-suppressed }}" in text
@@ -654,6 +654,38 @@ def test_action_rejects_dotdot_and_outside_paths(tmp_path, name):
         assert result.returncode == 2
         assert "::error::" in result.stderr
         assert argv == []
+
+
+@pytest.mark.parametrize(
+    "event,value,expected",
+    [
+        ("pull_request", None, True),
+        ("pull_request", "auto", True),
+        ("pull_request_target", None, True),
+        ("push", None, False),
+        ("push", "auto", False),
+        ("pull_request", "false", False),
+        ("push", "true", True),
+    ],
+)
+def test_fail_on_suppressed_auto(tmp_path, event, value, expected):
+    bash = _bash_or_skip()
+    extra = {"GITHUB_EVENT_NAME": event}
+    if value is not None:
+        extra["INPUT_FAIL_ON_SUPPRESSED"] = value
+    result, argv, _ = _run_action(tmp_path, bash, **extra)
+    assert result.returncode == 0, result.stderr
+    assert ("--fail-on-suppressed" in argv) == expected
+
+
+def test_fail_on_suppressed_rejects_unknown_value(tmp_path):
+    bash = _bash_or_skip()
+    result, argv, _ = _run_action(
+        tmp_path, bash, GITHUB_EVENT_NAME="pull_request", INPUT_FAIL_ON_SUPPRESSED="maybe"
+    )
+    assert result.returncode == 2
+    assert "::error::fail-on-suppressed must be auto, true or false" in result.stderr
+    assert argv == []
 
 
 def test_action_rejects_dotdot_in_waivers_input(tmp_path):

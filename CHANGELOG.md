@@ -18,6 +18,11 @@ release point.
 
 ### Changed
 
+- Action input `fail-on-suppressed` now defaults to `auto` (was `false`): with `auto` or an empty value it passes `--fail-on-suppressed` on
+  `pull_request` and `pull_request_target` events only; `true`, `1` or `yes` always passes it, `false`, `0` or `no` never does, and any other
+  value fails with exit 2 (F-01).
+  - Upgrade note: pull requests that add an inline `checkov:skip` now fail the Action. To accept existing skips, record them in a
+    baseline passed through `trusted-baseline`, or set `fail-on-suppressed: false`.
 - `--fail-on-suppressed` together with `--baseline` now counts only mapped findings whose inline suppression is not already
   flagged `suppressed` in the baseline (array or object report), so a repository with existing `checkov:skip` lines fails only on
   new ones. Without `--baseline` nothing changes; reports, SARIF and counts still list every suppressed finding (F-01).

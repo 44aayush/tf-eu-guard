@@ -42,9 +42,9 @@ inputs:
     required: false
     default: 'false'
   fail-on-suppressed:
-    description: 'Fail the workflow when any mapped finding is suppressed by an inline checkov:skip comment (true, 1 or yes, any case; mirrors --fail-on-suppressed)'
+    description: 'Fail the workflow when a mapped finding is suppressed by an inline checkov:skip comment; with a baseline only suppressions not in the baseline count. auto (default, or empty) enables it on pull_request and pull_request_target events only; true, 1 or yes always enables it; false, 0 or no disables it (mirrors --fail-on-suppressed)'
     required: false
-    default: 'false'
+    default: 'auto'
   fail-on-unmapped:
     description: 'Fail the workflow when any active Checkov finding has no EU mapping; with a baseline only unmapped findings not in the baseline count (true, 1 or yes, any case; mirrors --fail-on-unmapped)'
     required: false
@@ -353,7 +353,20 @@ runs:
         if is_true "$INPUT_FAIL_ON_ANY"; then
           args+=(--fail-on-any)
         fi
+        fail_on_suppressed=false
         if is_true "$INPUT_FAIL_ON_SUPPRESSED"; then
+          fail_on_suppressed=true
+        elif is_false "$INPUT_FAIL_ON_SUPPRESSED"; then
+          fail_on_suppressed=false
+        elif [ -z "$INPUT_FAIL_ON_SUPPRESSED" ] || [ "$INPUT_FAIL_ON_SUPPRESSED" = auto ]; then
+          case "${GITHUB_EVENT_NAME:-}" in
+            pull_request|pull_request_target) fail_on_suppressed=true ;;
+          esac
+        else
+          echo "::error::fail-on-suppressed must be auto, true or false" >&2
+          exit 2
+        fi
+        if [ "$fail_on_suppressed" = true ]; then
           args+=(--fail-on-suppressed)
         fi
         if is_true "$INPUT_FAIL_ON_UNMAPPED"; then

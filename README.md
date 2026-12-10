@@ -517,7 +517,7 @@ Action inputs mirror the scan options:
 | `framework` | `--framework` | `all` |
 | `fail-on-severity` | `--fail-on-severity` | `HIGH` |
 | `fail-on-any` | `--fail-on-any` | `false` |
-| `fail-on-suppressed` | `--fail-on-suppressed` | `false` |
+| `fail-on-suppressed` | `--fail-on-suppressed` | `auto` |
 | `fail-on-unmapped` | `--fail-on-unmapped` | `false` |
 | `unmapped-severity` | `--unmapped-severity` | empty |
 | `json-format` | `--json-format` (`array` or `object`) | empty |
@@ -551,7 +551,10 @@ itself is mounted, at `/trusted/config.yaml`, so any file it references (`waiver
 `waivers` and `baseline` inputs are read from the checkout too; use `trusted-waivers` and `trusted-baseline` instead
 (same rules as `trusted-config`: absolute, outside the workspace, mounted read-only at `/trusted/waivers.yaml` and
 `/trusted/baseline.json`). Inline `checkov:skip` comments in the pull request
-still remove findings from the gate unless `fail-on-suppressed` is set.
+still remove findings from the gate unless `fail-on-suppressed` applies. It defaults to `auto`: on `pull_request` and
+`pull_request_target` events a pull request that adds an inline `checkov:skip` fails the Action, and other events do not gate on
+suppressions. Set `true` or `false` to override. To accept existing skips, record them in a baseline passed through
+`trusted-baseline`; only suppressions the baseline does not already hold count.
 `trusted-config` must be outside the workspace (it is resolved with `readlink -f`), so a separate
 checkout of the protected branch does not work. Copy the base-branch config out instead.
 Set only one of `config` and `trusted-config`, one of `waivers` and `trusted-waivers`, and one of `baseline` and
