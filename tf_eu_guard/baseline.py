@@ -128,7 +128,7 @@ def load_baseline_suppressed(path: Path) -> frozenset[Key]:
         raw: list[Any] = document
     elif isinstance(document, dict):
         raw = []
-        for name in ("findings", "baselined"):
+        for name in ("findings", "baselined", "waived"):
             items = document.get(name, [])
             if isinstance(items, list):
                 raw.extend(items)

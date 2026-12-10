@@ -558,6 +558,8 @@ def test_load_baseline_suppressed_reads_array_and_object(tmp_path):
     assert load_baseline_suppressed(_write(tmp_path, "o.json", obj)) == expected
     known = {"findings": [], "baselined": [_entry("CKV_AWS_18", suppressed=True)]}
     assert load_baseline_suppressed(_write(tmp_path, "k.json", known)) == expected
+    waived = {"findings": [], "waived": [_entry("CKV_AWS_18", suppressed=True)]}
+    assert load_baseline_suppressed(_write(tmp_path, "w.json", waived)) == expected
 
 
 def _skipped_only(repo_root, tmp_path):
