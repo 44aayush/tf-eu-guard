@@ -190,10 +190,9 @@ REQUIREMENTS: tuple[dict, ...] = (
         category=CoverageCategory.PARTIAL,
         rationale=(
             "The article covers multi-factor authentication and secured "
-            "voice, video, text and emergency communications. The mapped "
-            "checks evaluate only a narrow slice: client certificates, basic "
-            "authentication and TLS or legacy-protocol settings on "
-            "infrastructure. MFA enrolment and enforcement for people, and "
+            "voice, video, text and emergency communications. The one mapped "
+            "check evaluates only a narrow slice: client-certificate "
+            "enforcement on Azure App Service. MFA enrolment and enforcement for people, and "
             "the security of voice, video, messaging and emergency "
             "communication systems, are outside what IaC shows."
         ),

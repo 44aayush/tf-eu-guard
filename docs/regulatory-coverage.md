@@ -99,7 +99,7 @@ Mapped checks (69): `CKV2_AWS_12`, `CKV2_AWS_40`, `CKV2_AWS_41`, `CKV2_AWS_5`, `
 
 ◐ **Partial**
 
-The article covers multi-factor authentication and secured voice, video, text and emergency communications. The mapped checks evaluate only a narrow slice: client certificates, basic authentication and TLS or legacy-protocol settings on infrastructure. MFA enrolment and enforcement for people, and the security of voice, video, messaging and emergency communication systems, are outside what IaC shows.
+The article covers multi-factor authentication and secured voice, video, text and emergency communications. The one mapped check evaluates only a narrow slice: client-certificate enforcement on Azure App Service. MFA enrolment and enforcement for people, and the security of voice, video, messaging and emergency communication systems, are outside what IaC shows.
 
 Mapped checks (1): `CKV_AZURE_17`.
 
