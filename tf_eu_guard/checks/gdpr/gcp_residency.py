@@ -61,6 +61,11 @@ def _first_block(value):
     return value if isinstance(value, dict) else {}
 
 
+def _has_block(value):
+    """True when a nested block is present: plan JSON lists absent blocks as empty lists."""
+    return isinstance(value, list) and any(isinstance(item, dict) for item in value)
+
+
 def _is_truthy(value):
     value = unwrap_checkov_scalar(value)
     return value is True or (isinstance(value, str) and value.strip().lower() == "true")
@@ -85,7 +90,9 @@ def _secret_locations(conf):
             found[f"replication.user_managed.replicas[{index}].location"] = normalise_gcp_location(
                 value
             )
-    is_global = "auto" in replication or _is_truthy(replication.get("automatic")) or not found
+    is_global = (
+        _has_block(replication.get("auto")) or _is_truthy(replication.get("automatic")) or not found
+    )
     return found, is_global
 
 

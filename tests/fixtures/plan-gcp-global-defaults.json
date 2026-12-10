@@ -1,0 +1,162 @@
+{
+ "format_version": "1.2",
+ "terraform_version": "1.9.0",
+ "planned_values": {
+  "root_module": {
+   "resources": [
+    {
+     "address": "google_secret_manager_secret.s",
+     "mode": "managed",
+     "type": "google_secret_manager_secret",
+     "name": "s",
+     "provider_name": "registry.terraform.io/hashicorp/google",
+     "schema_version": 0,
+     "values": {
+      "secret_id": "s",
+      "labels": null,
+      "annotations": null,
+      "expire_time": null,
+      "ttl": null,
+      "version_aliases": null,
+      "version_destroy_ttl": null,
+      "rotation": [],
+      "topics": [],
+      "replication": [
+       {
+        "auto": [],
+        "user_managed": [
+         {
+          "replicas": [
+           {
+            "location": "europe-west1",
+            "customer_managed_encryption": []
+           },
+           {
+            "location": "europe-west4",
+            "customer_managed_encryption": []
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "address": "google_pubsub_topic.t",
+     "mode": "managed",
+     "type": "google_pubsub_topic",
+     "name": "t",
+     "provider_name": "registry.terraform.io/hashicorp/google",
+     "schema_version": 0,
+     "values": {
+      "name": "t",
+      "kms_key_name": null,
+      "labels": null,
+      "message_retention_duration": null,
+      "schema_settings": [],
+      "ingestion_data_source_settings": [],
+      "message_storage_policy": [
+       {
+        "allowed_persistence_regions": [
+         "europe-west1"
+        ],
+        "enforce_in_transit": false
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ "resource_changes": [
+  {
+   "address": "google_secret_manager_secret.s",
+   "mode": "managed",
+   "type": "google_secret_manager_secret",
+   "name": "s",
+   "provider_name": "registry.terraform.io/hashicorp/google",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "secret_id": "s",
+     "labels": null,
+     "annotations": null,
+     "expire_time": null,
+     "ttl": null,
+     "version_aliases": null,
+     "version_destroy_ttl": null,
+     "rotation": [],
+     "topics": [],
+     "replication": [
+      {
+       "auto": [],
+       "user_managed": [
+        {
+         "replicas": [
+          {
+           "location": "europe-west1",
+           "customer_managed_encryption": []
+          },
+          {
+           "location": "europe-west4",
+           "customer_managed_encryption": []
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "address": "google_pubsub_topic.t",
+   "mode": "managed",
+   "type": "google_pubsub_topic",
+   "name": "t",
+   "provider_name": "registry.terraform.io/hashicorp/google",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "t",
+     "kms_key_name": null,
+     "labels": null,
+     "message_retention_duration": null,
+     "schema_settings": [],
+     "ingestion_data_source_settings": [],
+     "message_storage_policy": [
+      {
+       "allowed_persistence_regions": [
+        "europe-west1"
+       ],
+       "enforce_in_transit": false
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "configuration": {
+  "provider_config": {
+   "google": {
+    "name": "google",
+    "full_name": "registry.terraform.io/hashicorp/google",
+    "expressions": {
+     "region": {
+      "constant_value": "europe-west1"
+     }
+    }
+   }
+  },
+  "root_module": {
+   "resources": []
+  }
+ }
+}
