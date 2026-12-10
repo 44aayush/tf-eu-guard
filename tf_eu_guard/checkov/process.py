@@ -6,7 +6,7 @@ import re
 import subprocess
 import sys
 import sysconfig
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -249,10 +249,10 @@ _TOOLING_DIRECTORIES = frozenset(
 )
 
 
-def _has_source_file(
+def _source_dirs(
     directory: Path, suffixes: tuple[str, ...], excludes: Sequence[str] = ()
-) -> bool:
-    """Return whether *directory* holds a source file, pruned like Checkov's own walk."""
+) -> Iterator[Path]:
+    """Yield directories under *directory* that directly hold a source file."""
     for current, dirs, files in os.walk(directory):
         dirs[:] = [
             d
@@ -262,12 +262,39 @@ def _has_source_file(
             and not _is_excluded(current, d, excludes)
         ]
         if any(f.lower().endswith(suffixes) for f in files):
-            return True
-    return False
+            yield Path(current)
 
 
-def hidden_source_dirs(root: Path, iac_type: str, excludes: Sequence[str] = ()) -> list[Path]:
-    """Return top-most hidden directories under *root* that hold files Checkov skips."""
+def _has_source_file(
+    directory: Path, suffixes: tuple[str, ...], excludes: Sequence[str] = ()
+) -> bool:
+    """Return whether *directory* holds a source file, pruned like Checkov's own walk."""
+    return next(_source_dirs(directory, suffixes, excludes), None) is not None
+
+
+def _is_unreferenced(
+    directory: Path,
+    suffixes: tuple[str, ...],
+    excludes: Sequence[str],
+    module_targets: Collection[Path],
+) -> bool:
+    return any(
+        source_dir.resolve() not in module_targets
+        for source_dir in _source_dirs(directory, suffixes, excludes)
+    )
+
+
+def hidden_source_dirs(
+    root: Path,
+    iac_type: str,
+    excludes: Sequence[str] = (),
+    module_targets: Collection[Path] = (),
+) -> list[Path]:
+    """Return top-most hidden directories under *root* that hold files Checkov skips.
+
+    A hidden directory is left out when every directory under it that directly holds a source
+    file is in *module_targets*, because Checkov evaluates those through the module call.
+    """
     suffixes = SOURCE_SUFFIXES.get(iac_type, ())
     if not suffixes:
         return []
@@ -281,7 +308,7 @@ def hidden_source_dirs(root: Path, iac_type: str, excludes: Sequence[str] = ()) 
                     name not in _TOOLING_DIRECTORIES
                     and not path.is_symlink()
                     and not _is_excluded(current, name, excludes)
-                    and _has_source_file(path, suffixes, excludes)
+                    and _is_unreferenced(path, suffixes, excludes, module_targets)
                 ):
                     found.append(path)
             elif not _is_skipped(current, name, excludes):
@@ -419,41 +446,70 @@ def classify_module_calls(
     non-local sources. ``outside`` holds ``(file, module name, source, resolved path)`` for
     local sources (``./`` or ``../``) that resolve outside the scan root.
     """
-    try:
-        import hcl2
-    except ImportError:  # pragma: no cover - hcl2 is a Checkov dependency
-        return [], []
-
     root = target.resolve()
     found: list[ModuleCall] = []
     outside: list[OutsideModule] = []
     for path in iter_scanned_files(target, excludes):
-        if path.suffix != ".tf" or not path.is_file():
-            continue
-        try:
-            with path.open(encoding="utf-8") as handle:
-                parsed = hcl2.load(handle)
-        except Exception:  # noqa: BLE001 - parse problems are Checkov's to report
-            continue
-        for block in parsed.get("module", []):
-            for name, body in block.items():
-                source = body.get("source") if isinstance(body, dict) else None
-                if isinstance(source, list):
-                    source = source[0] if source else None
-                if not isinstance(source, str):
-                    continue
-                source = source.strip().strip('"')
-                module_name = str(name).strip('"')
-                if not source.startswith(("./", "../")):
-                    found.append((path, module_name, source))
-                    continue
-                try:
-                    resolved = (path.parent / source).resolve()
-                except (OSError, RuntimeError):
-                    continue
-                if not resolved.is_relative_to(root):
-                    outside.append((path, module_name, source, resolved))
+        for module_name, source in _module_sources(path):
+            if not source.startswith(("./", "../")):
+                found.append((path, module_name, source))
+                continue
+            try:
+                resolved = (path.parent / source).resolve()
+            except (OSError, RuntimeError):
+                continue
+            if not resolved.is_relative_to(root):
+                outside.append((path, module_name, source, resolved))
     return found, outside
+
+
+def _module_sources(path: Path) -> list[tuple[str, str]]:
+    """Return ``(module name, source)`` for each module call in the ``.tf`` file *path*."""
+    if path.suffix != ".tf" or not path.is_file():
+        return []
+    try:
+        import hcl2
+    except ImportError:  # pragma: no cover - hcl2 is a Checkov dependency
+        return []
+    try:
+        with path.open(encoding="utf-8") as handle:
+            parsed = hcl2.load(handle)
+    except Exception:  # noqa: BLE001 - parse problems are Checkov's to report
+        return []
+    calls: list[tuple[str, str]] = []
+    for block in parsed.get("module", []):
+        for name, body in block.items():
+            source = body.get("source") if isinstance(body, dict) else None
+            if isinstance(source, list):
+                source = source[0] if source else None
+            if isinstance(source, str):
+                calls.append((str(name).strip('"'), source.strip().strip('"')))
+    return calls
+
+
+def local_module_targets(root: Path, excludes: Sequence[str] = ()) -> set[Path]:
+    """Return resolved directories of local module sources called from scanned directories.
+
+    Module calls inside the targets are followed too, so a chain of local modules is covered.
+    """
+    targets: set[Path] = set()
+    pending: list[Path] = [
+        path for path in iter_scanned_files(root, excludes) if path.suffix == ".tf"
+    ]
+    while pending:
+        path = pending.pop()
+        for _name, source in _module_sources(path):
+            if not source.startswith(("./", "../")):
+                continue
+            try:
+                resolved = (path.parent / source).resolve()
+            except (OSError, RuntimeError):
+                continue
+            if resolved in targets or not resolved.is_dir():
+                continue
+            targets.add(resolved)
+            pending.extend(sorted(resolved.glob("*.tf")))
+    return targets
 
 
 def find_remote_modules(target: Path, excludes: Sequence[str] = ()) -> list[ModuleCall]:
@@ -642,7 +698,8 @@ def run_checkov(
         if outside:
             print(outside_modules_warning(outside), file=sys.stderr)
     if iac_type in ("terraform", "kubernetes"):
-        hidden = hidden_source_dirs(target, iac_type, exclude)
+        targets = local_module_targets(target, exclude) if iac_type == "terraform" else set()
+        hidden = hidden_source_dirs(target, iac_type, exclude, targets)
         if hidden:
             print(hidden_dirs_warning(hidden, iac_type), file=sys.stderr)
     return validated

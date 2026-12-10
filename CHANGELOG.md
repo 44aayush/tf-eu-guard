@@ -39,6 +39,11 @@ release point.
 - The terminal report's empty result now reads `✓ No mapped findings (not a compliance determination)` instead of
   `✓ No compliance findings!`; the HTML reports keep their headings (F-08).
 
+### Fixed
+
+- The "hidden directory not scanned" warning no longer lists a hidden directory that a local module call (`./` or `../`) from a scanned
+  directory evaluates, including targets reached through other local modules; a hidden directory nothing scanned calls is still listed (F-11).
+
 ### Security
 
 - The Action now mounts an empty read-only tmpfs over `$GITHUB_WORKSPACE/.git` in the scan container when it is a real directory (not a

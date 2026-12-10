@@ -19,6 +19,7 @@ import pytest
 from tf_eu_guard.checkov.process import (
     hidden_dirs_warning,
     hidden_source_dirs,
+    local_module_targets,
 )
 from tf_eu_guard.checkov_runner import (
     CheckovRuntimeError,
@@ -1043,3 +1044,60 @@ def test_run_checkov_maps_hcl2_exit_code_for_every_iac_type(monkeypatch, tmp_pat
     monkeypatch.setattr("tf_eu_guard.checkov_runner.subprocess.run", fake_run)
     with pytest.raises(CheckovRuntimeError, match="uv tool install tf-eu-guard"):
         run_checkov(tmp_path, iac_type)
+
+
+def _write_module_call(directory, source):
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "main.tf").write_text(f'module "m" {{\n  source = "{source}"\n}}\n')
+
+
+def _write_resource(directory):
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "main.tf").write_text('resource "null_resource" "x" {}\n')
+
+
+def _reported(root):
+    return hidden_source_dirs(root, "terraform", (), local_module_targets(root, ()))
+
+
+def test_hidden_module_target_not_reported(tmp_path):
+    _write_module_call(tmp_path, "./.mod")
+    _write_resource(tmp_path / ".mod")
+    assert _reported(tmp_path) == []
+
+
+def test_hidden_dir_with_unreferenced_subdir_still_reported(tmp_path):
+    _write_module_call(tmp_path, "./.mod")
+    _write_resource(tmp_path / ".mod")
+    _write_resource(tmp_path / ".mod" / "extra")
+    assert _reported(tmp_path) == [tmp_path / ".mod"]
+
+
+def test_module_call_inside_unscanned_hidden_dir_does_not_count(tmp_path):
+    _write_resource(tmp_path)
+    _write_module_call(tmp_path / ".a", "../.b")
+    _write_resource(tmp_path / ".b")
+    assert _reported(tmp_path) == [tmp_path / ".a", tmp_path / ".b"]
+
+
+def test_hidden_stack_without_module_call_reported(tmp_path):
+    _write_module_call(tmp_path, "./.mod")
+    _write_resource(tmp_path / ".mod")
+    _write_resource(tmp_path / ".prod")
+    assert _reported(tmp_path) == [tmp_path / ".prod"]
+
+
+def test_local_module_targets_follow_transitively(tmp_path):
+    _write_module_call(tmp_path, "./.a")
+    _write_module_call(tmp_path / ".a", "../.b")
+    _write_resource(tmp_path / ".b")
+    assert local_module_targets(tmp_path, ()) == {
+        (tmp_path / ".a").resolve(),
+        (tmp_path / ".b").resolve(),
+    }
+    assert _reported(tmp_path) == []
+
+
+def test_local_module_targets_ignore_remote_sources(tmp_path):
+    _write_module_call(tmp_path, "hashicorp/consul/aws")
+    assert local_module_targets(tmp_path, ()) == set()
