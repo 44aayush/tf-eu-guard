@@ -13,6 +13,7 @@ from typing import Any
 
 import yaml
 
+from tf_eu_guard.errors import InvalidInputError
 from tf_eu_guard.mapping.enrichment import split_findings
 from tf_eu_guard.mapping.requirements import ARTICLE_TITLES, canonical_article_title
 from tf_eu_guard.mapping.schema import (
@@ -284,7 +285,7 @@ def overlay_files_in(directory: Path) -> list[Path]:
         raise FileNotFoundError(f"registry overlay directory does not exist: {directory}")
     paths = sorted(directory.glob("*.yaml"))
     if not paths:
-        raise ValueError(f"no *.yaml files found in overlay directory {directory}")
+        raise InvalidInputError(f"no *.yaml files found in overlay directory {directory}")
     return paths
 
 

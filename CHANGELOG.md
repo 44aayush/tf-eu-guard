@@ -10,6 +10,12 @@ release point.
 
 ## [Unreleased]
 
+### Changed
+
+- An unexpected internal `ValueError` now exits 3 (scanner or runtime failure) instead of 2. User input errors raise the new
+  `tf_eu_guard.errors.InvalidInputError` (a `ValueError` subclass, so API callers that catch `ValueError` keep working) and still exit
+  2; `ConfigError`, `BaselineError`, `WaiverError` and `CheckovInputError` now derive from it (F-10).
+
 ## [0.10.2] - 2026-12-09
 
 ### Fixed

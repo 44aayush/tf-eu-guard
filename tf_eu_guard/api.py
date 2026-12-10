@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from tf_eu_guard.cli.app import ScanResult, prepare_scan_args, run_scan
+from tf_eu_guard.errors import InvalidInputError
 
 __all__ = ["ScanResult", "scan"]
 
@@ -78,5 +79,5 @@ def scan(
         with contextlib.redirect_stderr(captured):
             args = prepare_scan_args(argv)
     except SystemExit as error:
-        raise ValueError(captured.getvalue().strip() or "invalid arguments") from error
+        raise InvalidInputError(captured.getvalue().strip() or "invalid arguments") from error
     return run_scan(args, with_provenance=True)

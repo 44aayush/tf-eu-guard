@@ -13,6 +13,7 @@ from tf_eu_guard.changed import changed_files, in_changed_scope
 from tf_eu_guard.checkov.json import allow_partial_results, checkov_version_of
 from tf_eu_guard.cli.paths import sarif_scan_root, scope_risk_text
 from tf_eu_guard.constants import DEFAULT_CHECKOV_TIMEOUT
+from tf_eu_guard.errors import InvalidInputError
 from tf_eu_guard.mapping.coverage import RequirementResult
 from tf_eu_guard.mapping.loader import (
     LoadedRegistry,
@@ -170,13 +171,13 @@ def load_scan_findings(
     if getattr(args, "changed_since", None) and (
         args.checkov_json or args.iac_type == "terraform_plan"
     ):
-        raise ValueError(
+        raise InvalidInputError(
             "--changed-since cannot be used with --checkov-json or --iac-type terraform_plan: "
             "finding paths cannot be matched to a checkout"
         )
     if getattr(args, "var_files", None) or getattr(args, "download_external_modules", False):
         if args.checkov_json or args.iac_type != "terraform":
-            raise ValueError(
+            raise InvalidInputError(
                 "--var-file and --download-external-modules are only valid with "
                 "--iac-type terraform and a live scan (not --checkov-json)"
             )

@@ -13,6 +13,7 @@ from typing import Any
 
 import yaml
 
+from tf_eu_guard.errors import InvalidInputError
 from tf_eu_guard.mapping.loader import RegistryValidationError, _UniqueKeyLoader
 from tf_eu_guard.models import EnrichedFinding, Waiver
 
@@ -30,7 +31,7 @@ _REQUIRED = ("check_id", "resource", "owner", "reason", "expires")
 _ALLOWED = {*_REQUIRED, "file"}
 
 
-class WaiverError(ValueError):
+class WaiverError(InvalidInputError):
     """The waiver file is unreadable or invalid (exit code 2)."""
 
 

@@ -23,6 +23,7 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from tf_eu_guard.errors import InvalidInputError
 from tf_eu_guard.regions import (
     AZURE_EU_EEA_LOCATIONS,
     EU_EEA_REGIONS,
@@ -96,10 +97,10 @@ def parse_allowed_regions(text: str) -> tuple[str, ...]:
     """
     regions = {part.strip().lower() for part in text.split(",") if part.strip()}
     if not regions:
-        raise ValueError("--allowed-regions needs at least one region code")
+        raise InvalidInputError("--allowed-regions needs at least one region code")
     for region in regions:
         if not _REGION_RE.match(region):
-            raise ValueError(f"invalid region code in --allowed-regions: {region!r}")
+            raise InvalidInputError(f"invalid region code in --allowed-regions: {region!r}")
     return tuple(sorted(regions))
 
 
@@ -119,7 +120,7 @@ def allowed_regions_from_env(environ: Mapping[str, str], cloud: str = "aws") -> 
     sovereign partition, to an empty allowlist (nothing is allowed).
     """
     if cloud not in _CLOUDS:
-        raise ValueError(f"unsupported cloud for a residency allowlist: {cloud!r}")
+        raise InvalidInputError(f"unsupported cloud for a residency allowlist: {cloud!r}")
     eu_eea = _EU_EEA_BY_CLOUD.get(cloud, EU_EEA_REGIONS)
     strictest = EUSC_REGIONS if cloud == "aws" else frozenset()
     policy = (environ.get(POLICY_ENV_VAR) or "").strip().lower() or DEFAULT_POLICY

@@ -11,8 +11,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from tf_eu_guard.errors import InvalidInputError
 
-class BaselineError(ValueError):
+
+class BaselineError(InvalidInputError):
     """The baseline (or diff input) file is unreadable or not a tf-eu-guard report."""
 
 

@@ -10,6 +10,7 @@ from typing import Any
 
 import yaml
 
+from tf_eu_guard.errors import InvalidInputError
 from tf_eu_guard.mapping.loader import RegistryValidationError, _UniqueKeyLoader
 
 __all__ = ["CONFIG_FILENAME", "ConfigError", "find_config", "load_config"]
@@ -31,7 +32,7 @@ _KEYS = {
 }
 
 
-class ConfigError(ValueError):
+class ConfigError(InvalidInputError):
     """The configuration file is unreadable or invalid (exit code 2)."""
 
 

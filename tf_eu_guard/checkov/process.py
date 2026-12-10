@@ -13,6 +13,7 @@ from typing import Any
 from tf_eu_guard.checkov.json import validate_scan_output
 from tf_eu_guard.checkov.types import CheckovRuntimeError
 from tf_eu_guard.constants import DEFAULT_CHECKOV_TIMEOUT, SUPPORTED_IAC_TYPES
+from tf_eu_guard.errors import InvalidInputError
 from tf_eu_guard.reporting.untrusted import sanitize
 
 
@@ -324,7 +325,7 @@ def reject_unsupported_source_files(
         names = ", ".join(str(path) for path in json_sources[:5])
         if len(json_sources) > 5:
             names += f", ... and {len(json_sources) - 5} more"
-        raise ValueError(
+        raise InvalidInputError(
             "Terraform JSON source files (*.tf.json) are not supported by "
             f"Checkov's {iac_type} source framework: {names}. Convert the "
             "configuration to .tf HCL, scan a Terraform plan JSON with "
@@ -369,7 +370,7 @@ def validate_scan_root_symlinks(
         try:
             entries = list(os.scandir(current))
         except OSError as exc:
-            raise ValueError(
+            raise InvalidInputError(
                 f"Cannot inspect scan root '{current}' while validating symlinks: {exc}"
             ) from exc
 
@@ -383,14 +384,14 @@ def validate_scan_root_symlinks(
                     resolved = candidate.resolve(strict=True)
                 except (OSError, RuntimeError) as exc:
                     if relevant:
-                        raise ValueError(
+                        raise InvalidInputError(
                             f"Symlink '{candidate}' is broken or cannot be resolved"
                         ) from exc
                     warnings.append(f"broken symlink '{candidate}' (not a file Checkov reads)")
                     continue
                 escapes = not is_within(resolved, root)
                 if escapes and (resolved.is_dir() or relevant):
-                    raise ValueError(
+                    raise InvalidInputError(
                         f"Symlink '{candidate}' resolves outside scan root '{root}' to '{resolved}'"
                     )
                 if escapes:
@@ -538,7 +539,7 @@ def run_checkov(
     :func:`tf_eu_guard.checkov.json.normalize_checkov_output`).
     """
     if iac_type not in SUPPORTED_IAC_TYPES:
-        raise ValueError(
+        raise InvalidInputError(
             f"Unsupported iac_type '{iac_type}' — expected one of {', '.join(SUPPORTED_IAC_TYPES)}"
         )
     target = Path(target).resolve()
@@ -548,21 +549,21 @@ def run_checkov(
     resolved_vars = [Path(v).resolve() for v in var_files]
     for var_file in resolved_vars:
         if not var_file.is_file():
-            raise ValueError(f"var file does not exist or is not a file: {var_file}")
+            raise InvalidInputError(f"var file does not exist or is not a file: {var_file}")
 
     # The custom EU-compliance checks live beside the runner package.
     checks_dir = Path(__file__).resolve().parent.parent / "checks"
 
     if iac_type == "terraform_plan":
         if not target.is_file():
-            raise ValueError(
+            raise InvalidInputError(
                 f"terraform_plan requires a plan file (terraform show -json "
                 f"output), but '{target}' is not a file"
             )
         target_flag = ["-f", str(target)]
     else:
         if not target.is_dir():
-            raise ValueError(
+            raise InvalidInputError(
                 f"iac_type '{iac_type}' scans a directory, but '{target}' is not a directory"
             )
         for warning in validate_scan_root_symlinks(target, iac_type, exclude):

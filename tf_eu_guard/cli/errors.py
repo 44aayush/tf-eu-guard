@@ -5,6 +5,7 @@ import sys
 
 from tf_eu_guard.checkov.types import CheckovInputError, CheckovRuntimeError
 from tf_eu_guard.constants import EXIT_INVALID_INPUT, EXIT_RUNTIME_FAILURE
+from tf_eu_guard.errors import InvalidInputError
 from tf_eu_guard.mapping.loader import RegistryValidationError
 from tf_eu_guard.reporting.untrusted import sanitize
 
@@ -28,6 +29,7 @@ _INVALID_INPUT_ERRORS = (
     FileNotFoundError,
     UnicodeDecodeError,
     OutputWriteError,
+    InvalidInputError,
 )
 
 
@@ -41,10 +43,6 @@ def exit_code_for(error: Exception) -> int:
     if isinstance(error, UnicodeEncodeError):
         return EXIT_RUNTIME_FAILURE
     if isinstance(error, _INVALID_INPUT_ERRORS):
-        return EXIT_INVALID_INPUT
-    # Remaining ValueErrors are raised by explicit argument validation
-    # (unsupported iac_type, wrong target kind, bad region list).
-    if isinstance(error, ValueError):
         return EXIT_INVALID_INPUT
     return EXIT_RUNTIME_FAILURE
 

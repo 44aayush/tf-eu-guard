@@ -12,6 +12,7 @@ from uuid import uuid4
 from tf_eu_guard import __version__
 from tf_eu_guard.cli.paths import find_repository_root, sarif_scan_root
 from tf_eu_guard.cli.report_context import ReportContext
+from tf_eu_guard.errors import InvalidInputError
 from tf_eu_guard.json_layout import resolve_json_format
 from tf_eu_guard.models import EnrichedFinding
 from tf_eu_guard.reporting.auditor_report import generate_auditor_report
@@ -391,7 +392,9 @@ def render_scan_output(ctx: ReportContext) -> None:
 def check_evidence_dir(directory: Path) -> None:
     """Refuse an existing file or non-empty directory (``ValueError``: exit 2)."""
     if directory.is_file() or (directory.is_dir() and any(directory.iterdir())):
-        raise ValueError(f"--evidence-dir {directory} must not exist or must be an empty directory")
+        raise InvalidInputError(
+            f"--evidence-dir {directory} must not exist or must be an empty directory"
+        )
 
 
 def write_evidence_bundle(ctx: ReportContext, result: "ScanFindings") -> None:

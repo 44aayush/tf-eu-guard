@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from tf_eu_guard.checkov.types import CheckovInputError, CheckovRuntimeError
+from tf_eu_guard.errors import InvalidInputError
 
 #: Set by the CLI for ``--allow-partial``: parsing errors then warn instead of fail.
 _ALLOW_PARTIAL: ContextVar[bool] = ContextVar("tf_eu_guard_allow_partial", default=False)
@@ -339,7 +340,7 @@ def normalize_checkov_output(
     """
     if isinstance(data, dict):
         if "check_type" in data and data["check_type"] != iac_type:
-            raise ValueError(
+            raise InvalidInputError(
                 f"Checkov JSON declares check_type {data['check_type']!r}, "
                 f"but --iac-type is {iac_type!r}"
             )
@@ -364,13 +365,13 @@ def normalize_checkov_output(
                         if isinstance(extra, dict) and extra.get("check_type") in extra_check_types:
                             _merge_extra_element(merged, extra)
                 return merged
-        raise ValueError(
+        raise InvalidInputError(
             f"Checkov JSON array contained no result object with "
             f"check_type {iac_type!r}; refusing to use a result for another "
             "IaC framework"
         )
 
-    raise ValueError(
+    raise InvalidInputError(
         f"Unexpected Checkov JSON shape: expected an object or array, got {type(data).__name__}."
     )
 
@@ -379,7 +380,7 @@ def validate_checkov_output(checkov_output: dict[str, Any]) -> None:
     """Validate the fields required by downstream reporters."""
     if not isinstance(checkov_output, dict) or "results" not in checkov_output:
         got = describe_json_shape(checkov_output)
-        raise ValueError(
+        raise InvalidInputError(
             "Input does not look like Checkov output: expected an object with "
             f"a 'results' key, got {got}. If this is a raw "
             "'terraform show -json' plan file, scan it directly: "
@@ -388,7 +389,7 @@ def validate_checkov_output(checkov_output: dict[str, Any]) -> None:
     results = checkov_output["results"]
     if not isinstance(results, dict) or "failed_checks" not in results:
         got = describe_json_shape(checkov_output)
-        raise ValueError(
+        raise InvalidInputError(
             "Input does not look like Checkov output: expected "
             f"'results.failed_checks', got {got}. If this is a raw "
             "'terraform show -json' plan file, scan it directly: "
@@ -396,13 +397,13 @@ def validate_checkov_output(checkov_output: dict[str, Any]) -> None:
         )
     failed_checks = results["failed_checks"]
     if not isinstance(failed_checks, list):
-        raise ValueError(
+        raise InvalidInputError(
             "Input does not look like Checkov output: "
             "'results.failed_checks' must be a list of objects"
         )
     for index, check in enumerate(failed_checks):
         if not isinstance(check, dict):
-            raise ValueError(
+            raise InvalidInputError(
                 "Input does not look like Checkov output: "
                 f"'results.failed_checks[{index}]' must be an object"
             )
@@ -417,13 +418,13 @@ def validate_checkov_output(checkov_output: dict[str, Any]) -> None:
         if checks is None:
             continue
         if not isinstance(checks, list):
-            raise ValueError(
+            raise InvalidInputError(
                 f"Input does not look like Checkov output: 'results.{section}' "
                 "must be a list of objects"
             )
         for index, check in enumerate(checks):
             if not isinstance(check, dict):
-                raise ValueError(
+                raise InvalidInputError(
                     "Input does not look like Checkov output: "
                     f"'results.{section}[{index}]' must be an object"
                 )
@@ -444,19 +445,19 @@ def validate_failed_check(
     )
     missing = [field for field in required_fields if field not in check]
     if missing:
-        raise ValueError(f"{prefix} missing required field(s): {', '.join(missing)}")
+        raise InvalidInputError(f"{prefix} missing required field(s): {', '.join(missing)}")
 
     check_id = check["check_id"]
     if not isinstance(check_id, str) or not check_id.strip():
-        raise ValueError(f"{prefix}.check_id must be a non-empty string")
+        raise InvalidInputError(f"{prefix}.check_id must be a non-empty string")
 
     check_name = check["check_name"]
     if not isinstance(check_name, str) or not check_name.strip():
-        raise ValueError(f"{prefix}.check_name must be a non-empty string")
+        raise InvalidInputError(f"{prefix}.check_name must be a non-empty string")
 
     for field in ("resource", "file_path"):
         if not isinstance(check[field], str):
-            raise ValueError(f"{prefix}.{field} must be a string")
+            raise InvalidInputError(f"{prefix}.{field} must be a string")
 
     line_range = check["file_line_range"]
     if (
@@ -466,7 +467,9 @@ def validate_failed_check(
         or line_range[0] < 0
         or line_range[1] < line_range[0]
     ):
-        raise ValueError(f"{prefix}.file_line_range must contain two ordered non-negative integers")
+        raise InvalidInputError(
+            f"{prefix}.file_line_range must contain two ordered non-negative integers"
+        )
 
 
 def describe_json_shape(data: Any) -> str:
