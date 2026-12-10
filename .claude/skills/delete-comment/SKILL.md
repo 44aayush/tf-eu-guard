@@ -138,8 +138,8 @@ mypy --ignore-missing-imports tf_eu_guard tools
 python tools/check_comments.py
 pytest
 ```
-Show the results. Do not report done while any gate fails. Check CONTRIBUTING.md
-and .githooks/pre-commit if the gates may have changed.
+Show the results. Do not report done while any gate fails. Check CONTRIBUTING.md,
+.githooks/pre-commit and .githooks/pre-push if the gates may have changed.
 
 ### 8. Commit (only if the user asked)
 Logical commits in the repo's style (`type(scope): subject`, as in

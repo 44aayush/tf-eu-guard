@@ -136,5 +136,6 @@ are built only from *failed* Checkov checks that map to a control, so every
 article section has open findings. It never states that a control passes: the
 absence of a finding is explicitly not evidence of compliance (see
 [`limitations.md`](limitations.md)). A separate "Requirement evidence" table
-shows per-requirement counts of checks that ran, passed and failed, labelled as
-evidence and not a compliance score.
+shows per-requirement counts of mapped checks and of results that ran, passed,
+failed, were suppressed or were waived, labelled as evidence and not a compliance
+score.

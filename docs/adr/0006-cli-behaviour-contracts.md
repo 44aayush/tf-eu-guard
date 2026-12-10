@@ -31,7 +31,7 @@ The tf-eu-guard CLI runs in CI pipelines and as a pre-commit hook, so exit codes
 ### Gating and suppression
 
 - **`tf_eu_guard/cli/gating.py::apply_scan_gate (fail-on-unmapped)`**: When `--fail-on-unmapped` is set, the unmapped-severity Fail line is not printed, because `--fail-on-unmapped` reports the same findings below and two Fail lines would be printed. (C0570)
-- **`tf_eu_guard/cli/gating.py::apply_scan_gate (unmapped notice)`**: Unmapped Checkov findings do not affect the gate unless `--unmapped-severity` or `--fail-on-unmapped` counts them, because severity is registry-authored. When a severity gate is used without `--fail-on-unmapped`, this policy is surfaced in CI output. (C0571)
+- **`tf_eu_guard/cli/gating.py::apply_scan_gate (unmapped notice)`**: Unmapped Checkov findings do not affect the gate unless `--unmapped-severity` or `--fail-on-unmapped` counts them, because severity is registry-authored. When a severity gate is used without `--fail-on-unmapped` and the gate otherwise passes, this policy is surfaced in CI output as a note. (C0571)
 - **`tf_eu_guard/models.py::EnrichedFinding.suppressed`**: Findings suppressed inline (`#checkov:skip=ID:reason` or `checkov.io/skip`) are reported but never counted as active findings. (C0682)
 - **`tests/test_t01_t07_gaps.py::test_k8s_skip_fail_on_suppressed_and_dev_report`**: Under the default gate, suppressed findings never fail the run: the exit is `EXIT_OK` when only suppressed findings match. `--fail-on-suppressed` opts in to failing on them (see also tests/test_suppressed.py). With `--baseline`, only suppressions the baseline does not already flag `suppressed` count. With `--fail-on-unmapped` or `--unmapped-severity` also set, suppressed unmapped findings count the same way (an array baseline records none). The Action's `fail-on-suppressed` input defaults to `auto`. (C0479)
 
@@ -255,7 +255,7 @@ The tf-eu-guard CLI runs in CI pipelines and as a pre-commit hook, so exit codes
 # Remaining ValueErrors are raised by explicit argument validation
 # (unsupported iac_type, wrong target kind, bad region list).
 ```
-Note: superseded in 0.11.0. Only `InvalidInputError` and the listed input types map to exit 2; a bare `ValueError` exits 3 (see the decision above).
+Note: superseded in 0.11.0. Only the types in `_INVALID_INPUT_ERRORS` (`tf_eu_guard/cli/errors.py`, `InvalidInputError` among them) map to exit 2; a bare `ValueError` exits 3 (see the decision above).
 
 </details>
 

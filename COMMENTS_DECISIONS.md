@@ -1,33 +1,37 @@
 # Comment cleanup: findings and decisions for the maintainer
 
-Branch: `version_0.11.0_comments` (8 local commits on `main` @ `d2d3e03`, not pushed).
-Date: 2026-12-09. Policy: [ADR-0013](docs/adr/0013-comment-policy-and-ratchet.md).
+Branch: `version_0.11.0` (`version_0.11.0_comments` merged into `version_0.11.0_reviews`).
+Date: 2026-12-10. Policy: [ADR-0013](docs/adr/0013-comment-policy-and-ratchet.md).
 
 Each decision below has a recommendation. Tick one option per item (or write your own) and
 the follow-up can be done in this branch or a later one.
 
 ## Findings at a glance
 
+Line figures compare `4b4877b` (before the merge) with `0c21736`. Category counts are comment
+blocks from `docs/comment-cleanup-inventory.md`, which was taken at `d2d3e03`, plus 3 comments
+handled in the merge. Blocks and lines are not comparable.
+
 | | Count |
 | --- | ---: |
-| Comment blocks inventoried (`docs/comment-cleanup-inventory.md`) | 839 (1,446 lines) |
-| Tautology deleted | 251 |
+| Comment blocks (839 inventoried, 1,446 lines, plus 3 from the merge) | 842 |
+| Tautology deleted | 253 |
 | Stale deleted | 19 |
 | Excuse deleted, issue drafted | 4 (+1 follow-up from a stale comment) |
-| Decision Record moved to ADR-0001..0012 | 358 (33 keep a `# ADR-NNNN` pointer) |
+| Decision Record moved to ADRs | 359 |
 | Excluded (directives, workflow conventions) | 162 |
 | Unsure, kept | 45 |
-| Lines removed from the 157 in-scope files | 1,234 of 36,406 (3.4%) |
-| Prose comment lines left in `tools/comment-baseline.json` | 56 in 6 files (from 1,276) |
+| Lines removed from the 161 in-scope files present before the merge | 1,255 of 37,698 (3.33%) |
+| `# ADR-NNNN` pointers | 33 (32 full-line, 1 trailing) |
+| Prose comment lines left in `tools/comment-baseline.json` | 56 in 6 files (from 1,266) |
 
-Lines shed in detail: 1,116 comment-only lines removed (net 1,085 after 31 ADR pointers),
-104 trailing comments removed (3,598 characters, no lines), 101 redundant blank lines, and
-48 lines from `ruff format` collapsing literals that were only multi-line because of
-trailing comments.
+Lines shed in detail: 1,108 comment-only lines removed (net 1,076 after 32 pointer lines),
+102 trailing comments removed (3,275 characters of comment text, no lines) and 147 blank
+lines (net).
 
-Quality gates on the final commit: ruff, ruff format, mypy and the comment ratchet pass;
-pytest 1820 passed, 23 skipped (main: 1752 passed, 23 skipped; the 68 new tests cover the
-ratchet). Python ASTs are identical before and after; YAML loads to the same data.
+Quality gates on the final tree: ruff, ruff format, mypy and the comment ratchet pass;
+`TFEG_RUN_CHECKOV=1 pytest`: 1957 passed, 9 skipped. The comment branch also checked that
+Python ASTs and loaded YAML were unchanged by its cleanup (`d2d3e03..ba5e875`).
 
 Things caught during the work:
 
@@ -43,10 +47,12 @@ Things caught during the work:
 
 ### D1. Publish the branch
 
-- [ ] Push `version_0.11.0_comments` and open a PR to `main` (description is ready in the chat)
+`version_0.11.0_comments` has since been pushed; `version_0.11.0` has not.
+
+- [ ] Push `version_0.11.0` and open a PR to `main`
 - [ ] Keep it local for now
 
-Recommendation: push and open the PR; CI runs the new ratchet step for the first time there.
+Recommendation: push and open the PR, so CI runs the ratchet step on the merged tree.
 
 ### D2. File the drafted issues
 
@@ -74,7 +80,7 @@ Recommendation: remove it in 0.11.0. 0.7.x Checkov JSON files are three releases
 
 ### D4. Decision Records now live in ADRs, not next to the code
 
-358 blocks moved out; only 33 easy-to-break places keep a `# ADR-NNNN` pointer. Reviewers
+359 blocks moved out; only 33 `# ADR-NNNN` pointers mark easy-to-break places. Reviewers
 reading a diff no longer see the reasoning beside the line.
 
 - [ ] Keep as is
@@ -112,7 +118,7 @@ Recommendation: keep ADR-level pointers; each ADR lists its decisions by `file::
 ### D7. Local pre-commit framework config
 
 The repo has no `.pre-commit-config.yaml`; `.pre-commit-hooks.yaml` is the hook shipped to
-users. The ratchet runs in `.githooks/pre-commit` and the CI lint job, like ruff and mypy.
+users. The ratchet runs in `.githooks/pre-commit`, `.githooks/pre-push` and the CI lint job.
 
 - [ ] Leave it (no local pre-commit framework config)
 - [ ] Add a `.pre-commit-config.yaml` with `repo: local` hooks for ruff, mypy and the ratchet

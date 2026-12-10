@@ -104,7 +104,7 @@ The composite Action scans a checkout that, in pull requests, is controlled by t
 # building the image from the action's own source. An explicit `image`
 # input (for example a @sha256 digest) is used as given and never falls back.
 ```
-Note: since 0.11.0 a full commit SHA ref is no longer a fallback case: it pulls `sha-<commit>` and is verified with `--source-digest` (see the image selection decision above).
+Note: since 0.11.0 a full commit SHA ref no longer goes straight to the fallback: it first pulls `sha-<commit>`, verified with `--source-digest`, and still falls back to a local build if that image is missing or fails a check (see the image selection decision above).
 
 </details>
 
