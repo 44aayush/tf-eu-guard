@@ -91,13 +91,19 @@ README; DORA's technical controls appear above only as a mapping layer.
 
 ## Open items
 
-Unfinished work from the 0.10.2 review and the 0.11.0 comment cleanup. The F-xx
-labels are finding IDs from that review. C0025 and C0057 are comment IDs cited
-in the [ADRs](adr/README.md).
+Unfinished work from the
+[0.10.2 review](https://github.com/44aayush/tf-eu-guard/blob/4f9c76f/REVIEW.md)
+and the 0.11.0 comment cleanup. The F-xx labels are finding IDs from that review.
+C0025 and C0057 are comment IDs cited in the [ADRs](adr/README.md).
 
 ### Mappings and coverage
 
 - Counsel sign-off on the article mappings (F-06)
+- Re-review the other mapping verdicts that section 4 of the review marks
+  Debatable or Overreaching; only its (j) rows were re-reviewed (F-06). The
+  Overreaching articles have been corrected. The Debatable entries still unchanged
+  are `EUGUARD_GDPR_002` to `005`, `CKV_AZURE_84`, `CKV_AZURE_11`,
+  `CKV_GCP_16`, `CKV_K8S_15`, `CKV_K8S_16` and `CKV_SECRET_6`
 - Grow the Azure and GCP registries (F-07)
 
 ### Code and tooling
@@ -121,6 +127,8 @@ in the [ADRs](adr/README.md).
 
 ### Behaviour and documentation
 
+- Mount only the scan inputs into the Action container instead of the whole
+  workspace; a checkout with `path:` is not covered by the `.git` tmpfs (F-04)
 - Review the baseline keys used for unmapped suppressions
 - The `docker run` recipe in `SECURITY.md` needs a `.git` directory in the
   scanned path
