@@ -8,9 +8,10 @@ from pathlib import Path
 import pytest
 from cli_helpers import FIXTURE, run_cli
 
+import tf_eu_guard.cli
 from tf_eu_guard.baseline import BaselineError
 from tf_eu_guard.checkov.types import CheckovInputError
-from tf_eu_guard.cli import _exit_code_for, main
+from tf_eu_guard.cli import main
 from tf_eu_guard.cli.errors import exit_code_for
 from tf_eu_guard.config import ConfigError
 from tf_eu_guard.constants import (
@@ -51,16 +52,20 @@ def test_scan_missing_file(monkeypatch, tmp_path, capsys):
     assert "invalid input/configuration" in capsys.readouterr().err
 
 
+def test_cli_exports_no_private_alias():
+    assert not hasattr(tf_eu_guard.cli, "_exit_code_for")
+
+
 def test_exit_code_for_maps_exceptions():
     """User input errors and tool failures have distinct exit codes."""
     assert EXIT_OK == 0 and EXIT_FINDINGS == 1
     assert EXIT_INVALID_INPUT == 2 and EXIT_RUNTIME_FAILURE == 3
-    assert _exit_code_for(InvalidInputError("bad iac_type")) == EXIT_INVALID_INPUT
-    assert _exit_code_for(json.JSONDecodeError("malformed", "{}", 0)) == EXIT_INVALID_INPUT
-    assert _exit_code_for(FileNotFoundError("no such file")) == EXIT_INVALID_INPUT
-    assert _exit_code_for(RegistryValidationError("schema violation")) == EXIT_RUNTIME_FAILURE
-    assert _exit_code_for(subprocess.CalledProcessError(2, "checkov")) == EXIT_RUNTIME_FAILURE
-    assert _exit_code_for(RuntimeError("unexpected")) == EXIT_RUNTIME_FAILURE
+    assert exit_code_for(InvalidInputError("bad iac_type")) == EXIT_INVALID_INPUT
+    assert exit_code_for(json.JSONDecodeError("malformed", "{}", 0)) == EXIT_INVALID_INPUT
+    assert exit_code_for(FileNotFoundError("no such file")) == EXIT_INVALID_INPUT
+    assert exit_code_for(RegistryValidationError("schema violation")) == EXIT_RUNTIME_FAILURE
+    assert exit_code_for(subprocess.CalledProcessError(2, "checkov")) == EXIT_RUNTIME_FAILURE
+    assert exit_code_for(RuntimeError("unexpected")) == EXIT_RUNTIME_FAILURE
 
 
 @pytest.mark.parametrize(
@@ -246,12 +251,12 @@ def test_exit_code_for_explicit_types():
     from tf_eu_guard.checkov.types import CheckovInputError, CheckovRuntimeError
     from tf_eu_guard.cli.errors import OutputWriteError
 
-    assert _exit_code_for(CheckovInputError("dir")) == EXIT_INVALID_INPUT
-    assert _exit_code_for(UnicodeDecodeError("utf-8", b"\xff", 0, 1, "bad")) == EXIT_INVALID_INPUT
-    assert _exit_code_for(OutputWriteError("disk")) == EXIT_INVALID_INPUT
-    assert _exit_code_for(CheckovRuntimeError("crash")) == EXIT_RUNTIME_FAILURE
-    assert _exit_code_for(UnicodeEncodeError("ascii", "é", 0, 1, "bad")) == EXIT_RUNTIME_FAILURE
-    assert _exit_code_for(OSError("boom")) == EXIT_RUNTIME_FAILURE
+    assert exit_code_for(CheckovInputError("dir")) == EXIT_INVALID_INPUT
+    assert exit_code_for(UnicodeDecodeError("utf-8", b"\xff", 0, 1, "bad")) == EXIT_INVALID_INPUT
+    assert exit_code_for(OutputWriteError("disk")) == EXIT_INVALID_INPUT
+    assert exit_code_for(CheckovRuntimeError("crash")) == EXIT_RUNTIME_FAILURE
+    assert exit_code_for(UnicodeEncodeError("ascii", "é", 0, 1, "bad")) == EXIT_RUNTIME_FAILURE
+    assert exit_code_for(OSError("boom")) == EXIT_RUNTIME_FAILURE
 
 
 def test_output_file_write_failure_is_not_scanner_failure(monkeypatch, tmp_path, capsys, repo_root):

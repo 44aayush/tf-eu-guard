@@ -6,9 +6,6 @@ from pathlib import Path
 
 from tf_eu_guard.cli import pipeline
 from tf_eu_guard.cli.app import main as _run_main
-from tf_eu_guard.cli.errors import exit_code_for
-
-_exit_code_for = exit_code_for
 
 
 def _ensure_utf8_streams() -> None:
