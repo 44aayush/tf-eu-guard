@@ -6,12 +6,12 @@ from pathlib import Path
 
 import pytest
 
-from tf_eu_guard.checkov_runner import (
-    CheckovInputError,
-    _normalize_checkov_output,
+from tf_eu_guard.checkov.json import (
     extract_failed_checks,
     load_checkov_json,
+    normalize_checkov_output,
 )
+from tf_eu_guard.checkov.types import CheckovInputError
 
 SAMPLE = {
     "check_type": "terraform",
@@ -151,21 +151,21 @@ def test_extract_rejects_missing_required_finding_fields(field):
 
 
 def test_normalize_dict_passthrough():
-    assert _normalize_checkov_output(SAMPLE) is SAMPLE
+    assert normalize_checkov_output(SAMPLE) is SAMPLE
 
 
 def test_normalize_legacy_single_object_without_type_is_supported():
     legacy = {"results": {"failed_checks": [{"check_id": "LEGACY"}]}}
-    assert _normalize_checkov_output(legacy, "terraform") is legacy
+    assert normalize_checkov_output(legacy, "terraform") is legacy
 
 
 def test_normalize_single_object_rejects_wrong_type():
     with pytest.raises(ValueError, match="declares check_type.*kubernetes"):
-        _normalize_checkov_output(K8S_ELEMENT, "terraform")
+        normalize_checkov_output(K8S_ELEMENT, "terraform")
 
 
 def test_normalize_array_picks_terraform():
-    picked = _normalize_checkov_output(MULTI_TYPE)
+    picked = normalize_checkov_output(MULTI_TYPE)
     assert picked["check_type"] == "terraform"
     assert [finding["check_id"] for finding in extract_failed_checks(picked)] == [
         "CKV_AWS_17",
@@ -174,38 +174,38 @@ def test_normalize_array_picks_terraform():
 
 
 def test_normalize_array_picks_requested_iac_type():
-    assert _normalize_checkov_output(MIXED_FRAMEWORKS, "terraform")["check_type"] == "terraform"
-    assert _normalize_checkov_output(MIXED_FRAMEWORKS, "kubernetes")["check_type"] == "kubernetes"
+    assert normalize_checkov_output(MIXED_FRAMEWORKS, "terraform")["check_type"] == "terraform"
+    assert normalize_checkov_output(MIXED_FRAMEWORKS, "kubernetes")["check_type"] == "kubernetes"
 
 
 def test_normalize_mixed_array_kubernetes_ids():
-    picked = _normalize_checkov_output(MIXED_FRAMEWORKS, "kubernetes")
+    picked = normalize_checkov_output(MIXED_FRAMEWORKS, "kubernetes")
     assert [finding["check_id"] for finding in extract_failed_checks(picked)] == ["CKV_K8S_17"]
 
 
 def test_normalize_defaults_to_terraform():
-    assert _normalize_checkov_output(MIXED_FRAMEWORKS)["check_type"] == "terraform"
+    assert normalize_checkov_output(MIXED_FRAMEWORKS)["check_type"] == "terraform"
 
 
 def test_normalize_missing_requested_type_raises():
     with pytest.raises(ValueError, match="no result object.*kubernetes"):
-        _normalize_checkov_output(MULTI_TYPE, "kubernetes")
+        normalize_checkov_output(MULTI_TYPE, "kubernetes")
 
 
 def test_normalize_legacy_array_without_type_raises():
     data = [{"results": {"failed_checks": [{"check_id": "Z"}]}}]
     with pytest.raises(ValueError, match="no result object"):
-        _normalize_checkov_output(data)
+        normalize_checkov_output(data)
 
 
 def test_normalize_empty_array_raises():
     with pytest.raises(ValueError):
-        _normalize_checkov_output([])
+        normalize_checkov_output([])
 
 
 def test_normalize_bad_shape_raises():
     with pytest.raises(ValueError):
-        _normalize_checkov_output("not a checkov object")
+        normalize_checkov_output("not a checkov object")
 
 
 def test_load_checkov_json_threads_iac_type(tmp_path):

@@ -99,7 +99,7 @@ def test_checkov_crash_exits_3(monkeypatch, tmp_path, capsys):
     def fake_run_checkov(target, iac_type="terraform", residency_env=None, **_kw):
         raise subprocess.CalledProcessError(2, ["checkov"])
 
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", fake_run_checkov)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.run_checkov", fake_run_checkov)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("sys.argv", ["tf-eu-guard", "scan"])
     assert main() == EXIT_RUNTIME_FAILURE
@@ -299,7 +299,7 @@ def test_checkov_timeout_exits_3(monkeypatch, tmp_path, capsys, repo_root):
     def fake_run(cmd, **kwargs):
         raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
 
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.subprocess.run", fake_run)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.subprocess.run", fake_run)
     (tmp_path / "main.tf").write_text('resource "aws_x" "y" {}\n')
     rc = run_cli(monkeypatch, tmp_path, str(tmp_path), "--timeout", "7")
     assert rc == EXIT_RUNTIME_FAILURE

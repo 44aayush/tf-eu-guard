@@ -26,10 +26,9 @@ ALL_TYPES = ["terraform", "terraform_plan", "kubernetes"]
 TERRAFORM_TYPES = ["terraform", "terraform_plan"]
 
 
-def test_runner_and_cli_route_to_all_types():
-    """Documented: checkov_runner.py / cli/ -> all types (the class of file
+def test_checkov_and_cli_route_to_all_types():
+    """Documented: checkov/ / cli/ -> all types (the class of file
     that broke terraform_plan in c7e68f6 while leaving Kubernetes untouched)."""
-    assert hook_smoke_dispatch.types_for_path("tf_eu_guard/checkov_runner.py") == ALL_TYPES
     assert hook_smoke_dispatch.types_for_path("tf_eu_guard/cli/app.py") == ALL_TYPES
     assert hook_smoke_dispatch.types_for_path("tf_eu_guard/checkov/process.py") == ALL_TYPES
     assert hook_smoke_dispatch.types_for_path("tf_eu_guard/mapping/loader.py") == ALL_TYPES
@@ -219,7 +218,7 @@ def test_contributing_documents_the_routing_rules(repo_root: Path):
     CONTRIBUTING.md — if the routing changes, the docs must change with it."""
     doc = " ".join((repo_root / "CONTRIBUTING.md").read_text(encoding="utf-8").split())
     for claim in (
-        "`checkov_runner.py`, `tf_eu_guard/checkov/*.py` and `tf_eu_guard/cli/*.py` → all types",
+        "`tf_eu_guard/checkov/*.py` and `tf_eu_guard/cli/*.py` → all types",
         "`tf_eu_guard/validators.py` → all types",
         "`registry-kubernetes.yaml` → kubernetes only",
         "`examples/vulnerable-aws-plan/**` → terraform_plan",

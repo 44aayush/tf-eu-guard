@@ -42,7 +42,7 @@ Each entry in `results.failed_checks[]` contains:
 ## Schema Compatibility with tf_eu_guard
 
 ### Compatible fields (used)
-Our `checkov_runner.extract_failed_checks()` function expects:
+Our `tf_eu_guard.checkov.json.extract_failed_checks()` function expects:
 ```python
 {
     "check_id": str,  # ✓ required, non-empty

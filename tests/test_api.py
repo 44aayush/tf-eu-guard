@@ -72,7 +72,7 @@ def _frameworks(result):
 
 def test_scan_config_overrides_default_keywords_and_no_config_wins(monkeypatch, tmp_path):
     doc = json.loads(FIXTURE.read_text())
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", lambda *a, **k: doc)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.run_checkov", lambda *a, **k: doc)
     root = _config_dir(tmp_path)
     assert {f.lower() for f in _frameworks(tf_eu_guard.scan(root, discover=True))} == {"gdpr"}
     result = tf_eu_guard.scan(root, discover=True, framework="all", no_config=True)
@@ -86,7 +86,7 @@ def test_api_scan_always_has_provenance():
 
 def test_scan_no_discovery_keyword(monkeypatch, tmp_path):
     doc = json.loads(FIXTURE.read_text())
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", lambda *a, **k: doc)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.run_checkov", lambda *a, **k: doc)
     (tmp_path / ".tf-eu-guard.yaml").write_text("severity_overrides: {CKV_AWS_16: INFO}\n")
 
     def severity(result):
@@ -99,7 +99,7 @@ def test_scan_no_discovery_keyword(monkeypatch, tmp_path):
 
 def test_scan_api_does_not_discover_by_default(monkeypatch, tmp_path):
     doc = json.loads(FIXTURE.read_text())
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", lambda *a, **k: doc)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.run_checkov", lambda *a, **k: doc)
     (tmp_path / ".tf-eu-guard.yaml").write_text("severity_overrides: {CKV_AWS_16: INFO}\n")
     result = tf_eu_guard.scan(tmp_path)
     assert next(f.severity for f in result.findings if f.check_id == "CKV_AWS_16").name == "HIGH"

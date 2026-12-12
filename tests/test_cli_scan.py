@@ -86,7 +86,7 @@ def test_scan_defaults_to_cwd(monkeypatch, tmp_path, capsys):
         calls["target"] = target
         return {"results": {"failed_checks": []}}
 
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", fake_run_checkov)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.run_checkov", fake_run_checkov)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("sys.argv", ["tf-eu-guard", "scan", "--output", "json"])
     assert main() == 0
@@ -470,7 +470,7 @@ def test_scan_terraform_plan_takes_path_not_checkov_json(monkeypatch, tmp_path, 
             },
         }
 
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", fake_run_checkov)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.run_checkov", fake_run_checkov)
 
     plan = tmp_path / "plan.json"
     plan.write_text("{}")
@@ -642,7 +642,7 @@ def test_region_unset_warning_printed_for_live_scan_without_euguard_results(
             "summary": {"failed": 1, "passed": 0, "skipped": 0, "parsing_errors": 0},
         }
 
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", fake_run_checkov)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.run_checkov", fake_run_checkov)
     run_cli(monkeypatch, tmp_path, str(tmp_path), "--output", "json")
     assert 'no provider "aws" block sets a region' in capsys.readouterr().err
 

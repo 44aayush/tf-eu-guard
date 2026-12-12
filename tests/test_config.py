@@ -251,7 +251,7 @@ def test_var_files_key_relative_and_concatenated(tmp_path):
 
 def test_no_discovery_ignores_scan_root_config(monkeypatch, tmp_path, capsys):
     doc = json.loads(_one_finding(tmp_path).read_text())
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", lambda *a, **k: doc)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.run_checkov", lambda *a, **k: doc)
     src = tmp_path / "src"
     src.mkdir()
     _cfg(src, "severity_overrides: {CKV_AWS_16: INFO}\n")
@@ -265,7 +265,7 @@ def test_no_discovery_ignores_scan_root_config(monkeypatch, tmp_path, capsys):
 
 def _discovery_gate(monkeypatch, tmp_path):
     doc = json.loads(_one_finding(tmp_path).read_text())
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", lambda *a, **k: doc)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.run_checkov", lambda *a, **k: doc)
     src = tmp_path / "src"
     src.mkdir()
     _cfg(src, "severity_overrides: {CKV_AWS_16: INFO}\n")

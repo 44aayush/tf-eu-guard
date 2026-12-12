@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from tf_eu_guard.checkov_runner import run_checkov
+from tf_eu_guard.checkov.process import run_checkov
 from tf_eu_guard.models import Severity
 
 

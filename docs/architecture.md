@@ -35,7 +35,7 @@ target ─▶ 1. run_checkov() ─▶ 2. extract_failed_checks() ─▶ 3. load_
                                                      → exit code 0/1
 ```
 
-### 1. Obtain Checkov results — `tf_eu_guard/checkov_runner.py` and `tf_eu_guard/checkov/`
+### 1. Obtain Checkov results — `tf_eu_guard/checkov/`
 
 Two entry paths, same output shape:
 
@@ -119,7 +119,6 @@ itself is broken.
 | Path | Role |
 | --- | --- |
 | `tf_eu_guard/cli/` | Command line: `parser.py` (arguments), `pipeline.py` (obtain results, filter), `reports.py` (format dispatch), `gating.py` (exit-code gates), `paths.py`, `errors.py` (exception to exit code), `app.py` (orchestration), `__main__.py` |
-| `tf_eu_guard/checkov_runner.py` | Compatibility facade that re-exports the names below for older callers |
 | `tf_eu_guard/checkov/process.py` | Checkov subprocess, scrubbed environment, scan-root and symlink validation |
 | `tf_eu_guard/checkov/json.py` | Validation and normalisation of Checkov JSON (`load_checkov_json`, failed and skipped checks) |
 | `tf_eu_guard/checkov/types.py` | `CheckovRuntimeError`, `CheckovInputError` |

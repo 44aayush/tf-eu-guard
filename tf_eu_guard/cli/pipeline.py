@@ -7,7 +7,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-import tf_eu_guard.checkov_runner as checkov_runner
+import tf_eu_guard.checkov.json as checkov_json
+import tf_eu_guard.checkov.process as checkov_process
 from tf_eu_guard.baseline import (
     Key,
     finding_key,
@@ -195,7 +196,7 @@ def load_scan_findings(
     extra_types = ("secrets",) if getattr(args, "secrets", False) else ()
     with allow_partial_results(getattr(args, "allow_partial", False)):
         if args.checkov_json:
-            checkov_output = checkov_runner.load_checkov_json(
+            checkov_output = checkov_json.load_checkov_json(
                 args.checkov_json,
                 args.iac_type,
                 extra_types,
@@ -207,7 +208,7 @@ def load_scan_findings(
                 ),
             )
         else:
-            checkov_output = checkov_runner.run_checkov(
+            checkov_output = checkov_process.run_checkov(
                 args.path,
                 args.iac_type,
                 residency_env(policy, allowed),
@@ -218,7 +219,7 @@ def load_scan_findings(
                 download_external_modules=getattr(args, "download_external_modules", False),
                 secrets=bool(extra_types),
             )
-    findings = checkov_runner.extract_failed_checks(checkov_output)
+    findings = checkov_json.extract_failed_checks(checkov_output)
     if args.iac_type == "terraform":
         region_findings = []
         for finding_fn, warning_fn in (
@@ -235,9 +236,9 @@ def load_scan_findings(
         if region_findings:
             # ADR-0002
             checkov_output["results"].setdefault("failed_checks", []).extend(region_findings)
-            findings = checkov_runner.extract_failed_checks(checkov_output)
-    skipped = checkov_runner.extract_skipped_checks(checkov_output)
-    passed_checks = checkov_runner.extract_passed_checks(checkov_output)
+            findings = checkov_json.extract_failed_checks(checkov_output)
+    skipped = checkov_json.extract_skipped_checks(checkov_output)
+    passed_checks = checkov_json.extract_passed_checks(checkov_output)
 
     registry_dir = registry_path or default_registry_dir()
     loaded = load_registry_with_overlays(registry_dir, getattr(args, "registry_dirs", None) or [])

@@ -19,7 +19,8 @@ from checkov.common.models.enums import CheckResult  # noqa: E402
 
 import tf_eu_guard.checks.k8s as k8s_pkg
 import tf_eu_guard.checks.k8s.secrets_in_code as k8s_secrets
-from tf_eu_guard.checkov_runner import extract_failed_checks, run_checkov
+from tf_eu_guard.checkov.json import extract_failed_checks
+from tf_eu_guard.checkov.process import run_checkov
 from tf_eu_guard.checks.gdpr.aws_residency import (  # noqa: E402
     EURegionEnforcement,
     ThirdCountryTransferReview,

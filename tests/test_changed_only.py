@@ -111,7 +111,7 @@ def test_changed_since_filters_findings(monkeypatch, k8s_repo, capsys):
             "skipped_checks": [],
         },
     }
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", lambda *a, **k: doc)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.run_checkov", lambda *a, **k: doc)
     code = run_cli(
         monkeypatch, repo, str(repo), "--iac-type", "kubernetes", "--changed-since", "base",
         "--output", "json", "--json-format", "object",
@@ -145,7 +145,7 @@ def test_changed_since_with_plan_exits_2(monkeypatch, repo):
 
 def test_changed_since_bad_ref_exits_2(monkeypatch, repo):
     monkeypatch.setattr(
-        "tf_eu_guard.checkov_runner.run_checkov",
+        "tf_eu_guard.checkov.process.run_checkov",
         lambda *a, **k: {"results": {"failed_checks": []}},
     )
     assert run_cli(monkeypatch, repo, str(repo), "--changed-since", "nope") == 2
@@ -167,7 +167,7 @@ def test_changed_since_keeps_requirement_matrix(monkeypatch, k8s_repo, capsys):
             "skipped_checks": [],
         },
     }
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", lambda *a, **k: doc)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.run_checkov", lambda *a, **k: doc)
 
     def rows(*extra):
         run_cli(
@@ -250,7 +250,7 @@ def test_changed_since_cross_file_change_keeps_finding(monkeypatch, tmp_path):
             "skipped_checks": [],
         },
     }
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", lambda *a, **k: doc)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.run_checkov", lambda *a, **k: doc)
     code = run_cli(
         monkeypatch, tmp_path, str(tmp_path), "--changed-since", "base",
         "--fail-on-severity", "HIGH",
@@ -277,7 +277,7 @@ def test_changed_since_hides_baselined_unmapped_in_unchanged_file(monkeypatch, k
             "skipped_checks": [],
         },
     }
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", lambda *a, **k: doc)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.run_checkov", lambda *a, **k: doc)
     code = run_cli(
         monkeypatch, repo, str(repo), "--iac-type", "kubernetes", "--changed-since", "base",
         "--baseline", str(base), "--output", "json", "--json-format", "object",

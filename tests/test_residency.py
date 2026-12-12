@@ -173,7 +173,7 @@ def _capture_env(monkeypatch):
         out = {"check_type": "terraform", "results": {"failed_checks": []}, "summary": {}}
         return type("R", (), {"returncode": 0, "stdout": json.dumps(out), "stderr": ""})()
 
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.subprocess.run", fake_run)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.subprocess.run", fake_run)
     return captured
 
 

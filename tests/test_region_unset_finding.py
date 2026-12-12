@@ -110,7 +110,7 @@ def _live_scan_with_fake_checkov(monkeypatch, tmp_path, capsys, iac_type):
     output["check_type"] = iac_type
     output["summary"] = {"failed": 1, "passed": 1, "skipped": 0, "parsing_errors": 0}
     output["summary"]["resource_count"] = 1
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", lambda *a, **k: output)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.run_checkov", lambda *a, **k: output)
     for check in output["results"]["passed_checks"]:
         check["check_name"] = "n"
     run_cli(
@@ -368,7 +368,7 @@ def _gcp_resources_output(*resources, passed=("EUGUARD_GDPR_005",)):
 
 def _live_scan_with_output(monkeypatch, tmp_path, capsys, output, iac_type="terraform"):
     output["check_type"] = iac_type
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", lambda *a, **k: output)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.run_checkov", lambda *a, **k: output)
     run_cli(
         monkeypatch, tmp_path, str(tmp_path), "--no-config", "--iac-type", iac_type,
         "--output", "json", "--json-format", "object",

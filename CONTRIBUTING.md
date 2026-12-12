@@ -188,8 +188,8 @@ Do all three in the same commit. Skipping them brings back the silent 0 the guar
 The repo ships a `PostToolUse` hook (`.claude/settings.json`) that runs
 `tools/hook_smoke_dispatch.py` after every `Edit`/`Write`/`MultiEdit`. The
 dispatcher maps the edited file path to the IaC types it can affect
-(`checkov_runner.py`, `tf_eu_guard/checkov/*.py` and `tf_eu_guard/cli/*.py` →
-all types; `tf_eu_guard/validators.py` → all types; `registry-kubernetes.yaml` →
+(`tf_eu_guard/checkov/*.py` and `tf_eu_guard/cli/*.py` → all types;
+`tf_eu_guard/validators.py` → all types; `registry-kubernetes.yaml` →
 kubernetes only; `examples/vulnerable-aws-plan/**` → terraform_plan; etc.)
 and runs only those smoke checks. A failing check exits `2`, which surfaces
 the failure message in the Claude Code session even though the edit already

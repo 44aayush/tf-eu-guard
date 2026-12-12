@@ -21,7 +21,7 @@ from checkov.terraform.checks.module.registry import module_registry
 from checkov.terraform.checks.provider.registry import provider_registry
 from checkov.terraform.checks.resource.registry import resource_registry
 
-from tf_eu_guard.checkov_runner import extract_failed_checks, load_checkov_json
+from tf_eu_guard.checkov.json import extract_failed_checks, load_checkov_json
 from tf_eu_guard.mapping.loader import (
     RegistryValidationError,
     load_registry,

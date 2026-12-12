@@ -377,7 +377,7 @@ def _source_root(monkeypatch, tmp_path):
         ]
         return doc
 
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", fake_run_checkov)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.run_checkov", fake_run_checkov)
     src = tmp_path / "src"
     src.mkdir()
     return src

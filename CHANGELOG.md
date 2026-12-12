@@ -72,6 +72,11 @@ release point.
   on the tip commit of each pushed ref. Both point to `/delete-comment` when it finds new comments.
 - Ruff `ERA` (commented-out code) and `FIX` (FIXME/TODO markers) rules enabled.
 
+### Removed
+
+- `tf_eu_guard.checkov_runner`; import from `tf_eu_guard.checkov.process` / `.json` instead (errors from `.types`). It was not part
+  of the documented Python API (`from tf_eu_guard import scan`).
+
 ### Fixed
 
 - `EUGUARD_POLICY_004` now reports `message_storage_policy` (not `replication`) as the evaluated key for a `google_pubsub_topic` without a storage policy (F-12).
