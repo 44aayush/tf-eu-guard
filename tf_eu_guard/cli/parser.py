@@ -1,7 +1,6 @@
 """Argument parser construction for the CLI."""
 
 import argparse
-import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -14,52 +13,14 @@ from tf_eu_guard.constants import (
     OUTPUT_FORMATS,
     SUPPORTED_IAC_TYPES,
 )
-from tf_eu_guard.models import Severity
 from tf_eu_guard.reporting.untrusted import sanitize
-from tf_eu_guard.residency import DEFAULT_POLICY, RESIDENCY_POLICIES, parse_allowed_regions
-
-
-def fail_on_severity_arg(value: str) -> str | None:
-    """Parse ``--fail-on-severity`` while allowing an empty disabled value."""
-    if value == "":
-        return None
-    normalised = value.strip().upper()
-    if normalised not in {severity.value for severity in Severity}:
-        raise argparse.ArgumentTypeError(
-            f"invalid choice: {value!r} "
-            f"(choose from CRITICAL, HIGH, MEDIUM, LOW, INFO, or '' to disable)"
-        )
-    return normalised
-
-
-def timeout_arg(value: str) -> float:
-    """Parse ``--timeout`` as a non-negative number of seconds (0 disables)."""
-    try:
-        seconds = float(value)
-    except ValueError:
-        raise argparse.ArgumentTypeError(f"invalid number of seconds: {value!r}") from None
-    if not math.isfinite(seconds) or seconds < 0:
-        raise argparse.ArgumentTypeError(f"must be a finite number >= 0, got {value!r}")
-    return seconds
-
-
-def max_waiver_days_arg(value: str) -> int:
-    """Parse ``--max-waiver-days`` as a whole number of days, at least 1."""
-    try:
-        days = int(value)
-    except ValueError:
-        raise argparse.ArgumentTypeError(f"invalid number of days: {value!r}") from None
-    if days < 1:
-        raise argparse.ArgumentTypeError(f"must be an integer >= 1, got {value!r}")
-    return days
-
-
-def allowed_regions_arg(value: str) -> tuple[str, ...]:
-    """Parse ``--allowed-regions`` into normalised region codes."""
-    try:
-        return parse_allowed_regions(value)
-    except ValueError as exc:
-        raise argparse.ArgumentTypeError(str(exc)) from exc
+from tf_eu_guard.residency import DEFAULT_POLICY, RESIDENCY_POLICIES
+from tf_eu_guard.validators import (
+    allowed_regions_arg,
+    fail_on_severity_arg,
+    max_waiver_days_arg,
+    timeout_arg,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -198,11 +159,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--json-format",
         choices=("array", "object"),
         default=None,
-        help="Layout of --output json (default: array). 'array' is the legacy "
-        "bare list of findings and is deprecated: the default changes to "
-        "'object' in a future release. 'object' is the versioned document "
-        "(schema_version, tool, checkov_version, scan, summary, findings, "
-        "unmapped) with line ranges, check names, risk text and remediation.",
+        help="Layout of --output json (default: object). 'object' is the versioned "
+        "document (schema_version, tool, checkov_version, scan, summary, findings, "
+        "unmapped) with line ranges, check names, risk text and remediation. "
+        "'array' is the legacy bare list of findings; it is deprecated, prints a "
+        "warning and will be removed in a future release.",
     )
     parser.add_argument(
         "--allow-partial",
@@ -286,8 +247,9 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="FILE",
         help="Reviewed waiver file (YAML). Waived mapped findings leave the gate but "
         "stay listed in every report with owner, reason and expiry; expired waivers "
-        "are ignored with a warning. Default: .tf-eu-guard-waivers.yaml in the scan "
-        "root (source scans only; not used with --checkov-json). See docs/waivers.md.",
+        "are ignored with a warning. Without this flag, .tf-eu-guard-waivers.yaml in the "
+        "scan root is read only with --discover, and never with --checkov-json. See "
+        "docs/waivers.md.",
     )
     parser.add_argument(
         "--max-waiver-days",
@@ -326,8 +288,8 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=None,
         metavar="FILE",
-        help="Project configuration file (YAML). Default: .tf-eu-guard.yaml in the scan "
-        "root (not searched with --checkov-json). CLI flags override it; list keys "
+        help="Project configuration file (YAML). With --discover, .tf-eu-guard.yaml in the "
+        "scan root is read when this is omitted (not with --checkov-json). CLI flags override it; list keys "
         "(exclude, registry_dirs, var_files) are concatenated. See docs/configuration.md.",
     )
     parser.add_argument(
@@ -336,11 +298,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Ignore any project configuration file, discovered or given with --config.",
     )
     parser.add_argument(
+        "--discover",
+        action="store_true",
+        help="Read .tf-eu-guard.yaml and .tf-eu-guard-waivers.yaml from the scan root. Off by "
+        "default because those files are controlled by whoever controls the scanned code.",
+    )
+    parser.add_argument(
         "--no-discovery",
         action="store_true",
-        help="Do not read .tf-eu-guard.yaml or .tf-eu-guard-waivers.yaml from the scan root "
-        "(files in a pull request are controlled by its author). --config and --waivers "
-        "still apply.",
+        help="Never read .tf-eu-guard.yaml or .tf-eu-guard-waivers.yaml from the scan root, "
+        "even with --discover. --config and --waivers still apply.",
     )
     parser.add_argument(
         "--fail-on-severity",
@@ -372,8 +339,11 @@ def build_parser() -> argparse.ArgumentParser:
         "Checkov comment (#checkov:skip=ID:reason in Terraform, "
         "checkov.io/skip annotations in Kubernetes). Suppressed findings are "
         "always listed in every report but never count toward "
-        "--fail-on-severity / --fail-on-any. Honors --framework. Unmapped "
-        "suppressed checks are reported but do not trip this gate.",
+        "--fail-on-severity / --fail-on-any. Honors --framework. Suppressed "
+        "unmapped checks count too when --fail-on-unmapped or --unmapped-severity is "
+        "also set, and otherwise do not trip this gate. With --baseline, only "
+        "suppressions the baseline did not already record as suppressed count (an "
+        "array baseline records no unmapped ones).",
     )
     parser.add_argument(
         "--unmapped-severity",
@@ -383,7 +353,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="Count every active (not inline-suppressed) unmapped Checkov finding as a "
         "finding of this severity (CRITICAL, HIGH, MEDIUM, LOW, INFO, case-insensitive) for "
         "--fail-on-severity and --fail-on-any. Reports are unchanged: unmapped findings "
-        "stay unmapped and carry no severity. Has no effect without one of those gates. "
+        "stay unmapped and carry no severity. Has no effect without one of those gates or "
+        "--fail-on-suppressed, which then also counts suppressed unmapped findings. "
         "Unmapped findings are never waived, but --baseline covers them, so only unmapped "
         "findings new since the baseline count; use an inline checkov:skip to exempt one. Default: unset. An empty value also leaves it unset.",
     )
@@ -406,6 +377,14 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def ignored_note(path: Path, no_discovery: bool) -> str:
+    if no_discovery:
+        return f"Note: --no-discovery: ignored {sanitize(path)}"
+    return (
+        f"Note: ignored {sanitize(path)} (discovery is off; pass --discover, or --config/--waivers)"
+    )
+
+
 def apply_config(
     parser: argparse.ArgumentParser, argv: list[str] | None = None
 ) -> dict[str, list[Any]]:
@@ -422,9 +401,9 @@ def apply_config(
     path = known.config
     if path is None and not known.checkov_json:
         found = find_config(known.path or Path("."))
-        if known.no_discovery:
+        if known.no_discovery or not known.discover:
             if found is not None:
-                print(f"Note: --no-discovery: ignored {sanitize(found)}", file=sys.stderr)
+                print(ignored_note(found, known.no_discovery), file=sys.stderr)
             return {}
         path = found
     if path is None:

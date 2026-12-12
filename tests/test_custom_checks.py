@@ -18,7 +18,9 @@ pytest.importorskip("checkov")
 from checkov.common.models.enums import CheckResult  # noqa: E402
 
 import tf_eu_guard.checks.k8s as k8s_pkg
-from tf_eu_guard.checkov_runner import extract_failed_checks, run_checkov
+import tf_eu_guard.checks.k8s.secrets_in_code as k8s_secrets
+from tf_eu_guard.checkov.json import extract_failed_checks
+from tf_eu_guard.checkov.process import run_checkov
 from tf_eu_guard.checks.gdpr.aws_residency import (  # noqa: E402
     EURegionEnforcement,
     ThirdCountryTransferReview,
@@ -37,10 +39,6 @@ from tf_eu_guard.checks.nis2.secrets_in_code import (
 )  # noqa: E402
 from tf_eu_guard.regions import EUSC_REGIONS
 
-# --- EUGUARD_POLICY_001: residency policy enforcement (provider check) --
-# The tests below pin the strict ``eusc`` policy (the 0.7.x behaviour); the
-# default eu-eea policy and custom allowlists are covered in test_residency.py.
-
 
 @pytest.fixture(autouse=True)
 def _eusc_policy(monkeypatch):
@@ -48,12 +46,6 @@ def _eusc_policy(monkeypatch):
     monkeypatch.delenv("TF_EU_GUARD_ALLOWED_REGIONS", raising=False)
 
 
-# Every "eu"-prefixed region in AWS's commercial partition (verified against
-# the AWS "Regions and Zones" reference and botocore's partition data,
-# 2026-09). Under this project's EUSC-only policy ALL of them fail: the six
-# EU/EEA ones are GDPR-permissible but not part of the Sovereign Cloud, and
-# London/Zurich are GDPR third countries on top of that. When AWS launches
-# a new eu- region, add it here to force the classification decision.
 _COMMERCIAL_EU_PREFIXED_REGIONS = {
     "eu-central-1",
     "eu-central-2",
@@ -65,43 +57,31 @@ _COMMERCIAL_EU_PREFIXED_REGIONS = {
     "eu-west-3",
 }
 
-# The only acceptable deployment targets: regions of the AWS European
-# Sovereign Cloud (EUSC partition in botocore's endpoint data).
 _EUSC_REGIONS = {"eusc-de-east-1"}
 
 
 @pytest.mark.parametrize(
     "region, expected",
     [
-        # EU Sovereign Cloud regions — the allowlist
-        ("eusc-de-east-1", CheckResult.PASSED),  # Brandenburg, Germany
-        ("EUSC-DE-EAST-1", CheckResult.PASSED),  # case-insensitive
-        ("  eusc-de-east-1  ", CheckResult.PASSED),  # surrounding whitespace
-        # Commercial EU regions: GDPR-permissible, but outside the Sovereign
-        # Cloud — this project's policy fails them.
-        ("eu-central-1", CheckResult.FAILED),  # Frankfurt
-        ("eu-west-1", CheckResult.FAILED),  # Ireland
-        ("eu-west-3", CheckResult.FAILED),  # Paris
-        ("eu-north-1", CheckResult.FAILED),  # Stockholm
-        ("eu-south-1", CheckResult.FAILED),  # Milan
-        ("eu-south-2", CheckResult.FAILED),  # Spain
-        ("EU-WEST-1", CheckResult.FAILED),  # case-insensitive failure too
-        # "eu-" is a geographic label, not EU membership
-        ("eu-west-2", CheckResult.FAILED),  # London, UK (Brexit)
-        ("eu-central-2", CheckResult.FAILED),  # Zurich, Switzerland
-        # Non-EU regions
+        ("eusc-de-east-1", CheckResult.PASSED),
+        ("EUSC-DE-EAST-1", CheckResult.PASSED),
+        ("  eusc-de-east-1  ", CheckResult.PASSED),
+        ("eu-central-1", CheckResult.FAILED),
+        ("eu-west-1", CheckResult.FAILED),
+        ("eu-west-3", CheckResult.FAILED),
+        ("eu-north-1", CheckResult.FAILED),
+        ("eu-south-1", CheckResult.FAILED),
+        ("eu-south-2", CheckResult.FAILED),
+        ("EU-WEST-1", CheckResult.FAILED),
+        ("eu-west-2", CheckResult.FAILED),
+        ("eu-central-2", CheckResult.FAILED),
         ("us-east-1", CheckResult.FAILED),
         ("ap-southeast-2", CheckResult.FAILED),
         ("me-south-1", CheckResult.FAILED),
-        # Air-gapped partition sharing the eu- prefix — not commercial AWS
         ("eu-isoe-west-1", CheckResult.FAILED),
-        # Invalid / non-existent region strings fail closed
         ("eu-garbage-9", CheckResult.FAILED),
-        ("eusc-de-1", CheckResult.FAILED),  # wrong EUSC code — pinned exactly
-        # Unresolved variable references fail closed: a deployment target
-        # that can't be proven statically is flagged, not waved through.
-        # Checkov renders a bare reference as raw text ("var.region") —
-        # no ${} wrapper.
+        ("eusc-de-1", CheckResult.FAILED),
+        # ADR-0002
         ("var.region", CheckResult.FAILED),
         ("${var.region}", CheckResult.FAILED),
         ("local.region", CheckResult.FAILED),
@@ -115,10 +95,10 @@ def test_region_literal_pass_fail(region, expected):
 @pytest.mark.parametrize(
     "conf",
     [
-        {},  # no region → inherited at apply time
-        {"region": []},  # empty
-        {"region": ["   "]},  # blank
-        {"region": [None]},  # non-string
+        {},
+        {"region": []},
+        {"region": ["   "]},
+        {"region": [None]},
     ],
 )
 def test_region_undecidable_is_unknown(conf):
@@ -143,7 +123,7 @@ def test_region_allowlist_is_exact():
     """The allowlist — not a prefix — is the source of truth. Pin its contents
     so an accidental widening (e.g. reintroducing prefix logic or readmitting
     commercial EU regions) can't pass."""
-    assert EUSC_REGIONS == frozenset({"eusc-de-east-1"})
+    assert frozenset({"eusc-de-east-1"}) == EUSC_REGIONS
 
 
 def test_region_check_identity():
@@ -196,23 +176,16 @@ def test_region_aliased_providers_live(repo_root):
     )
     flagged = {c["resource"] for c in findings if c["check_id"] == "EUGUARD_POLICY_001"}
 
-    # eu-prefixed third countries must produce findings on their own alias.
     assert "aws.london" in flagged
     assert "aws.zurich" in flagged
-    # Commercial EU region: GDPR-permissible, but outside the Sovereign Cloud.
     assert "aws.frankfurt" in flagged
-    # The Sovereign Cloud region stays passing (absent from failed_checks).
     assert "aws.sovereign" not in flagged
-    # Unresolved variable with no default: fail closed, don't silently pass.
     assert "aws.bare_variable" in flagged
-
-
-# --- EUGUARD_NIS2_001: hardcoded secrets (resource check) ----------------------
 
 
 def _run_secret_check(entity_type: str, conf: dict) -> CheckResult:
     check = HardcodedSecrets()
-    check.entity_type = entity_type  # set by Checkov's scan_entity_conf in real runs
+    check.entity_type = entity_type
     return check.scan_resource_conf(conf)
 
 
@@ -281,9 +254,9 @@ def test_normalized_reference_passes_for_every_database_and_cache_shape(entity_t
 @pytest.mark.parametrize(
     "conf",
     [
-        {"storage_encrypted": [False]},  # no secret field present
-        {"password": [""]},  # empty literal
-        {"password": ["   "]},  # blank literal
+        {"storage_encrypted": [False]},
+        {"password": [""]},
+        {"password": ["   "]},
     ],
 )
 def test_no_hardcoded_secret_passes(conf):
@@ -291,7 +264,6 @@ def test_no_hardcoded_secret_passes(conf):
 
 
 def test_unsupported_field_name_ignored():
-    # A literal in an argument we don't classify as a secret must not fail.
     assert _run_secret_check("aws_db_instance", {"username": ["admin"]}) == CheckResult.PASSED
 
 
@@ -411,17 +383,11 @@ def test_secret_check_scope_excludes_stock_check_shapes():
     assert "provider aws credentials" not in check.supported_resources
 
 
-# --- Cross-check: custom check IDs are mapped in the registry ------------------
-
-
 def test_custom_check_ids_are_registered(registry):
     """Every custom check's id must have a registry entry, or its findings
     would be silently dropped by enrich_findings."""
     for check in (EURegionEnforcement(), ThirdCountryTransferReview(), HardcodedSecrets()):
         assert check.id in registry, f"{check.id} has no registry.yaml mapping"
-
-
-# --- EUGUARD_NIS2_002 (Kubernetes variant) -------------------------------------
 
 
 def _run_k8s_secret_check(conf: dict) -> CheckResult:
@@ -436,9 +402,6 @@ def _run_k8s_env_check(conf: dict) -> CheckResult:
     return check.scan_spec_conf(conf)
 
 
-# Secret-manifest variant
-
-
 @pytest.mark.parametrize(
     "field",
     ["stringData", "data"],
@@ -450,16 +413,13 @@ def test_k8s_secret_manifest_literal_fails(field):
 @pytest.mark.parametrize(
     "conf",
     [
-        {"metadata": {"name": "app-credentials"}},  # no data at all (operator-managed)
-        {"data": {}, "stringData": {}},  # empty data
-        {"data": {"password": ""}},  # blank value
+        {"metadata": {"name": "app-credentials"}},
+        {"data": {}, "stringData": {}},
+        {"data": {"password": ""}},
     ],
 )
 def test_k8s_secret_manifest_clean_passes(conf):
     assert _run_k8s_secret_check(conf) == CheckResult.PASSED
-
-
-# Container-env variant
 
 
 @pytest.mark.parametrize(
@@ -526,18 +486,20 @@ def test_k8s_checks_identity():
     """K8s variants use their own registry entry so Terraform remediation
     cannot leak into Kubernetes reports."""
     assert K8sSecretManifestHardcodedSecrets().id == "EUGUARD_NIS2_002"
-    # The container-env check has its own ID so a report can tell the rules apart.
     assert K8sContainerEnvHardcodedSecrets().id == "EUGUARD_NIS2_003"
     assert K8sSecretManifestHardcodedSecrets().id != K8sContainerEnvHardcodedSecrets().id
     assert "Secret" in K8sSecretManifestHardcodedSecrets().supported_specs
     assert "Pod" in K8sContainerEnvHardcodedSecrets().supported_specs
 
 
-# --- K8s data-residency scope decision -----------------------------------------
+def test_k8s_secret_check_instances_are_named():
+    assert k8s_secrets.secret_manifest_check.id == "EUGUARD_NIS2_002"
+    assert k8s_secrets.container_env_check.id == "EUGUARD_NIS2_003"
+    assert not hasattr(k8s_secrets, "check")
 
 
 def test_k8s_data_residency_is_scoped_out():
-    """EUGUARD_GDPR_001 has no Kubernetes variant by design (DECISIONS.md #9):
+    """EUGUARD_POLICY_001 has no Kubernetes variant by design (DECISIONS.md #9):
     manifests are cloud-agnostic, region lives at the cluster boundary, not in
     the manifest. Guard against an accidental future import, which would
     silently do nothing."""

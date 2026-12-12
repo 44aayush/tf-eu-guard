@@ -4,16 +4,17 @@
 
 ## Which file is read
 
-Exactly one: `--config FILE` if given (a missing file exits 2), else `.tf-eu-guard.yaml`
-in the scan root (the scanned directory, or the parent of a plan file), else none.
-Parent directories are never searched, and nothing is discovered with `--checkov-json`
-unless `--config` is given. `--no-config` disables both. An explicit `--config` also
+Exactly one: `--config FILE` if given (a missing file exits 2), else, only with
+`--discover`, `.tf-eu-guard.yaml` in the scan root (the scanned directory, or the parent of a
+plan file), else none. Discovery is opt-in because the scanned code, and so the config next to
+it, is controlled by whoever controls the checkout. Parent directories are never searched, and
+nothing is discovered with `--checkov-json` unless `--config` is given. `--no-config` disables both. An explicit `--config` also
 disables `.tf-eu-guard-waivers.yaml` discovery; use `waivers:` or `--waivers` to name a file.
 
-`--no-discovery` skips only the discovery: `.tf-eu-guard.yaml` and `.tf-eu-guard-waivers.yaml` in the
-scan root are not read (each skipped file is named on stderr), while `--config`, `--waivers` and a
-config's `waivers:` key still apply. Use it in CI, where those files are controlled by the pull
-request's author; the Python API has `no_discovery=True`.
+Without `--discover`, `.tf-eu-guard.yaml` and `.tf-eu-guard-waivers.yaml` in the scan root are not read
+and each one found is named on stderr, while `--config`, `--waivers` and a config's `waivers:`
+key still apply. `--no-discovery` stays accepted and wins over `--discover`. The Python API has
+`discover=True` and `no_discovery=True` with the same meaning.
 
 ## Precedence
 

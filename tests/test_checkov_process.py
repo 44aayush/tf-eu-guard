@@ -1,4 +1,4 @@
-"""Validate the Checkov runner (tf_eu_guard.checkov_runner).
+"""Validate the Checkov runner (tf_eu_guard.checkov.process).
 
 ``extract_failed_checks`` is tested hermetically against a sample payload. The
 live ``run_checkov`` smoke test is opt-in (set ``TFEG_RUN_CHECKOV=1`` and have
@@ -16,15 +16,14 @@ from pathlib import Path
 
 import pytest
 
+from tf_eu_guard.checkov.json import extract_failed_checks
 from tf_eu_guard.checkov.process import (
     hidden_dirs_warning,
     hidden_source_dirs,
-)
-from tf_eu_guard.checkov_runner import (
-    CheckovRuntimeError,
-    extract_failed_checks,
+    local_module_targets,
     run_checkov,
 )
+from tf_eu_guard.checkov.types import CheckovRuntimeError
 from tf_eu_guard.constants import SUPPORTED_IAC_TYPES
 
 SAMPLE = {
@@ -51,6 +50,10 @@ SAMPLE = {
     },
     "summary": {"parsing_errors": 0},
 }
+
+
+def test_checkov_runner_facade_is_gone():
+    assert importlib.util.find_spec("tf_eu_guard.checkov_runner") is None
 
 
 @pytest.mark.skipif(
@@ -81,7 +84,7 @@ def test_run_checkov_invalid_json_is_runtime_failure(tmp_path, returncode):
         )()
 
     monkeypatch = pytest.MonkeyPatch()
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.subprocess.run", fake_run)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.subprocess.run", fake_run)
     try:
         (tmp_path / "main.tf").write_text('resource "aws_x" "y" {}\n')
         with pytest.raises(CheckovRuntimeError, match="final Checkov crash detail"):
@@ -103,7 +106,7 @@ def test_run_checkov_nonzero_status_includes_stderr(tmp_path):
         )()
 
     monkeypatch = pytest.MonkeyPatch()
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.subprocess.run", fake_run)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.subprocess.run", fake_run)
     try:
         (tmp_path / "main.tf").write_text('resource "aws_x" "y" {}\n')
         with pytest.raises(CheckovRuntimeError, match="configuration error: bad fixture"):
@@ -134,7 +137,7 @@ def test_run_checkov_rejects_parsing_errors_and_names_files(tmp_path):
         )()
 
     monkeypatch = pytest.MonkeyPatch()
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.subprocess.run", fake_run)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.subprocess.run", fake_run)
     try:
         (tmp_path / "main.tf").write_text('resource "aws_x" "y" {}\n')
         with pytest.raises(CheckovRuntimeError, match=r"parsing error.*broken\.tf"):
@@ -164,7 +167,7 @@ def test_run_checkov_rejects_summary_only_empty_source_scan(tmp_path):
         )()
 
     monkeypatch = pytest.MonkeyPatch()
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.subprocess.run", fake_run)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.subprocess.run", fake_run)
     try:
         with pytest.raises(CheckovRuntimeError, match="no terraform scan results"):
             run_checkov(tmp_path)
@@ -199,7 +202,7 @@ def test_run_checkov_allows_in_root_symlinks(repo_root, monkeypatch):
         captured["cmd"] = cmd
         return type("R", (), {"returncode": 0, "stdout": json.dumps(SAMPLE), "stderr": ""})()
 
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.subprocess.run", fake_run)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.subprocess.run", fake_run)
     target = repo_root / "tests" / "fixtures" / "symlink-in-root"
 
     output = run_checkov(target)
@@ -234,7 +237,7 @@ def test_run_checkov_plan_builds_file_invocation(repo_root):
         return type("R", (), {"returncode": 0, "stdout": json.dumps(plan_output), "stderr": ""})()
 
     monkeypatch = pytest.MonkeyPatch()
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.subprocess.run", fake_run)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.subprocess.run", fake_run)
     try:
         plan = repo_root / "examples" / "vulnerable-aws-plan" / "plan.json"
         if not plan.exists():
@@ -259,7 +262,7 @@ def test_run_checkov_directory_uses_dash_d(tmp_path):
         return type("R", (), {"returncode": 0, "stdout": json.dumps(SAMPLE), "stderr": ""})()
 
     monkeypatch = pytest.MonkeyPatch()
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.subprocess.run", fake_run)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.subprocess.run", fake_run)
     try:
         (tmp_path / "main.tf").write_text('resource "aws_x" "y" {}\n')
         out = run_checkov(tmp_path, "terraform")
@@ -281,7 +284,7 @@ def test_run_checkov_invokes_own_interpreter(tmp_path):
         return type("R", (), {"returncode": 0, "stdout": json.dumps(SAMPLE), "stderr": ""})()
 
     monkeypatch = pytest.MonkeyPatch()
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.subprocess.run", fake_run)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.subprocess.run", fake_run)
     try:
         (tmp_path / "main.tf").write_text('resource "aws_x" "y" {}\n')
         run_checkov(tmp_path, "terraform")
@@ -303,7 +306,7 @@ def test_run_checkov_does_not_forward_checkov_skip_environment(tmp_path, monkeyp
         return type("R", (), {"returncode": 0, "stdout": json.dumps(SAMPLE), "stderr": ""})()
 
     monkeypatch.setenv("CKV_SKIP_CHECK", "CKV_AWS_18")
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.subprocess.run", fake_run)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.subprocess.run", fake_run)
     (tmp_path / "main.tf").write_text('resource "aws_x" "y" {}\n')
 
     run_checkov(tmp_path, "terraform")
@@ -406,9 +409,6 @@ def test_run_checkov_passes_target_to_workdir(monkeypatch, tmp_path):
     assert seen["t"] == plan.resolve()
 
 
-# --- T-09..T-12: network, scrubbed environment, guards, excludes, modules -----
-
-
 def _capture_cmd(monkeypatch):
     captured = {}
 
@@ -417,7 +417,7 @@ def _capture_cmd(monkeypatch):
         captured["env"] = kwargs.get("env")
         return type("R", (), {"returncode": 0, "stdout": json.dumps(SAMPLE), "stderr": ""})()
 
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.subprocess.run", fake_run)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.subprocess.run", fake_run)
     return captured
 
 
@@ -542,7 +542,6 @@ def test_exclude_honoured_by_guards(tmp_path, monkeypatch):
     with pytest.raises(ValueError):
         run_checkov(tmp_path)
     assert run_checkov(tmp_path, exclude=("fixtures",))["results"]["failed_checks"]
-    # regex semantics, as Checkov's --skip-path
     assert run_checkov(tmp_path, exclude=(r"fix.ures$",))["results"]["failed_checks"]
 
 
@@ -660,7 +659,7 @@ def test_run_checkov_passes_timeout_and_encoding(tmp_path, monkeypatch, kwargs, 
         seen.update(kw)
         return _ok_result()
 
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.subprocess.run", fake_run)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.subprocess.run", fake_run)
     (tmp_path / "main.tf").write_text('resource "aws_x" "y" {}\n')
     run_checkov(tmp_path, **kwargs)
     assert seen["timeout"] == expected
@@ -673,7 +672,7 @@ def test_run_checkov_timeout_raises_runtime_error(tmp_path, monkeypatch):
     def fake_run(cmd, **kw):
         raise subprocess.TimeoutExpired(cmd, kw["timeout"])
 
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.subprocess.run", fake_run)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.subprocess.run", fake_run)
     (tmp_path / "main.tf").write_text('resource "aws_x" "y" {}\n')
     with pytest.raises(CheckovRuntimeError, match="did not finish within 5 seconds"):
         run_checkov(tmp_path, timeout=5)
@@ -752,7 +751,9 @@ def test_tfvars_region_resolved_end_to_end(monkeypatch, tmp_path, repo_root, cap
     def policy_hits(*extra):
         assert run_cli(monkeypatch, tmp_path, str(fixture), "--output", "json", *extra) == 0
         return [
-            f for f in json.loads(capsys.readouterr().out) if f["check_id"] == "EUGUARD_POLICY_001"
+            f
+            for f in json.loads(capsys.readouterr().out)["findings"]
+            if f["check_id"] == "EUGUARD_POLICY_001"
         ]
 
     assert policy_hits()
@@ -841,7 +842,7 @@ def test_checkov_environment_module_credentials_only_when_downloading(monkeypatc
         monkeypatch.setenv(name, "secret")
     assert not CHECKOV_MODULE_DOWNLOAD_ENV & set(checkov_environment())
     env = checkov_environment(allow_module_download=True)
-    assert CHECKOV_MODULE_DOWNLOAD_ENV <= set(env)
+    assert set(env) >= CHECKOV_MODULE_DOWNLOAD_ENV
     assert {"PROXY_URL", "PROXY_CA_PATH", "PROXY_HEADER_KEY", "PROXY_HEADER_VALUE"} <= (
         CHECKOV_MODULE_DOWNLOAD_ENV
     )
@@ -870,14 +871,14 @@ def test_checkov_environment_windows_matches_case_insensitively(monkeypatch):
 def test_checkov_env_allowlist_is_exact():
     from tf_eu_guard.checkov.process import CHECKOV_ENV_ALLOWLIST
 
-    assert CHECKOV_ENV_ALLOWLIST == {
+    assert {
         "PATH", "HOME", "USER", "LOGNAME", "LANG", "LANGUAGE", "TZ", "TMPDIR", "TEMP", "TMP",
         "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "USERPROFILE", "APPDATA",
         "LOCALAPPDATA", "PROGRAMDATA", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy",
         "https_proxy", "no_proxy", "ALL_PROXY", "all_proxy", "REQUESTS_CA_BUNDLE", "SSL_CERT_FILE", "SSL_CERT_DIR",
         "CURL_CA_BUNDLE", "XDG_CACHE_HOME", "XDG_CONFIG_HOME",
         "CHECKOV_TERRAFORM_ALLOWED_MODULE_PREFIXES", "VCS_ALLOWED_HOSTS",
-    }  # fmt: skip
+    } == CHECKOV_ENV_ALLOWLIST  # fmt: skip
 
 
 def test_checkov_environment_applies_extra(monkeypatch):
@@ -1040,6 +1041,63 @@ def test_run_checkov_maps_hcl2_exit_code_for_every_iac_type(monkeypatch, tmp_pat
             "R", (), {"returncode": 97, "stdout": "", "stderr": "TF_EU_GUARD_HCL2_REPLACED\n"}
         )()
 
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.subprocess.run", fake_run)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.subprocess.run", fake_run)
     with pytest.raises(CheckovRuntimeError, match="uv tool install tf-eu-guard"):
         run_checkov(tmp_path, iac_type)
+
+
+def _write_module_call(directory, source):
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "main.tf").write_text(f'module "m" {{\n  source = "{source}"\n}}\n')
+
+
+def _write_resource(directory):
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / "main.tf").write_text('resource "null_resource" "x" {}\n')
+
+
+def _reported(root):
+    return hidden_source_dirs(root, "terraform", (), local_module_targets(root, ()))
+
+
+def test_hidden_module_target_not_reported(tmp_path):
+    _write_module_call(tmp_path, "./.mod")
+    _write_resource(tmp_path / ".mod")
+    assert _reported(tmp_path) == []
+
+
+def test_hidden_dir_with_unreferenced_subdir_still_reported(tmp_path):
+    _write_module_call(tmp_path, "./.mod")
+    _write_resource(tmp_path / ".mod")
+    _write_resource(tmp_path / ".mod" / "extra")
+    assert _reported(tmp_path) == [tmp_path / ".mod"]
+
+
+def test_module_call_inside_unscanned_hidden_dir_does_not_count(tmp_path):
+    _write_resource(tmp_path)
+    _write_module_call(tmp_path / ".a", "../.b")
+    _write_resource(tmp_path / ".b")
+    assert _reported(tmp_path) == [tmp_path / ".a", tmp_path / ".b"]
+
+
+def test_hidden_stack_without_module_call_reported(tmp_path):
+    _write_module_call(tmp_path, "./.mod")
+    _write_resource(tmp_path / ".mod")
+    _write_resource(tmp_path / ".prod")
+    assert _reported(tmp_path) == [tmp_path / ".prod"]
+
+
+def test_local_module_targets_follow_transitively(tmp_path):
+    _write_module_call(tmp_path, "./.a")
+    _write_module_call(tmp_path / ".a", "../.b")
+    _write_resource(tmp_path / ".b")
+    assert local_module_targets(tmp_path, ()) == {
+        (tmp_path / ".a").resolve(),
+        (tmp_path / ".b").resolve(),
+    }
+    assert _reported(tmp_path) == []
+
+
+def test_local_module_targets_ignore_remote_sources(tmp_path):
+    _write_module_call(tmp_path, "hashicorp/consul/aws")
+    assert local_module_targets(tmp_path, ()) == set()

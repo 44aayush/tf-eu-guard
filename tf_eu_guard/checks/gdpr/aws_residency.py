@@ -38,6 +38,7 @@ known-region table and leave unknown values undecided.
 """
 
 import os
+from typing import Any
 
 from checkov.common.models.enums import CheckCategories, CheckResult
 from checkov.terraform.checks.provider.base_check import BaseProviderCheck
@@ -52,7 +53,7 @@ from tf_eu_guard.residency import allowed_regions_from_env
 class EURegionEnforcement(BaseProviderCheck):
     """Flag AWS provider blocks outside the configured residency policy."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         name = "Ensure the AWS provider region is within the configured residency policy"
         check_id = "EUGUARD_POLICY_001"
         supported_provider = ["aws"]
@@ -64,7 +65,7 @@ class EURegionEnforcement(BaseProviderCheck):
             supported_provider=supported_provider,
         )
 
-    def scan_provider_conf(self, conf):
+    def scan_provider_conf(self, conf: dict[str, Any]) -> CheckResult:
         """Return PASSED only for a region in the active policy; else FAILED.
 
         UNKNOWN is reserved for the genuinely undecidable no-information
@@ -77,11 +78,9 @@ class EURegionEnforcement(BaseProviderCheck):
         """
         region = unwrap_checkov_scalar(conf.get("region"))
 
-        # Region not set on this provider block → inherited at apply time.
         if region is None:
             return CheckResult.UNKNOWN
 
-        # Blank / non-string → no usable signal either way.
         if not isinstance(region, str) or not region.strip():
             return CheckResult.UNKNOWN
 
@@ -93,7 +92,7 @@ class EURegionEnforcement(BaseProviderCheck):
 class ThirdCountryTransferReview(BaseProviderCheck):
     """Flag known non-EU/EEA AWS regions for a hedged Chapter V review."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         name = (
             "Review AWS provider regions outside the EU/EEA for GDPR Chapter V transfer safeguards"
         )
@@ -107,7 +106,7 @@ class ThirdCountryTransferReview(BaseProviderCheck):
             supported_provider=supported_provider,
         )
 
-    def scan_provider_conf(self, conf):
+    def scan_provider_conf(self, conf: dict[str, Any]) -> CheckResult:
         """Return FAILED only for a known third-country region.
 
         Commercial EU/EEA and EUSC regions are not Chapter V signals. An unset,
@@ -134,7 +133,7 @@ transfer_review_check = ThirdCountryTransferReview()
 class ResourceRegionPolicy(BaseResourceCheck):
     """Flag resource-level regions outside the configured residency policy."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         name = (
             "Ensure resource regions (region argument, replicas, copy destinations) "
             "are within the configured residency policy"
@@ -146,7 +145,7 @@ class ResourceRegionPolicy(BaseResourceCheck):
             supported_resources=["aws_*"],
         )
 
-    def scan_resource_conf(self, conf):
+    def scan_resource_conf(self, conf: dict[str, Any]) -> CheckResult:
         """PASSED if every collected region is in policy; FAILED on any other.
 
         No region information at all is UNKNOWN. A literal region outside the
@@ -168,7 +167,7 @@ class ResourceRegionPolicy(BaseResourceCheck):
 class ResourceThirdCountryTransferReview(BaseResourceCheck):
     """Flag resource-level known non-EU/EEA regions for Chapter V review."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         name = (
             "Review resource regions outside the EU/EEA (region argument, replicas, "
             "copy destinations) for GDPR Chapter V transfer safeguards"
@@ -180,7 +179,7 @@ class ResourceThirdCountryTransferReview(BaseResourceCheck):
             supported_resources=["aws_*"],
         )
 
-    def scan_resource_conf(self, conf):
+    def scan_resource_conf(self, conf: dict[str, Any]) -> CheckResult:
         """FAILED only if a collected region is a known third-country region.
 
         EU/EEA (including EUSC) is PASSED; unknown or unresolved regions are

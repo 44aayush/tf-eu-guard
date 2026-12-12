@@ -1,6 +1,8 @@
 """Project configuration file (N-02) and the weakening-settings disclosure."""
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -147,7 +149,7 @@ def test_no_config_skips_explicit_config(monkeypatch, tmp_path, capsys):
 
 def test_checkov_json_does_not_discover_config(monkeypatch, tmp_path, capsys):
     _cfg(tmp_path, "exclude: [zzz]\n")
-    rc, doc = _object(monkeypatch, tmp_path, capsys)
+    rc, doc = _object(monkeypatch, tmp_path, capsys, "--discover")
     assert rc == 0 and doc["scan"]["weakening_settings"] == []
 
 
@@ -235,7 +237,7 @@ def test_non_utf8_config_exits_2(monkeypatch, tmp_path, capsys):
 
 
 def test_json_array_discloses_settings_on_stderr(monkeypatch, tmp_path, capsys):
-    _scan(monkeypatch, tmp_path, "--output", "json", "--exclude", "x")
+    _scan(monkeypatch, tmp_path, "--output", "json", "--json-format", "array", "--exclude", "x")
     captured = capsys.readouterr()
     assert "exclude: x" in captured.err
     assert "Scan settings that reduce findings:" in captured.err
@@ -249,17 +251,62 @@ def test_var_files_key_relative_and_concatenated(tmp_path):
 
 def test_no_discovery_ignores_scan_root_config(monkeypatch, tmp_path, capsys):
     doc = json.loads(_one_finding(tmp_path).read_text())
-    monkeypatch.setattr("tf_eu_guard.checkov_runner.run_checkov", lambda *a, **k: doc)
+    monkeypatch.setattr("tf_eu_guard.checkov.process.run_checkov", lambda *a, **k: doc)
     src = tmp_path / "src"
     src.mkdir()
     _cfg(src, "severity_overrides: {CKV_AWS_16: INFO}\n")
     gate = [str(src), "--fail-on-severity", "HIGH", "--output", "json"]
-    assert run_cli(monkeypatch, tmp_path, *gate) == 0
+    assert run_cli(monkeypatch, tmp_path, *gate, "--discover") == 0
     capsys.readouterr()
-    assert run_cli(monkeypatch, tmp_path, *gate, "--no-discovery") == 1
+    assert run_cli(monkeypatch, tmp_path, *gate, "--discover", "--no-discovery") == 1
     err = capsys.readouterr().err
     assert f"Note: --no-discovery: ignored {src / '.tf-eu-guard.yaml'}" in err
 
 
+def _discovery_gate(monkeypatch, tmp_path):
+    doc = json.loads(_one_finding(tmp_path).read_text())
+    monkeypatch.setattr("tf_eu_guard.checkov.process.run_checkov", lambda *a, **k: doc)
+    src = tmp_path / "src"
+    src.mkdir()
+    _cfg(src, "severity_overrides: {CKV_AWS_16: INFO}\n")
+    return src, [str(src), "--fail-on-severity", "HIGH", "--output", "json"]
+
+
+def test_config_in_scan_root_is_ignored_by_default(monkeypatch, tmp_path, capsys):
+    src, gate = _discovery_gate(monkeypatch, tmp_path)
+    assert run_cli(monkeypatch, tmp_path, *gate) == 1
+    err = capsys.readouterr().err
+    assert f"Note: ignored {src / '.tf-eu-guard.yaml'} (discovery is off; pass --discover" in err
+
+
+def test_discover_flag_reads_scan_root_config(monkeypatch, tmp_path):
+    _, gate = _discovery_gate(monkeypatch, tmp_path)
+    assert run_cli(monkeypatch, tmp_path, *gate, "--discover") == 0
+
+
+def test_no_discovery_wins_over_discover(monkeypatch, tmp_path):
+    _, gate = _discovery_gate(monkeypatch, tmp_path)
+    assert run_cli(monkeypatch, tmp_path, *gate, "--discover", "--no-discovery") == 1
+
+
 def test_config_max_waiver_days(tmp_path):
     assert load_config(_cfg(tmp_path, "max_waiver_days: 90\n"))["max_waiver_days"] == 90
+
+
+def test_load_config_does_not_import_the_cli_package(tmp_path):
+    cfg = _cfg(tmp_path, "fail_on_severity: high\n")
+    code = (
+        "import sys\n"
+        "from pathlib import Path\n"
+        "from tf_eu_guard.config import load_config\n"
+        "load_config(Path(sys.argv[1]))\n"
+        "assert not [m for m in sys.modules if m.startswith('tf_eu_guard.cli')]\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code, str(cfg)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr

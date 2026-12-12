@@ -21,7 +21,7 @@ from checkov.terraform.checks.module.registry import module_registry
 from checkov.terraform.checks.provider.registry import provider_registry
 from checkov.terraform.checks.resource.registry import resource_registry
 
-from tf_eu_guard.checkov_runner import extract_failed_checks, load_checkov_json
+from tf_eu_guard.checkov.json import extract_failed_checks, load_checkov_json
 from tf_eu_guard.mapping.loader import (
     RegistryValidationError,
     load_registry,
@@ -31,14 +31,7 @@ from tf_eu_guard.mapping.loader import (
 from tf_eu_guard.mapping.requirements import ARTICLE_TITLES
 from tf_eu_guard.models import Framework, Severity
 
-# "Art. 21(2)(i)", "Art. 32(1)(a)", the sub-point-less "Art. 21(2)", or a bare
-# top-level article like "Art. 44" (GDPR Chapter V transfers have no numbered
-# paragraph). Project policy references use the same registry article field but
-# are explicitly outside the regulatory article inventory.
 ARTICLE_RE = re.compile(r"^(?:Art\. \d+(\(\d+\))?(\([a-z]\))?|Policy [A-Za-z0-9_.-]+)$")
-# Stock Checkov ids ("CKV_AWS_18", "CKV2_AWS_6", "CKV_K8S_16", "CKV2_K8S_6")
-# plus tf-eu-guard's custom EU-compliance checks ("EUGUARD_GDPR_001",
-# "EUGUARD_GDPR_002", "EUGUARD_NIS2_001").
 CHECK_ID_RE = re.compile(
     r"^(CKV2?_(AWS|AZURE|GCP|K8S|TF)_\d+|CKV_SECRET_\d+|EUGUARD_[A-Z0-9]+_\d+)$"
 )
@@ -49,8 +42,6 @@ def test_registry_loads_nonempty(registry):
 
 
 def test_registry_has_expected_volume(registry):
-    # Phase 2 target was 15-20; the shipped registry exceeds it. A floor guards
-    # against accidental mass-deletion without being brittle to future growth.
     assert 20 <= len(registry) <= 300, f"unexpected mapping count: {len(registry)}"
 
 
@@ -170,15 +161,11 @@ def test_encryption_maps_to_nis2_h_and_gdpr_a(registry, cid):
     assert "Art. 32(1)(a)" in _gdpr(registry[cid]), f"{cid} GDPR = {_gdpr(registry[cid])}"
 
 
-# --- Phase 3: custom EU-specific checks are mapped -----------------------------
-
-
 @pytest.mark.parametrize(
     "cid",
     [
         "EUGUARD_POLICY_001",
         "EUGUARD_POLICY_002",
-        "EUGUARD_GDPR_001",
         "EUGUARD_GDPR_002",
         "EUGUARD_GDPR_003",
         "EUGUARD_NIS2_001",
@@ -196,7 +183,7 @@ def test_custom_checks_present_and_complete(registry, cid):
 
 def test_region_checks_separate_sovereignty_policy_from_transfers(registry):
     """Commercial EU policy failures must not be labelled as Chapter V transfers."""
-    for cid in ("EUGUARD_POLICY_001", "EUGUARD_POLICY_002", "EUGUARD_GDPR_001"):
+    for cid in ("EUGUARD_POLICY_001", "EUGUARD_POLICY_002"):
         assert _gdpr(registry[cid]) == set()
         assert {(a.framework, a.article) for a in registry[cid].articles} == {
             (Framework.POLICY, "Policy RESIDENCY-001")
@@ -205,11 +192,8 @@ def test_region_checks_separate_sovereignty_policy_from_transfers(registry):
     assert _gdpr(registry["EUGUARD_GDPR_003"]) == {"Art. 44"}
 
 
-def test_deprecated_gdpr_001_alias_maps_like_policy_001(registry):
-    alias, current = registry["EUGUARD_GDPR_001"], registry["EUGUARD_POLICY_001"]
-    assert alias.articles == current.articles
-    assert alias.severity == current.severity
-    assert "DEPRECATED" in alias.risk_explanation
+def test_removed_gdpr_001_alias_is_not_mapped(registry):
+    assert "EUGUARD_GDPR_001" not in registry
 
 
 def test_canonical_titles_cover_corrected_articles(registry):
@@ -316,7 +300,7 @@ def test_all_registry_files_schema_valid(repo_root):
     """Every registry-*.yaml must pass schema validation (CI regression)."""
     counts = validate_all(repo_root / "tf_eu_guard" / "mapping")
     assert counts, "no registry files found"
-    assert sum(counts.values()) > 100  # AWS alone has 116
+    assert sum(counts.values()) > 100
 
 
 def test_registry_schema_rejects_bad_entry(tmp_path):
@@ -462,8 +446,6 @@ def test_registry_ids_exist_in_checkov(repo_root):
         graph_dir = Path(checkov.__file__).parent / framework / "checks" / "graph_checks"
         if not graph_dir.is_dir():
             continue
-        # Graph checks may sit directly in graph_checks/ (kubernetes) or in
-        # per-provider subdirectories (terraform).
         for jf in graph_dir.rglob("*.json"):
             try:
                 data = json.loads(jf.read_text())
@@ -476,7 +458,6 @@ def test_registry_ids_exist_in_checkov(repo_root):
     for rf in mapping_dir.glob("registry-*.yaml"):
         registry_ids.update(yaml.safe_load(rf.read_text()))
 
-    # Secrets checks are generated from Checkov's own type-to-ID table.
     from checkov.secrets.runner import SECRET_TYPE_TO_ID
 
     checkov_ids.update(SECRET_TYPE_TO_ID.values())
@@ -489,16 +470,7 @@ def test_registry_ids_exist_in_checkov(repo_root):
     )
 
 
-# --- end2end stack: every check that fires is mapped (zero unmapped) ------------
-# The claim "a scan of examples/end2end/ produces zero unmapped findings" is
-# repeated across the docs. This test makes it executable from a committed
-# real-Checkov capture, so a registry edit that drops an end2end check fails
-# CI instead of silently degrading that scan to unmapped.
-
 END2END_FIXTURE = "tests/fixtures/checkov-end2end-tf.json"
-# Raw Checkov output for the stack. tf-eu-guard's own scan adds its custom
-# EUGUARD_* checks on top of the stock findings; the exact custom count is
-# asserted by the live CLI fixture test rather than duplicated in this comment.
 
 
 def test_end2end_findings_are_all_mapped(repo_root, registry):
@@ -522,61 +494,42 @@ def test_end2end_findings_are_all_mapped(repo_root, registry):
     )
 
 
-# --- Registry expansion: CloudTrail / CodeBuild / ECS / ElastiCache / Aurora ---
-# These IDs were originally confirmed from the historical Checkov 3.3.13
-# capture of the corresponding examples/end2end/*.tf fixtures, then authored.
-# Current runtime verification uses live Checkov 3.4.5 scans. The tests guard
-# the mapping (not the capture): if an entry is removed, the finding goes back
-# to being unmapped.
-
-EXPANSION_IDS = {
-    # cloudtrail.tf
-    "CKV_AWS_67",
-    "CKV_AWS_36",
-    "CKV_AWS_35",
-    "CKV_AWS_252",
-    "CKV2_AWS_10",
-    # codebuild.tf
-    "CKV_AWS_316",
-    "CKV_AWS_147",
-    "CKV_AWS_314",
-    # ecs.tf
-    "CKV_AWS_333",
-    "CKV_AWS_65",
-    "CKV_AWS_223",
-    "CKV_AWS_224",
-    "CKV_AWS_332",
-    "CKV_AWS_336",
-    "CKV_AWS_249",
-    # elasticache.tf
-    "CKV_AWS_29",
-    "CKV_AWS_30",
-    "CKV_AWS_31",
-    "CKV_AWS_191",
-    "CKV2_AWS_50",
-    # rds-cluster.tf (all pre-existing)
-    "CKV_AWS_96",
-    "CKV_AWS_139",
-    "CKV_AWS_313",
-    "CKV_AWS_324",
-    "CKV_AWS_325",
-    "CKV_AWS_326",
-    "CKV_AWS_327",
-    "CKV_AWS_162",
-    "CKV2_AWS_8",
-    # redshift.tf
-    "CKV_AWS_87",
-    "CKV_AWS_64",
-    "CKV_AWS_71",
-    "CKV_AWS_321",
-    "CKV_AWS_142",
-    "CKV_AWS_154",
-    "CKV_AWS_391",
-    # waf.tf
-    "CKV_AWS_192",
-    "CKV_AWS_175",
-    "CKV2_AWS_31",
+EXPANSION_IDS_BY_FIXTURE = {
+    "cloudtrail.tf": ("CKV_AWS_67", "CKV_AWS_36", "CKV_AWS_35", "CKV_AWS_252", "CKV2_AWS_10"),
+    "codebuild.tf": ("CKV_AWS_316", "CKV_AWS_147", "CKV_AWS_314"),
+    "ecs.tf": (
+        "CKV_AWS_333",
+        "CKV_AWS_65",
+        "CKV_AWS_223",
+        "CKV_AWS_224",
+        "CKV_AWS_332",
+        "CKV_AWS_336",
+        "CKV_AWS_249",
+    ),
+    "elasticache.tf": ("CKV_AWS_29", "CKV_AWS_30", "CKV_AWS_31", "CKV_AWS_191", "CKV2_AWS_50"),
+    "rds-cluster.tf": (
+        "CKV_AWS_96",
+        "CKV_AWS_139",
+        "CKV_AWS_313",
+        "CKV_AWS_324",
+        "CKV_AWS_325",
+        "CKV_AWS_326",
+        "CKV_AWS_327",
+        "CKV_AWS_162",
+        "CKV2_AWS_8",
+    ),
+    "redshift.tf": (
+        "CKV_AWS_87",
+        "CKV_AWS_64",
+        "CKV_AWS_71",
+        "CKV_AWS_321",
+        "CKV_AWS_142",
+        "CKV_AWS_154",
+        "CKV_AWS_391",
+    ),
+    "waf.tf": ("CKV_AWS_192", "CKV_AWS_175", "CKV2_AWS_31"),
 }
+EXPANSION_IDS = {cid for ids in EXPANSION_IDS_BY_FIXTURE.values() for cid in ids}
 
 
 def test_registry_expansion_ids_are_mapped(registry):

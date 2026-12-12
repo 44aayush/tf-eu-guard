@@ -1,8 +1,15 @@
 {
   "source": "https://docs.cloud.google.com/compute/docs/regions-zones",
   "verified": "2026-11-27",
+  "extra_sources": {
+    "europe": {
+      "source": "https://docs.cloud.google.com/artifact-registry/docs/repositories/repo-locations",
+      "verified": "2026-12-10"
+    }
+  },
   "eu_eea": [
     "eu",
+    "europe",
     "europe-central2",
     "europe-north1",
     "europe-north2",

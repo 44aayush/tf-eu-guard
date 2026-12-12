@@ -1,4 +1,2 @@
-# Transient test transcripts and cached scans written by manual test runs.
-# Keep the directory tracked, ignore everything produced inside it.
 *
 !.gitignore

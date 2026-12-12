@@ -82,12 +82,12 @@ per-resource links.
 ```bash
 # Vulnerable (before)
 tf-eu-guard scan examples/vulnerable-aws/ --output json > vulnerable.json
-jq 'length' vulnerable.json
-# --output json is the mapped-findings array; expected: 53 (see tools/smoke_baselines.json)
+jq '.findings | length' vulnerable.json
+# --output json is the report object; .findings holds the mapped findings; expected: 53 (see tools/smoke_baselines.json)
 
 # Compliant (after)
 tf-eu-guard scan examples/compliant-aws/ --output json > compliant.json
-jq 'length' compliant.json
+jq '.findings | length' compliant.json
 # Expected: 0 (see tools/smoke_baselines.json)
 ```
 
@@ -98,7 +98,7 @@ jq 'length' compliant.json
 ```bash
 # The end2end suite contains hardcoded AWS keys and non-EU regions
 tf-eu-guard scan examples/end2end/ --output json | \
-  jq '.[] | select(.check_id == "EUGUARD_NIS2_001" or .check_id == "EUGUARD_POLICY_001" or .check_id == "EUGUARD_GDPR_002")'
+  jq '.findings[] | select(.check_id == "EUGUARD_NIS2_001" or .check_id == "EUGUARD_POLICY_001" or .check_id == "EUGUARD_GDPR_002")'
 ```
 
 **What to capture**: JSON output showing:
@@ -153,9 +153,9 @@ tf-eu-guard scan examples/vulnerable-aws/ --output dev
 # 3. Aggregate mapped findings by their referenced framework
 tf-eu-guard scan examples/vulnerable-aws/ --output json | \
   jq '{
-    total_findings: length,
+    total_findings: (.findings | length),
     findings_by_framework: (
-      reduce .[] as $finding
+      reduce .findings[] as $finding
         ({};
          reduce ($finding.articles | map(.framework) | unique[]) as $framework
            (. ; .[$framework] += 1))
@@ -204,7 +204,7 @@ The README already embeds real captures from `docs/screenshots/`:
   severity markers and per-finding details (rich SVG → headless Chromium, via
   `tools/ansi_to_image.py`). The vulnerable capture shows the first 55 lines of the
   53-finding scan (7 CRITICAL, 15 HIGH, 23 MEDIUM, 8 LOW); the compliant capture shows
-  the single `No compliance findings!` line (0 findings)
+  the single empty-result line (0 findings; the committed image predates the current `✓ No mapped findings (not a compliance determination)` wording)
 - `security-dashboard.png` / `auditor-report.png` — Playwright captures (1280px wide viewport,
   device scale factor 2; the dashboard is cropped to the top 2400 px, the auditor report is
   full page) of the HTML reports generated from `examples/vulnerable-aws` (53 findings), including the severity summary and auditor article/resource tables,
@@ -228,7 +228,7 @@ Before recording/capturing, verify:
 for dir in examples/vulnerable-aws examples/compliant-aws examples/end2end; do
   echo "Scanning $dir..."
   tf-eu-guard scan "$dir" --output json > /tmp/scan.json
-  echo "  Findings: $(jq 'length' /tmp/scan.json)"
+  echo "  Findings: $(jq '.findings | length' /tmp/scan.json)"
 done
 ```
 

@@ -11,6 +11,7 @@ importing it from ``coverage`` would create a cycle.
 """
 
 from enum import StrEnum
+from typing import Any
 
 from tf_eu_guard.models import Framework
 
@@ -20,16 +21,11 @@ class CoverageCategory(StrEnum):
 
     AUTOMATED = "automated"
     PARTIAL = "partial"
-    #: No resource check maps here; the tool's own repeatable CI runs are
-    #: the evidence. Distinct from PARTIAL, which implies mapped checks.
     PROCESS_EVIDENCE = "process evidence"
     MANUAL = "manual"
     NOT_COVERED = "not covered"
 
 
-#: NIS2 Art. 21(2) letter -> canonical short title. Letters follow
-#: Directive (EU) 2022/2555 Art. 21(2)(a)–(j); titles are the registry's
-#: own article titles, reconciled to one wording per letter.
 NIS2_TITLES: dict[str, str] = {
     "a": "Risk analysis and information system security",
     "b": "Incident handling",
@@ -40,12 +36,9 @@ NIS2_TITLES: dict[str, str] = {
     "g": "Basic cyber hygiene practices and cybersecurity training",
     "h": "Policies and procedures on the use of cryptography and encryption",
     "i": "Human resources security, access control policies and asset management",
-    "j": "Authentication and secured communications",
+    "j": "Multi-factor or continuous authentication and secured communications",
 }
 
-#: GDPR requirement key -> canonical short title. Art. 32(1)(a)–(d) plus
-#: the breach-notification/definition references used by registry risk text and
-#: Art. 44 (transfers — covered by the custom EUGUARD_GDPR_002 check).
 GDPR_TITLES: dict[str, str] = {
     "4(12)": "Personal data breach",
     "32(1)(a)": "Pseudonymisation and encryption of personal data",
@@ -56,9 +49,6 @@ GDPR_TITLES: dict[str, str] = {
     "44": "General principle for transfers of personal data to third countries",
 }
 
-#: Canonical article labels used by every registry entry and report. Keeping
-#: these in one table prevents the auditor report from inheriting whichever
-#: registry happened to be loaded first.
 ARTICLE_TITLES: dict[tuple[Framework, str], str] = {
     **{(Framework.NIS2, f"Art. 21(2)({letter})"): title for letter, title in NIS2_TITLES.items()},
     **{(Framework.GDPR, f"Art. {article}"): title for article, title in GDPR_TITLES.items()},
@@ -71,19 +61,7 @@ def canonical_article_title(framework: Framework, article: str) -> str | None:
     return ARTICLE_TITLES.get((framework, article))
 
 
-# ---------------------------------------------------------------------------
-# The inventory. Authored once: classifications and rationales are human
-# judgements (they encode what IaC can structurally show), but every
-# *check* attributed to a requirement below is computed from the live
-# registries — if a mapping is added or removed, the counts follow.
-# Classifications were reconciled with docs/nis2-mapping.md and
-# docs/gdpr-mapping.md: e.g. (a)/(g) are documented there as
-# "organisational, intentionally out of scope", which here is the honest
-# label "manual" rather than silence.
-# ---------------------------------------------------------------------------
-
-REQUIREMENTS: tuple[dict, ...] = (
-    # --- NIS2 Art. 21(2) ---
+REQUIREMENTS: tuple[dict[str, Any], ...] = (
     dict(
         framework=Framework.NIS2,
         letter="a",
@@ -190,15 +168,13 @@ REQUIREMENTS: tuple[dict, ...] = (
         category=CoverageCategory.PARTIAL,
         rationale=(
             "The article covers multi-factor authentication and secured "
-            "voice, video, text and emergency communications. The mapped "
-            "checks evaluate only a narrow slice: client certificates, basic "
-            "authentication and TLS or legacy-protocol settings on "
-            "infrastructure. MFA enrolment and enforcement for people, and "
+            "voice, video, text and emergency communications. The one mapped "
+            "check evaluates only a narrow slice: client-certificate "
+            "enforcement on Azure App Service. MFA enrolment and enforcement for people, and "
             "the security of voice, video, messaging and emergency "
             "communication systems, are outside what IaC shows."
         ),
     ),
-    # --- GDPR ---
     dict(
         framework=Framework.GDPR,
         letter="32(1)(a)",
@@ -239,17 +215,11 @@ REQUIREMENTS: tuple[dict, ...] = (
             "Same shape as NIS2 21(2)(f): the evidence is the tool's own use. "
             "Continuous scanning in CI produces repeatable evidence that "
             "testing happens, which is process evidence rather than an "
-            "evaluated control; the few mapped checks (Azure Data Factory and Defender "
-            "settings) do not evidence the requirement itself. The testing "
+            "evaluated control, so no resource check maps to it. The testing "
             "*process* (pen tests, review cadence) is organisational."
         ),
     ),
     dict(
-        # Custom check EUGUARD_GDPR_002: known third-country provider region ->
-        # transfer review signal. EUGUARD_POLICY_001/002 are separate project-policy
-        # control and is intentionally not part of this regulatory inventory.
-        # Deliberately the honest mid category: the config is evaluable, the
-        # lawful-transfer analysis is not (docs/gdpr-mapping.md standard).
         framework=Framework.GDPR,
         letter="44",
         category=CoverageCategory.PARTIAL,

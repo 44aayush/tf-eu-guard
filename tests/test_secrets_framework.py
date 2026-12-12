@@ -19,7 +19,7 @@ from tf_eu_guard.mapping.loader import load_registry
 from tf_eu_guard.mapping.schema import CHECK_ID_RE
 
 FAKE_KEY = "AKIAFAKEFAKEFAKEFAKE"
-SECRET_HASH = "0123456789abcdef0123456789abcdef01234567"  # Checkov's ``resource`` for secrets
+SECRET_HASH = "0123456789abcdef0123456789abcdef01234567"
 
 
 def _element(check_type, failed=(), parsing_errors=0, passed=(), skipped=()):
@@ -79,7 +79,7 @@ def test_normalize_merges_secrets_element():
     assert FAKE_KEY not in json.dumps(merged)
     assert "code_block" not in secret and "details" not in secret
     assert "0123456789abcdef" not in secret["resource"]
-    assert len(data[1]["results"]["failed_checks"]) == 1  # input not mutated
+    assert len(data[1]["results"]["failed_checks"]) == 1
     assert "code_block" in data[1]["results"]["failed_checks"][0]
 
 

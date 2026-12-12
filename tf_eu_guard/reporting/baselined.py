@@ -92,6 +92,8 @@ def baselined_unmapped_lines(entries: list[dict[str, Any]], listed: bool = False
         f"\n[bold yellow]{UNMAPPED_TITLE} ({len(entries)})[/bold yellow]",
         f"[dim]{escape(_NOTE)}[/dim]",
     ]
+    if not listed:
+        lines.append("[dim]Pass --show-unmapped to list them.[/dim]")
     if listed:
         for cid, name, res, path, span in unmapped_rows(entries):
             lines.append(

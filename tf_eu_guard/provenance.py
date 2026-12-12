@@ -16,11 +16,9 @@ from tf_eu_guard.json_layout import resolve_json_format
 if TYPE_CHECKING:
     from tf_eu_guard.cli.pipeline import ScanFindings
 
-# A full git object id (SHA-1 or SHA-256); the Action passes its GITHUB_SHA in this variable.
 _COMMIT_ENV = "TF_EU_GUARD_COMMIT"
 _COMMIT_RE = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
 
-# Arguments that are not scan options.
 _NOT_OPTIONS = {"command", "evidence_dir"}
 
 
@@ -34,7 +32,7 @@ def registry_digest(files: Sequence[Path]) -> str:
 
 def _git(directory: Path, *argv: str) -> str | None:
     try:
-        done = subprocess.run(
+        done = subprocess.run(  # noqa: S603
             safe_git_argv(directory, *argv),
             capture_output=True,
             text=True,
@@ -58,7 +56,7 @@ def git_commit(path: Path) -> str | None:
         directory = path if path.is_dir() else path.parent
         head = _git(directory, "rev-parse", "HEAD")
         return head.strip() if head is not None else None
-    except Exception:  # never fail a scan over provenance
+    except Exception:
         return None
 
 

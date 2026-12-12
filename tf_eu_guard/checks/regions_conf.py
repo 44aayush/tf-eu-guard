@@ -17,7 +17,6 @@ from typing import Any, NamedTuple
 
 from tf_eu_guard.checks.values import unwrap_checkov_scalar
 
-# (resource type, attribute path) pairs whose value is a region code.
 _NESTED_REGION_ATTRS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("aws_dynamodb_table", ("replica", "region_name")),
     ("aws_secretsmanager_secret", ("replica", "region")),
@@ -26,7 +25,6 @@ _NESTED_REGION_ATTRS: tuple[tuple[str, tuple[str, ...]], ...] = (
         ("replication_configuration", "rule", "destination", "region"),
     ),
 )
-# (resource type, attribute path) pairs whose value is a Backup vault ARN.
 _ARN_ATTRS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("aws_backup_plan", ("rule", "copy_action", "destination_vault_arn")),
 )
@@ -87,7 +85,6 @@ def collect_regions(resource_type: str, conf: dict[str, Any]) -> list[RegionRef]
         for raw, key in _walk(conf, path, ""):
             arn = _as_region(raw)
             match = _BACKUP_ARN_RE.match(arn) if arn else None
-            # An unresolved ARN (variable or interpolation) names no region.
             if match:
                 refs.append(RegionRef(match.group(1), key))
     return refs

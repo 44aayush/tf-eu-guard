@@ -3,6 +3,10 @@
 Key technical decisions behind tf-eu-guard, taken from the project's
 implementation history.
 
+Detailed, per-area decisions live in Architecture Decision Records under
+[`docs/adr/`](adr/README.md) (Context / Decision / Consequences). Code that is easy to
+break by accident points at them with a one-line `# ADR-NNNN` comment.
+
 ## 1. Wrap Checkov; don't reimplement scanning
 
 Checkov (pinned at 3.4.5 for reproducible scans) provides detection; tf-eu-guard
@@ -21,7 +25,8 @@ weighted by regulatory impact.
 
 Findings with no registry mapping are kept in a separate list rather than
 silently discarded. The dev, security, and auditor reports show an unmapped
-count and caveat; JSON keeps its mapped-findings-only contract and writes the
+count and caveat; the default JSON object lists them under `unmapped`, while the
+deprecated `--json-format array` keeps its mapped-findings-only contract and writes the
 unmapped count to stderr; SARIF includes each unmapped result with its Checkov
 identity, resource, and location. Unmapped SARIF rules/results carry
 `properties.mapped: false` and no registry-authored severity, articles, or
@@ -40,7 +45,7 @@ policy control, not a GDPR citation.
 
 ## 5. Custom EU-specific checks for gaps Checkov doesn't cover
 
-`EUGUARD_POLICY_001` (configurable residency policy; `EUGUARD_GDPR_001` is its deprecated alias),
+`EUGUARD_POLICY_001` (configurable residency policy),
 `EUGUARD_GDPR_002` (known third-country regions, GDPR Chapter V review), and
 `EUGUARD_NIS2_001` (selected hardcoded secret fields, Art. 21(2)(e) secure
 development) load through Checkov's external-check mechanism. Provider
@@ -83,7 +88,7 @@ denying cluster creation in non-EU regions), or admission policy on
 node-selector labels for the rare topology-pinned workload.
 
 **Consequence:** the README's scope table claims GDPR Art. 44 coverage for
-Terraform only through `EUGUARD_GDPR_002`; the separate `EUGUARD_GDPR_001`
+Terraform only through `EUGUARD_GDPR_002`; the separate `EUGUARD_POLICY_001`
 sovereignty policy is not presented as a GDPR transfer citation. The
 Kubernetes gap is documented, not left implicit.
 
@@ -120,15 +125,21 @@ region, add it to `EUSC_REGIONS` in
 add resource-level coverage (`region` argument, replicas, copy destinations).
 The previous EUSC-only behaviour is `--residency-policy eusc`.
 
+**Update (0.11.0):** the `EUGUARD_GDPR_001` alias is removed. A 0.7.x
+`--checkov-json` finding with that ID is now reported as unmapped, and waivers
+and severity overrides naming it no longer apply.
+
 ## 11. Reports are stdlib-built, self-contained HTML; the auditor report never claims a pass
 
 **Decision:** the security and auditor HTML reports are generated with the
 standard library (`html` for escaping) into a single file with embedded CSS, no
 JavaScript and no external assets. There is no template engine, so the
 generator has no template-loading or packaging surface and the output can be
-attached to a ticket or opened offline. The auditor report is built only from
-*failed* Checkov checks that map to a control, so every article it shows has
-open findings. It never states that a control passes: the absence of a finding
-is explicitly not evidence of compliance (see
-[`limitations.md`](limitations.md)). Showing passed-check evidence is a
-planned feature ([`roadmap.md`](roadmap.md)), not current behaviour.
+attached to a ticket or opened offline. The auditor report's article sections
+are built only from *failed* Checkov checks that map to a control, so every
+article section has open findings. It never states that a control passes: the
+absence of a finding is explicitly not evidence of compliance (see
+[`limitations.md`](limitations.md)). A separate "Requirement evidence" table
+shows per-requirement counts of mapped checks and of results that ran, passed,
+failed, were suppressed or were waived, labelled as evidence and not a compliance
+score.

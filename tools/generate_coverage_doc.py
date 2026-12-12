@@ -32,11 +32,12 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
 
 from tf_eu_guard.mapping.coverage import (  # noqa: E402
-    CoverageCategory,
+    RequirementCoverage,
     compute_coverage,
     coverage_summary,
 )
 from tf_eu_guard.mapping.loader import load_registry  # noqa: E402
+from tf_eu_guard.mapping.requirements import CoverageCategory  # noqa: E402
 
 DOC_PATH = REPO_ROOT / "docs" / "regulatory-coverage.md"
 
@@ -69,7 +70,7 @@ CATEGORY_BLURBS = {
 }
 
 
-def _check_cell(requirement) -> str:
+def _check_cell(requirement: RequirementCoverage) -> str:
     """The checks column: the count (IDs live in the per-requirement
     sections below, so a 90-check row doesn't render as a wall of IDs)."""
     if requirement.check_count:

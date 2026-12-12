@@ -24,6 +24,8 @@ the secret guards personal data, a confidentiality risk under GDPR
 Art. 32(1)(b).
 """
 
+from typing import Any
+
 from checkov.common.models.enums import CheckCategories, CheckResult
 from checkov.kubernetes.checks.resource.base_container_check import BaseK8sContainerCheck
 from checkov.kubernetes.checks.resource.base_spec_check import BaseK8Check
@@ -37,7 +39,7 @@ from tf_eu_guard.checks.nis2.secret_names import (
 class K8sSecretManifestHardcodedSecrets(BaseK8Check):
     """Flag Secret manifests whose data/stringData values are committed literals."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         name = "Ensure Kubernetes Secrets do not contain hardcoded literal values (use a secrets manager)"
         check_id = "EUGUARD_NIS2_002"
         supported_entities = ("Secret",)
@@ -49,7 +51,7 @@ class K8sSecretManifestHardcodedSecrets(BaseK8Check):
             supported_entities=supported_entities,
         )
 
-    def scan_spec_conf(self, conf):
+    def scan_spec_conf(self, conf: dict[str, Any]) -> CheckResult:
         if _is_sops_encrypted(conf):
             return CheckResult.PASSED
         self.evaluated_keys = ["data", "stringData"]
@@ -65,7 +67,7 @@ class K8sSecretManifestHardcodedSecrets(BaseK8Check):
 class K8sContainerEnvHardcodedSecrets(BaseK8sContainerCheck):
     """Flag literal values in env vars whose names mark them as sensitive."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         name = "Ensure containers use secretKeyRef instead of literal sensitive env values"
         check_id = "EUGUARD_NIS2_003"
         categories = [CheckCategories.SECRETS]
@@ -75,7 +77,7 @@ class K8sContainerEnvHardcodedSecrets(BaseK8sContainerCheck):
             categories=categories,
         )
 
-    def scan_container_conf(self, metadata, conf):
+    def scan_container_conf(self, metadata: dict[str, Any], conf: dict[str, Any]) -> CheckResult:
         env = conf.get("env")
         if not isinstance(env, list):
             return CheckResult.PASSED
@@ -83,16 +85,14 @@ class K8sContainerEnvHardcodedSecrets(BaseK8sContainerCheck):
             if not isinstance(entry, dict):
                 continue
             if "valueFrom" in entry:
-                continue  # secretKeyRef/configMapKeyRef — the compliant form
+                continue
             name = str(entry.get("name", "")).lower()
             value = entry.get("value")
             if not isinstance(value, str):
-                continue  # numeric/boolean values are not secrets
+                continue
             if not value.strip() or value.strip().startswith("$("):
-                continue  # empty values and $(VAR) references
+                continue
             if name.endswith(("_file", "_path")) and not has_embedded_credentials(value):
-                # The _FILE / _PATH suffix is the standard convention for a
-                # pointer to a mounted secret file, not a literal secret.
                 continue
             if is_secret_env_variable(name, value):
                 self.evaluated_container_keys = [f"env/[{idx}]/value"]
@@ -100,7 +100,7 @@ class K8sContainerEnvHardcodedSecrets(BaseK8sContainerCheck):
         return CheckResult.PASSED
 
 
-def _is_sops_encrypted(conf: dict) -> bool:
+def _is_sops_encrypted(conf: dict[str, Any]) -> bool:
     """True for a SOPS-encrypted Secret: top-level ``sops`` block or ``ENC[`` values.
 
     Encrypted values are safe to commit; only the key holder can read them.
@@ -117,7 +117,7 @@ def _is_sops_encrypted(conf: dict) -> bool:
     return bool(values) and all(v.strip().startswith("ENC[") for v in values)
 
 
-def _values_look_committed(values: dict) -> bool:
+def _values_look_committed(values: dict[str, Any]) -> bool:
     """True when any Secret value is a literal (vs. an operator placeholder).
 
     A Secret managed by external-secrets/sealed-secrets carries no literal
@@ -131,10 +131,5 @@ def _values_look_committed(values: dict) -> bool:
     return False
 
 
-# Each check has its own ID (EUGUARD_NIS2_002 Secret manifests, EUGUARD_NIS2_003
-# container env vars).  Keep the historical ``check`` export for Checkov's external-check loader while making
-# the reassignment explicit to the type checker.
-check: K8sSecretManifestHardcodedSecrets | K8sContainerEnvHardcodedSecrets = (
-    K8sSecretManifestHardcodedSecrets()
-)
-check = K8sContainerEnvHardcodedSecrets()
+secret_manifest_check = K8sSecretManifestHardcodedSecrets()
+container_env_check = K8sContainerEnvHardcodedSecrets()

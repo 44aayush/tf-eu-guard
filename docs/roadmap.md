@@ -88,3 +88,16 @@ These items were deferred from 0.9.0. The N-xx labels are feature IDs from the 0
 
 CRA and DORA remain out of scope as product frameworks, as stated in the
 README; DORA's technical controls appear above only as a mapping layer.
+
+## Open items
+
+Unfinished work from the
+[0.10.2 review](https://github.com/44aayush/tf-eu-guard/blob/4f9c76fa9250b847cfe16e5a7d2db46ccd764069/REVIEW.md).
+The F-xx labels are finding IDs from that review.
+
+- Counsel sign-off on the article mappings (F-06)
+- Grow the Azure and GCP registries (F-07)
+- The Action mounts the whole workspace read-only into the scan container. Mounting
+  only the scan inputs (the F-04 remainder) needs a design first: local modules
+  outside `path` would stop resolving and their findings would be lost
+- `--fail-on-weakening` is deferred until there is a source-trust model

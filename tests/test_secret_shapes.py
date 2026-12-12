@@ -6,7 +6,8 @@ pytest.importorskip("checkov")
 
 from checkov.common.models.enums import CheckResult  # noqa: E402
 
-from tf_eu_guard.checkov_runner import extract_failed_checks, run_checkov  # noqa: E402
+from tf_eu_guard.checkov.json import extract_failed_checks  # noqa: E402
+from tf_eu_guard.checkov.process import run_checkov  # noqa: E402
 from tf_eu_guard.checks.k8s.secrets_in_code import (  # noqa: E402
     K8sContainerEnvHardcodedSecrets,
     K8sSecretManifestHardcodedSecrets,
@@ -24,7 +25,7 @@ REFERENCES = [
     "random_password.db[0].result",
     'var.passwords["db"]',
     "try(var.pw, null)",
-    "try(var.pw,None)",  # Checkov's normalised form
+    "try(var.pw,None)",
     "sensitive(var.pw)",
     "${var.x}",
     "${var.a}${var.b}",
