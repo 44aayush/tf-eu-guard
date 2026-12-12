@@ -13,9 +13,9 @@ stderr to the user even though the edit already completed).
 Path mapping:
 - ``tf_eu_guard/checkov_runner.py`` (a facade), ``tf_eu_guard/checkov/*.py``
   (``process.py``, ``json.py``, ``types.py``), the ``tf_eu_guard/cli/`` package,
-  ``constants.py``, ``models.py`` and ``mapping/*.py`` — all types. These are
-  exactly the class of file that broke terraform_plan in c7e68f6 while leaving
-  Kubernetes untouched.
+  ``validators.py``, ``constants.py``, ``models.py`` and ``mapping/*.py`` — all
+  types. These are exactly the class of file that broke terraform_plan in
+  c7e68f6 while leaving Kubernetes untouched.
 - ``tf_eu_guard/residency.py`` and ``regions.py`` — terraform + terraform_plan.
 - ``tf_eu_guard/mapping/registry-aws.yaml`` (and azure/gcp) — terraform +
   terraform_plan (the AWS registry covers both; plan mode fires the same
@@ -55,6 +55,7 @@ ALL_TYPE_PREFIXES = (
     "tf_eu_guard/cli/",
     "tf_eu_guard/constants.py",
     "tf_eu_guard/models.py",
+    "tf_eu_guard/validators.py",
 )
 TERRAFORM_ONLY_FILES = (
     "tf_eu_guard/residency.py",

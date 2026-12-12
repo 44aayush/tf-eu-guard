@@ -36,6 +36,11 @@ def test_runner_and_cli_route_to_all_types():
     assert hook_smoke_dispatch.types_for_path("tf_eu_guard/cli.py") is None
 
 
+def test_validators_route_to_all_types():
+    """Documented: validators.py -> all types (config and CLI argument parsing)."""
+    assert hook_smoke_dispatch.types_for_path("tf_eu_guard/validators.py") == ALL_TYPES
+
+
 def test_every_routed_prefix_exists_in_repo():
     """A route to a path that no longer exists silently disables the hook."""
     root = hook_smoke_dispatch.REPO_ROOT
@@ -215,6 +220,7 @@ def test_contributing_documents_the_routing_rules(repo_root: Path):
     doc = " ".join((repo_root / "CONTRIBUTING.md").read_text(encoding="utf-8").split())
     for claim in (
         "`checkov_runner.py`, `tf_eu_guard/checkov/*.py` and `tf_eu_guard/cli/*.py` → all types",
+        "`tf_eu_guard/validators.py` → all types",
         "`registry-kubernetes.yaml` → kubernetes only",
         "`examples/vulnerable-aws-plan/**` → terraform_plan",
     ):

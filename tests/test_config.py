@@ -1,6 +1,8 @@
 """Project configuration file (N-02) and the weakening-settings disclosure."""
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -289,3 +291,18 @@ def test_no_discovery_wins_over_discover(monkeypatch, tmp_path):
 
 def test_config_max_waiver_days(tmp_path):
     assert load_config(_cfg(tmp_path, "max_waiver_days: 90\n"))["max_waiver_days"] == 90
+
+
+def test_load_config_does_not_import_the_cli_package(tmp_path):
+    cfg = _cfg(tmp_path, "fail_on_severity: high\n")
+    code = (
+        "import sys\n"
+        "from pathlib import Path\n"
+        "from tf_eu_guard.config import load_config\n"
+        "load_config(Path(sys.argv[1]))\n"
+        "assert not [m for m in sys.modules if m.startswith('tf_eu_guard.cli')]\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code, str(cfg)], cwd=ROOT, capture_output=True, text=True
+    )
+    assert result.returncode == 0, result.stderr

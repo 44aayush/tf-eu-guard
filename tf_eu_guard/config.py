@@ -10,8 +10,16 @@ from typing import Any
 
 import yaml
 
+from tf_eu_guard.constants import FRAMEWORK_FILTERS, SUPPORTED_IAC_TYPES
 from tf_eu_guard.errors import InvalidInputError
 from tf_eu_guard.mapping.loader import RegistryValidationError, _UniqueKeyLoader
+from tf_eu_guard.residency import RESIDENCY_POLICIES
+from tf_eu_guard.validators import (
+    allowed_regions_arg,
+    fail_on_severity_arg,
+    max_waiver_days_arg,
+    timeout_arg,
+)
 
 __all__ = ["CONFIG_FILENAME", "ConfigError", "find_config", "load_config"]
 
@@ -53,15 +61,6 @@ def _strings(value: Any, key: str) -> list[str]:
 
 def load_config(path: Path) -> dict[str, Any]:
     """Parse and validate a config file into argparse-dest-keyed values."""
-    from tf_eu_guard.cli.parser import (
-        allowed_regions_arg,
-        fail_on_severity_arg,
-        max_waiver_days_arg,
-        timeout_arg,
-    )
-    from tf_eu_guard.constants import FRAMEWORK_FILTERS, SUPPORTED_IAC_TYPES
-    from tf_eu_guard.residency import RESIDENCY_POLICIES
-
     path = Path(path)
     try:
         data = yaml.load(path.read_text(encoding="utf-8"), Loader=_UniqueKeyLoader)  # noqa: S506
