@@ -1,4 +1,4 @@
-"""Plan-mode residency against a real Terraform plan (REVIEW.md section 6).
+"""Plan-mode residency against a real Terraform plan.
 
 The fixture has no region in source; the region arrives through AWS_REGION at
 plan time, so only a plan scan can see it.

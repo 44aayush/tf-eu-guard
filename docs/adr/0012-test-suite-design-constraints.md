@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-09
-- Recorded from: in-code comments removed in 0.11.0 (see [the comment inventory](../comment-cleanup-inventory.md))
+- Recorded from: in-code comments removed in 0.11.0 (see [the comment inventory](https://github.com/44aayush/tf-eu-guard/blob/4f9c76f/docs/comment-cleanup-inventory.md))
 
 ## Context
 
@@ -44,7 +44,7 @@ The test suite pins behaviour that is easy to break silently: the Docker Action 
 - **`tests/test_ci_workflows.py::test_git_index_mode_detects_non_executable`**: Red proof: a 100644 index entry must fail the executable-bit assertion, so that check is not vacuous. (C0216)
 - **`tests/test_ci_workflows.py::test_workflow_parser_finds_eu_ids`**: Guard the guard: a broken regex in `_workflow_expected_eu_ids` must not make the live-ID check vacuous. (C0230)
 - **`tests/test_doc_counts.py::test_check_detects_a_stale_count`**: The test rewrites the README AWS mapping count to 38, the historical stale count `tools/check_doc_counts.py` exists to catch. (C0322)
-- **`tests/test_checkov_json_guards.py::FORGED`**: The constant reproduces the forged file shape from REVIEW.md E13 (no checks at all, zero resources), so the strict-input tests pin that regression. (C0204)
+- **`tests/test_checkov_json_guards.py::FORGED`**: The constant reproduces the forged file shape from review evidence E13 (no checks at all, zero resources), so the strict-input tests pin that regression. (C0204)
 - **`tests/test_checkov_json_guards.py::test_checkov_json_gate_complete_input_passes`**: The test accepts exit code 0 or 1: a finding may trip the gate. What it pins is that complete input is accepted. (C0205)
 - **`tests/test_cli_scan.py::test_cli_iac_type_choices_match_constants`**: The test asserts the usage-line metavar `{a,b,c}`, which is stable across Python versions, unlike the error text whose quoting changed in 3.14. It builds the expected value from `SUPPORTED_IAC_TYPES`, which keeps the constants module the single source of truth. (C0258)
 - **`tests/test_registry.py::test_registry_has_expected_volume`**: The test asserts a wide range (20 to 300 entries). The floor guards against accidental mass deletion without being brittle to registry growth. The comment's "Phase 2 target was 15-20" is historical. (C0381)

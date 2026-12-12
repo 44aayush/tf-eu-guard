@@ -54,7 +54,7 @@ def _scan(monkeypatch, tmp_path, data, *extra):
 
 
 def test_parsing_errors_fail_closed_with_fail_on_any(monkeypatch, tmp_path, capsys):
-    """TASKS.md T-08 evidence: 2 parsing errors, 7 skipped, checkov 2.0.0."""
+    """A report with 2 parsing errors, 7 skipped checks and checkov 2.0.0 fails closed."""
     skipped = [dict(EUGUARD_CHECK, resource=f"r.{i}") for i in range(7)]
     data = _doc(parsing_errors=2, version="2.0.0", skipped=skipped)
     code = _scan(monkeypatch, tmp_path, data, "--fail-on-any")

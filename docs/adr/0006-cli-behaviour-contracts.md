@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-09
-- Recorded from: in-code comments removed in 0.11.0 (see [the comment inventory](../comment-cleanup-inventory.md))
+- Recorded from: in-code comments removed in 0.11.0 (see [the comment inventory](https://github.com/44aayush/tf-eu-guard/blob/4f9c76f/docs/comment-cleanup-inventory.md))
 
 ## Context
 
@@ -24,7 +24,7 @@ The tf-eu-guard CLI runs in CI pipelines and as a pre-commit hook, so exit codes
 - **`tf_eu_guard/constants.py::FRAMEWORK_FILTERS`**: `--framework` selects which regulatory regime to report on. It is unrelated to `--iac-type`, which selects what to scan. (C0603)
 - **`tf_eu_guard/cli/app.py::prepare_scan_args`**: When neither a path nor `--checkov-json` is given, the scan path defaults to the current directory, because the pre-commit hook invokes the CLI with no positional arguments. (C0563)
 - **`tf_eu_guard/checkov/json.py::_ALLOW_PARTIAL`**: Checkov parsing errors fail the scan by default. The CLI sets this flag only for `--allow-partial`, in which case they warn instead of fail. (C0516)
-- **`tests/test_checkov_json_guards.py::test_checkov_json_gate_zero_resources_exits_3`**: When a gate is set, `--checkov-json` input is treated strictly (review finding TEG-09 in REVIEW.md, task T-10): a forged or empty file must not pass the gate, and input reporting zero or no trustworthy `resource_count` exits 3. The tests in tests/test_checkov_json_guards.py pin this, for example `test_checkov_json_gate_zero_resources_exits_3`, `test_checkov_json_gate_untrustworthy_resource_count_exits_3` and `test_checkov_json_every_gate_triggers_strict_mode`. (C0203)
+- **`tests/test_checkov_json_guards.py::test_checkov_json_gate_zero_resources_exits_3`**: When a gate is set, `--checkov-json` input is treated strictly (review finding TEG-09): a forged or empty file must not pass the gate, and input reporting zero or no trustworthy `resource_count` exits 3. The tests in tests/test_checkov_json_guards.py pin this, for example `test_checkov_json_gate_zero_resources_exits_3`, `test_checkov_json_gate_untrustworthy_resource_count_exits_3` and `test_checkov_json_every_gate_triggers_strict_mode`. (C0203)
 - **`tests/test_changed_only.py::test_changed_files_lists_committed_and_staged_not_unstaged`**: `tf_eu_guard/changed.py::changed_files` lists committed and staged files but not unstaged ones, because detecting unstaged changes needs a worktree diff, which can run git filters. (C0191)
 - **`tf_eu_guard/cli/paths.py::sarif_scan_root`**: In `terraform_plan` mode the scan target is a file, so its containing directory is the scan root that Checkov paths such as `/plan.json` are relative to. (C0572)
 
@@ -44,7 +44,7 @@ The tf-eu-guard CLI runs in CI pipelines and as a pre-commit hook, so exit codes
 
 ### Waivers
 
-- **`tests/test_waivers.py::test_waiver_beyond_max_days_is_not_applied`**: The waiver bounds (`--max-waiver-days` / `max_waiver_days`) exist as the fix for review finding TEG-01 in REVIEW.md, where a waiver file committed into the scan root could switch the CI gate off. A waiver expiring beyond the limit (for example 9999-12-31) is not applied and warns. The bounds tests in tests/test_waivers.py, starting with `test_waiver_beyond_max_days_is_not_applied`, pin the regression. (C0509)
+- **`tests/test_waivers.py::test_waiver_beyond_max_days_is_not_applied`**: The waiver bounds (`--max-waiver-days` / `max_waiver_days`) exist as the fix for review finding TEG-01, where a waiver file committed into the scan root could switch the CI gate off. A waiver expiring beyond the limit (for example 9999-12-31) is not applied and warns. The bounds tests in tests/test_waivers.py, starting with `test_waiver_beyond_max_days_is_not_applied`, pin the regression. (C0509)
 - **`tf_eu_guard/waivers.py::WaiverResult.too_long`**: The list holds waivers that matched a finding but expire beyond `today + max_days`; they are not applied. (C0773)
 - **`tf_eu_guard/waivers.py::apply_waivers`**: If `today + max_days` overflows, the limit lies beyond every representable date and no waiver is too long. A waiver is reported as too long only when it decided the outcome, meaning nothing else in range applied. (C0776, C0777)
 

@@ -96,10 +96,10 @@ Real examples from this repo (quoted exactly, with original location):
 
 ### 4. Act
 - **Tautology / Stale:** delete the comment.
-- **Excuse:** delete it AND draft an issue appended to `docs/comment-cleanup-issues.md`
-  in the existing format: title, location with permalink, original comment,
-  why it is a hack, suggested fix, labels. File it with `gh issue create` only
-  if the user authorised that. **Never fix the hack in the same change.**
+- **Excuse:** delete it AND draft an issue in the run's summary report: title,
+  location with permalink, original comment, why it is a hack, suggested fix,
+  labels. File it with `gh issue create` only if the user authorised that.
+  **Never fix the hack in the same change.**
 - **Decision Record:** add it to the matching ADR in `docs/adr/` (see
   `docs/adr/README.md`), or create `NNNN-title.md` with the next free number
   (grouped by theme; add a row to the README table). Each ADR has
@@ -145,7 +145,7 @@ Show the results. Do not report done while any gate fails. Check CONTRIBUTING.md
 Logical commits in the repo's style (`type(scope): subject`, as in
 `refactor(tools): delete tautological and stale comments`):
 1. one commit per directory for deletions,
-2. ADRs and the issues draft (`docs(adr): ...`),
+2. ADRs (`docs(adr): ...`),
 3. the baseline update.
 Run the pre-commit hook; do not bypass it. Never push tags.
 
@@ -168,5 +168,3 @@ Also give the same counts per directory, then:
 ## Reference
 - `tools/check_comments.py`: `--list`, `--update`, default check; allowlist of directives.
 - `docs/adr/README.md`, `docs/adr/0011-developer-tooling-and-smoke-guards.md`: ADR format.
-- `docs/comment-cleanup-inventory.md`: inventory table format and real rows.
-- `docs/comment-cleanup-issues.md`: issue draft format.

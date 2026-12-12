@@ -5,7 +5,7 @@
 
 ## Context
 
-Comments rot: they drift from the code they describe, restate it, or excuse a hack nobody comes back to. The 0.11.0 cleanup inventoried 839 comment blocks (see [the comment inventory](../comment-cleanup-inventory.md)). Most were deleted; the decisions worth keeping moved into ADR-0001 to ADR-0012. Without a guard, prose comments would grow back.
+Comments rot: they drift from the code they describe, restate it, or excuse a hack nobody comes back to. The 0.11.0 cleanup inventoried 839 comment blocks (see [the comment inventory](https://github.com/44aayush/tf-eu-guard/blob/4f9c76f/docs/comment-cleanup-inventory.md)). Most were deleted; the decisions worth keeping moved into ADR-0001 to ADR-0012. Without a guard, prose comments would grow back.
 
 ## Decision
 
@@ -55,5 +55,5 @@ Ruff `ERA` (commented-out code) and `FIX` (FIXME, TODO, XXX, HACK markers) are e
 
 - The baseline still holds 56 prose lines: region location labels in `tf_eu_guard/regions.py` and `tests/test_custom_checks.py`, fixture-file labels in `tests/test_registry.py` (`EXPANSION_IDS`), the `GDPR_TITLES` note in `tf_eu_guard/mapping/requirements.py`, the usage header of `install_and_test.sh` and the header of `tools/install-git-hooks.sh`. They may only be removed.
 - Tests must not anchor on comment text. `tests/test_action.py` used to; that coupling is gone.
-- `docs/comment-cleanup-issues.md` tracks the hacks behind the removed Excuse comments.
+- [The issue drafts](https://github.com/44aayush/tf-eu-guard/blob/4f9c76f/docs/comment-cleanup-issues.md) record the hacks behind the removed Excuse comments.
 - Changing a ratchet command means changing the CI `lint` job and both git hooks (ADR-0011).

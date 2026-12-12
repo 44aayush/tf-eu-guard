@@ -88,3 +88,41 @@ These items were deferred from 0.9.0. The N-xx labels are feature IDs from the 0
 
 CRA and DORA remain out of scope as product frameworks, as stated in the
 README; DORA's technical controls appear above only as a mapping layer.
+
+## Open items
+
+Unfinished work from the 0.10.2 review and the 0.11.0 comment cleanup. The F-xx
+labels are finding IDs from that review. C0025 and C0057 are comment IDs cited
+in the [ADRs](adr/README.md).
+
+### Mappings and coverage
+
+- Counsel sign-off on the article mappings (F-06)
+- Grow the Azure and GCP registries (F-07)
+
+### Code and tooling
+
+- Strict mypy (F-14)
+- Remove the 56 prose comment lines still in `tools/comment-baseline.json`
+- Delete the seven tautological docstrings (the `__init__.py` files of
+  `checks`, `mapping` and `reporting`, `cli/app.py::main`, and `_render` in the
+  auditor, dev HTML and security reports)
+- Reword the Checkov 3.3.29 history note in the
+  `tests/test_registry_semantics.py` docstring
+- Correct "Checkov 3.3.x" inside the `CHECKOV_BOOTSTRAP` string in
+  `tf_eu_guard/checkov/process.py`
+
+### Claims to verify
+
+- C0025 (ADR-0012): two Action invocations in one run cannot reuse an artifact
+  name with the pinned upload-artifact release
+- C0057 (ADR-0007): LocalStack 4.9 is the last community tag that runs without
+  an auth token
+
+### Behaviour and documentation
+
+- Review the baseline keys used for unmapped suppressions
+- The `docker run` recipe in `SECURITY.md` needs a `.git` directory in the
+  scanned path
+- Revisit the `--unmapped-severity` help text
+- `--fail-on-weakening` is deferred until there is a source-trust model

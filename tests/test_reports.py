@@ -337,7 +337,7 @@ class TestDevHtmlReport:
 
 class TestUnmappedCount:
     """Unmapped Checkov findings must be surfaced as a count in every format —
-    present-but-unmapped, never silently absent (see TASKS.md P0 #2)."""
+    present-but-unmapped, never silently absent."""
 
     def test_security_report_shows_unmapped_count(self):
         doc = generate_security_report(_sample_findings(), unmapped_count=9)

@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-09
-- Recorded from: in-code comments removed in 0.11.0 (see [the comment inventory](../comment-cleanup-inventory.md))
+- Recorded from: in-code comments removed in 0.11.0 (see [the comment inventory](https://github.com/44aayush/tf-eu-guard/blob/4f9c76f/docs/comment-cleanup-inventory.md))
 
 ## Context
 
