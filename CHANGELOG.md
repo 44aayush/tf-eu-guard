@@ -76,6 +76,10 @@ release point.
 
 - `tf_eu_guard.checkov_runner`; import from `tf_eu_guard.checkov.process` / `.json` instead (errors from `.types`). It was not part
   of the documented Python API (`from tf_eu_guard import scan`).
+- The deprecated `EUGUARD_GDPR_001` check ID, the 0.7.x alias of `EUGUARD_POLICY_001`. The AWS registry has 188 mappings.
+  - Upgrade note: regenerate 0.7.x Checkov JSON used with `--checkov-json`. A waiver or severity override for `EUGUARD_GDPR_001`
+    no longer applies; rename it to `EUGUARD_POLICY_001`. Findings with the old ID are unmapped and trip only
+    `--fail-on-unmapped` or `--unmapped-severity`, not `--fail-on-any` or `--fail-on-severity`.
 
 ### Fixed
 

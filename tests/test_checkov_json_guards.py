@@ -18,7 +18,7 @@ ABS_SKIPPED = str(Path(SKIPPED_FIXTURE).resolve())
 ABS_UNMAPPED = str(Path(UNMAPPED_FIXTURE).resolve())
 SCHEMA = json.loads(REPORT_SCHEMA_PATH.read_text(encoding="utf-8"))
 EUGUARD_CHECK = {
-    "check_id": "EUGUARD_GDPR_001",
+    "check_id": "EUGUARD_GDPR_002",
     "check_name": "Ensure resources stay in EU regions",
     "resource": "aws_s3_bucket.x",
     "file_path": "/m.tf",

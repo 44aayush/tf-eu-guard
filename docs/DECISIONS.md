@@ -45,7 +45,7 @@ policy control, not a GDPR citation.
 
 ## 5. Custom EU-specific checks for gaps Checkov doesn't cover
 
-`EUGUARD_POLICY_001` (configurable residency policy; `EUGUARD_GDPR_001` is its deprecated alias),
+`EUGUARD_POLICY_001` (configurable residency policy),
 `EUGUARD_GDPR_002` (known third-country regions, GDPR Chapter V review), and
 `EUGUARD_NIS2_001` (selected hardcoded secret fields, Art. 21(2)(e) secure
 development) load through Checkov's external-check mechanism. Provider
@@ -88,7 +88,7 @@ denying cluster creation in non-EU regions), or admission policy on
 node-selector labels for the rare topology-pinned workload.
 
 **Consequence:** the README's scope table claims GDPR Art. 44 coverage for
-Terraform only through `EUGUARD_GDPR_002`; the separate `EUGUARD_GDPR_001`
+Terraform only through `EUGUARD_GDPR_002`; the separate `EUGUARD_POLICY_001`
 sovereignty policy is not presented as a GDPR transfer citation. The
 Kubernetes gap is documented, not left implicit.
 
@@ -124,6 +124,10 @@ region, add it to `EUSC_REGIONS` in
 `--checkov-json` files still map. `EUGUARD_POLICY_002` / `EUGUARD_GDPR_003`
 add resource-level coverage (`region` argument, replicas, copy destinations).
 The previous EUSC-only behaviour is `--residency-policy eusc`.
+
+**Update (0.11.0):** the `EUGUARD_GDPR_001` alias is removed. A 0.7.x
+`--checkov-json` finding with that ID is now reported as unmapped, and waivers
+and severity overrides naming it no longer apply.
 
 ## 11. Reports are stdlib-built, self-contained HTML; the auditor report never claims a pass
 

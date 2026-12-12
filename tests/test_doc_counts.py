@@ -18,7 +18,7 @@ import check_doc_counts  # noqa: E402
 
 def test_computed_counts_match_current_registries():
     counts = check_doc_counts.compute_counts()
-    assert counts["aws"] == 189
+    assert counts["aws"] == 188
     assert counts["azure"] == 25
     assert counts["gcp"] == 24
     assert counts["tf_gdpr_32"] == 177
@@ -41,7 +41,7 @@ def test_check_detects_a_stale_count(tmp_path, monkeypatch, capsys):
     def doctored_read_text(self, *args, **kwargs):
         text = original_read_text(self, *args, encoding="utf-8")
         if self.name == "README.md":
-            text = text.replace("AWS: 189 mappings", "AWS: 38 mappings")
+            text = text.replace("AWS: 188 mappings", "AWS: 38 mappings")
         return text
 
     monkeypatch.setattr(Path, "read_text", doctored_read_text)
@@ -49,7 +49,7 @@ def test_check_detects_a_stale_count(tmp_path, monkeypatch, capsys):
     err = capsys.readouterr().err
     assert "DOC COUNT CHECK FAILED" in err
     assert "AWS mappings" in err
-    assert "registries say (189,)" in err
+    assert "registries say (188,)" in err
 
 
 def test_article_refs_are_counted_per_framework_in_aws_registry():

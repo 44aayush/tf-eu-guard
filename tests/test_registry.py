@@ -166,7 +166,6 @@ def test_encryption_maps_to_nis2_h_and_gdpr_a(registry, cid):
     [
         "EUGUARD_POLICY_001",
         "EUGUARD_POLICY_002",
-        "EUGUARD_GDPR_001",
         "EUGUARD_GDPR_002",
         "EUGUARD_GDPR_003",
         "EUGUARD_NIS2_001",
@@ -184,7 +183,7 @@ def test_custom_checks_present_and_complete(registry, cid):
 
 def test_region_checks_separate_sovereignty_policy_from_transfers(registry):
     """Commercial EU policy failures must not be labelled as Chapter V transfers."""
-    for cid in ("EUGUARD_POLICY_001", "EUGUARD_POLICY_002", "EUGUARD_GDPR_001"):
+    for cid in ("EUGUARD_POLICY_001", "EUGUARD_POLICY_002"):
         assert _gdpr(registry[cid]) == set()
         assert {(a.framework, a.article) for a in registry[cid].articles} == {
             (Framework.POLICY, "Policy RESIDENCY-001")
@@ -193,11 +192,8 @@ def test_region_checks_separate_sovereignty_policy_from_transfers(registry):
     assert _gdpr(registry["EUGUARD_GDPR_003"]) == {"Art. 44"}
 
 
-def test_deprecated_gdpr_001_alias_maps_like_policy_001(registry):
-    alias, current = registry["EUGUARD_GDPR_001"], registry["EUGUARD_POLICY_001"]
-    assert alias.articles == current.articles
-    assert alias.severity == current.severity
-    assert "DEPRECATED" in alias.risk_explanation
+def test_removed_gdpr_001_alias_is_not_mapped(registry):
+    assert "EUGUARD_GDPR_001" not in registry
 
 
 def test_canonical_titles_cover_corrected_articles(registry):

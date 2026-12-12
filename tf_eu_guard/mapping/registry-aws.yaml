@@ -848,30 +848,6 @@ EUGUARD_POLICY_001:
     variable region needs a literal value in the scanned configuration.
   severity: HIGH
 
-EUGUARD_GDPR_001:
-  check_name: "Ensure the AWS provider region is within the configured residency policy"
-  articles:
-    - framework: POLICY
-      article: "Policy RESIDENCY-001"
-      title: "Region residency policy"
-  risk: >
-    DEPRECATED: EUGUARD_GDPR_001 was renamed EUGUARD_POLICY_001 and this alias
-    will be removed in the next release. The AWS provider region is outside the
-    residency policy in effect when the scan ran (EUSC-only in 0.7.x). A
-    commercial EU/EEA region such as eu-central-1 was outside that policy even
-    though it may satisfy the GDPR geographic baseline. Any Chapter V transfer
-    review is reported separately by EUGUARD_GDPR_002. This finding is a
-    project-policy deviation, not a GDPR legal conclusion.
-  remediation: |
-    Pin every aws provider block to a region allowed by the policy:
-      # Before:
-      provider "aws" { region = "us-east-1" }
-      # After (eu-eea policy):
-      provider "aws" { region = "eu-central-1" }
-    Under --residency-policy eusc use region = "eusc-de-east-1". An unresolved
-    variable region needs a literal value in the scanned configuration.
-  severity: HIGH
-
 EUGUARD_POLICY_002:
   check_name: "Ensure resource regions (region argument, replicas, copy destinations) are within the configured residency policy"
   articles:

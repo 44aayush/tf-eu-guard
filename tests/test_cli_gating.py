@@ -260,7 +260,7 @@ def _unmapped_doc(section):
         "file_path": "/a.tf",
         "file_line_range": [1, 2],
     }
-    euguard = dict(check, check_id="EUGUARD_GDPR_001", resource="aws_s3_bucket.x")
+    euguard = dict(check, check_id="EUGUARD_GDPR_002", resource="aws_s3_bucket.x")
     region = dict(check, check_id="EUGUARD_POLICY_001", resource="aws.default")
     results = {"passed_checks": [euguard, region], "failed_checks": [], "skipped_checks": []}
     results[section] = [check]

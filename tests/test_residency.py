@@ -235,14 +235,46 @@ def test_checkov_json_warns_policy_ignored(monkeypatch, tmp_path, repo_root, cap
     assert "--residency-policy/--allowed-regions are ignored" in capsys.readouterr().err
 
 
-def test_deprecated_gdpr_001_alias_maps_from_checkov_json(monkeypatch, tmp_path, repo_root, capsys):
+def _scan_gdpr_001(monkeypatch, tmp_path, repo_root, *extra):
     fixture = repo_root / "tests/fixtures/checkov-gdpr001-alias.json"
-    assert run_cli(monkeypatch, tmp_path, "--checkov-json", str(fixture), "--output", "json") == 0
-    findings = json.loads(capsys.readouterr().out)["findings"]
-    assert [f["check_id"] for f in findings] == ["EUGUARD_GDPR_001"]
-    assert [{k: a[k] for k in ("framework", "article")} for a in findings[0]["articles"]] == [
-        {"framework": "POLICY", "article": "Policy RESIDENCY-001"}
-    ]
+    args = ("--checkov-json", str(fixture), "--output", "json", *extra)
+    return run_cli(monkeypatch, tmp_path, *args)
+
+
+@pytest.mark.parametrize(
+    ("gate", "expected"), [((), 0), (("--fail-on-any",), 0), (("--fail-on-unmapped",), 1)]
+)
+def test_removed_gdpr_001_alias_is_reported_unmapped(
+    monkeypatch, tmp_path, repo_root, capsys, gate, expected
+):
+    assert _scan_gdpr_001(monkeypatch, tmp_path, repo_root, *gate) == expected
+    report = json.loads(capsys.readouterr().out)
+    assert report["findings"] == []
+    assert [u["check_id"] for u in report["unmapped"]] == ["EUGUARD_GDPR_001"]
+
+
+def test_removed_gdpr_001_alias_severity_override_is_ignored(
+    monkeypatch, tmp_path, repo_root, capsys
+):
+    config = tmp_path / "config.yaml"
+    config.write_text("severity_overrides: {EUGUARD_GDPR_001: LOW}\n", encoding="utf-8")
+    extra = ("--config", str(config), "--fail-on-any")
+    assert _scan_gdpr_001(monkeypatch, tmp_path, repo_root, *extra) == 0
+    err = capsys.readouterr().err
+    assert "severity override for EUGUARD_GDPR_001 ignored: not in the registry" in err
+
+
+def test_removed_gdpr_001_alias_waiver_matches_nothing(monkeypatch, tmp_path, repo_root, capsys):
+    waivers = tmp_path / "waivers.yaml"
+    waivers.write_text(
+        "schema_version: 1\nwaivers:\n  - check_id: EUGUARD_GDPR_001\n"
+        "    resource: aws.frankfurt\n    owner: o\n    reason: r\n    expires: 2099-01-01\n",
+        encoding="utf-8",
+    )
+    extra = ("--waivers", str(waivers), "--fail-on-unmapped")
+    assert _scan_gdpr_001(monkeypatch, tmp_path, repo_root, *extra) == 1
+    err = capsys.readouterr().err
+    assert "matched nothing: EUGUARD_GDPR_001 aws.frankfurt" in err
 
 
 def test_resource_regions_live(monkeypatch, tmp_path, repo_root, capsys):

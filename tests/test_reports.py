@@ -172,7 +172,7 @@ class TestSecurityReport:
 
     def test_counts_project_policy_findings(self):
         finding = _finding(
-            "EUGUARD_GDPR_001",
+            "EUGUARD_POLICY_001",
             Severity.HIGH,
             [
                 ArticleReference(
@@ -227,7 +227,7 @@ class TestAuditorReport:
 
     def test_renders_project_policy_framework(self):
         finding = _finding(
-            "EUGUARD_GDPR_001",
+            "EUGUARD_POLICY_001",
             Severity.HIGH,
             [
                 ArticleReference(

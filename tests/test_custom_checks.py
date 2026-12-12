@@ -499,7 +499,7 @@ def test_k8s_secret_check_instances_are_named():
 
 
 def test_k8s_data_residency_is_scoped_out():
-    """EUGUARD_GDPR_001 has no Kubernetes variant by design (DECISIONS.md #9):
+    """EUGUARD_POLICY_001 has no Kubernetes variant by design (DECISIONS.md #9):
     manifests are cloud-agnostic, region lives at the cluster boundary, not in
     the manifest. Guard against an accidental future import, which would
     silently do nothing."""
