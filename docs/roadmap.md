@@ -100,10 +100,10 @@ C0025 and C0057 are comment IDs cited in the [ADRs](adr/README.md).
 
 - Counsel sign-off on the article mappings (F-06)
 - Re-review the other mapping verdicts that section 4 of the review marks
-  Debatable or Overreaching; only its (j) rows were re-reviewed (F-06). The
-  Overreaching articles have been corrected. The Debatable entries still unchanged
-  are `EUGUARD_GDPR_002` to `005`, `CKV_AZURE_84`, `CKV_AZURE_11`,
-  `CKV_GCP_16`, `CKV_K8S_15`, `CKV_K8S_16` and `CKV_SECRET_6`
+  Debatable; only its (j) rows were re-reviewed (F-06). The Overreaching
+  articles have been corrected. The Debatable entries still unchanged are
+  `EUGUARD_GDPR_002` to `005`, `CKV_AZURE_84`, `CKV_AZURE_11`, `CKV_GCP_16`,
+  `CKV_K8S_15`, `CKV_K8S_16` and `CKV_SECRET_6`
 - Grow the Azure and GCP registries (F-07)
 
 ### Code and tooling
@@ -129,8 +129,11 @@ C0025 and C0057 are comment IDs cited in the [ADRs](adr/README.md).
 
 - Mount only the scan inputs into the Action container instead of the whole
   workspace; a checkout with `path:` is not covered by the `.git` tmpfs (F-04)
-- Review the baseline keys used for unmapped suppressions
+- Review the baseline keys used for unmapped suppressions (the detail was lost
+  with the review ledger; re-check before acting)
 - The `docker run` recipe in `SECURITY.md` needs a `.git` directory in the
   scanned path
-- Revisit the `--unmapped-severity` help text
+- The `--unmapped-severity` help text says the flag has no effect without
+  `--fail-on-severity` or `--fail-on-any`, but it also makes
+  `--fail-on-suppressed` count suppressed unmapped findings
 - `--fail-on-weakening` is deferred until there is a source-trust model

@@ -1,4 +1,4 @@
-"""Public CLI entry point and compatibility exports."""
+"""Public CLI entry point."""
 
 import contextlib
 import sys

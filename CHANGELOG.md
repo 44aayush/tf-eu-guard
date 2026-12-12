@@ -82,7 +82,7 @@ release point.
   - Upgrade note: regenerate 0.7.x Checkov JSON used with `--checkov-json`. A waiver or severity override for `EUGUARD_GDPR_001`
     no longer applies; rename it to `EUGUARD_POLICY_001`. Findings with the old ID are unmapped: they trip
     `--fail-on-unmapped`, and `--fail-on-any` or `--fail-on-severity` only when `--unmapped-severity` grades them at or above the
-    threshold (`--fail-on-any`: any grade).
+    threshold (`--fail-on-any`: any grade). Existing baselines still cover the old-ID finding (shown as known unmapped).
 
 ### Fixed
 

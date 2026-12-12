@@ -303,6 +303,10 @@ def test_load_config_does_not_import_the_cli_package(tmp_path):
         "assert not [m for m in sys.modules if m.startswith('tf_eu_guard.cli')]\n"
     )
     result = subprocess.run(
-        [sys.executable, "-c", code, str(cfg)], cwd=ROOT, capture_output=True, text=True
+        [sys.executable, "-c", code, str(cfg)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=60,
     )
     assert result.returncode == 0, result.stderr

@@ -277,6 +277,23 @@ def test_removed_gdpr_001_alias_waiver_matches_nothing(monkeypatch, tmp_path, re
     assert "matched nothing: EUGUARD_GDPR_001 aws.frankfurt" in err
 
 
+def test_removed_gdpr_001_alias_stays_covered_by_an_older_baseline(
+    monkeypatch, tmp_path, repo_root, capsys
+):
+    entry = {"check_id": "EUGUARD_GDPR_001", "resource": "aws.frankfurt", "file_path": "/main.tf"}
+    document = {"schema_version": "3", "findings": [entry], "unmapped": []}
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps(document), encoding="utf-8")
+    assert _scan_gdpr_001(monkeypatch, tmp_path, repo_root, "--fail-on-unmapped") == 1
+    capsys.readouterr()
+
+    extra = ("--baseline", str(baseline), "--fail-on-unmapped")
+    assert _scan_gdpr_001(monkeypatch, tmp_path, repo_root, *extra) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["unmapped"] == []
+    assert [u["check_id"] for u in report["baselined_unmapped"]] == ["EUGUARD_GDPR_001"]
+
+
 def test_resource_regions_live(monkeypatch, tmp_path, repo_root, capsys):
     args = (tmp_path, str(repo_root / RESOURCES), "--output", "json")
     run_cli(monkeypatch, *args, "--residency-policy", "eusc")
