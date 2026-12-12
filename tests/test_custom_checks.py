@@ -18,6 +18,7 @@ pytest.importorskip("checkov")
 from checkov.common.models.enums import CheckResult  # noqa: E402
 
 import tf_eu_guard.checks.k8s as k8s_pkg
+import tf_eu_guard.checks.k8s.secrets_in_code as k8s_secrets
 from tf_eu_guard.checkov_runner import extract_failed_checks, run_checkov
 from tf_eu_guard.checks.gdpr.aws_residency import (  # noqa: E402
     EURegionEnforcement,
@@ -488,6 +489,12 @@ def test_k8s_checks_identity():
     assert K8sSecretManifestHardcodedSecrets().id != K8sContainerEnvHardcodedSecrets().id
     assert "Secret" in K8sSecretManifestHardcodedSecrets().supported_specs
     assert "Pod" in K8sContainerEnvHardcodedSecrets().supported_specs
+
+
+def test_k8s_secret_check_instances_are_named():
+    assert k8s_secrets.secret_manifest_check.id == "EUGUARD_NIS2_002"
+    assert k8s_secrets.container_env_check.id == "EUGUARD_NIS2_003"
+    assert not hasattr(k8s_secrets, "check")
 
 
 def test_k8s_data_residency_is_scoped_out():

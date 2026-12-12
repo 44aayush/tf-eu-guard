@@ -129,7 +129,5 @@ def _values_look_committed(values: dict) -> bool:
     return False
 
 
-check: K8sSecretManifestHardcodedSecrets | K8sContainerEnvHardcodedSecrets = (
-    K8sSecretManifestHardcodedSecrets()
-)
-check = K8sContainerEnvHardcodedSecrets()
+secret_manifest_check = K8sSecretManifestHardcodedSecrets()
+container_env_check = K8sContainerEnvHardcodedSecrets()
