@@ -10,6 +10,8 @@ release point.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-12
+
 ### Added
 
 - Release images are also tagged `sha-<commit>`, and the post-tag check verifies both tags resolve to the scanned digest. An Action consumer pinned to a full commit SHA now pulls that tag and
@@ -78,8 +80,9 @@ release point.
   of the documented Python API (`from tf_eu_guard import scan`).
 - The deprecated `EUGUARD_GDPR_001` check ID, the 0.7.x alias of `EUGUARD_POLICY_001`. The AWS registry has 188 mappings.
   - Upgrade note: regenerate 0.7.x Checkov JSON used with `--checkov-json`. A waiver or severity override for `EUGUARD_GDPR_001`
-    no longer applies; rename it to `EUGUARD_POLICY_001`. Findings with the old ID are unmapped and trip only
-    `--fail-on-unmapped` or `--unmapped-severity`, not `--fail-on-any` or `--fail-on-severity`.
+    no longer applies; rename it to `EUGUARD_POLICY_001`. Findings with the old ID are unmapped: they trip
+    `--fail-on-unmapped`, and `--fail-on-any` or `--fail-on-severity` only when `--unmapped-severity` grades them at or above the
+    threshold (`--fail-on-any`: any grade).
 
 ### Fixed
 
@@ -927,7 +930,8 @@ registries.**
 - `--checkov-json` for pre-generated Checkov output, `--framework`
   filter, `--fail-on-severity` / `--fail-on-any` CI gating.
 
-[Unreleased]: https://github.com/44aayush/tf-eu-guard/compare/v0.10.2...HEAD
+[Unreleased]: https://github.com/44aayush/tf-eu-guard/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/44aayush/tf-eu-guard/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/44aayush/tf-eu-guard/compare/v0.10.1...v0.10.2
 [0.10.0]: https://github.com/44aayush/tf-eu-guard/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/44aayush/tf-eu-guard/compare/v0.8.1...v0.9.0

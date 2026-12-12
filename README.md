@@ -494,7 +494,7 @@ family (`CKV_AWS_10`–`15`).
 ### GitHub Action
 
 ```yaml
-- uses: 44aayush/tf-eu-guard@v0.10.2
+- uses: 44aayush/tf-eu-guard@v0.11.0
   with:
     path: './infra'
     iac-type: 'terraform'        # terraform | terraform_plan | kubernetes
@@ -580,7 +580,7 @@ disabled (an explicit `--config` turns it off), so the trusted config wins.
     fetch-depth: 0
     persist-credentials: false
 - run: git show origin/main:.tf-eu-guard.yaml > "$RUNNER_TEMP/tf-eu-guard.yaml"
-- uses: 44aayush/tf-eu-guard@v0.10.2
+- uses: 44aayush/tf-eu-guard@v0.11.0
   with:
     trusted-config: ${{ runner.temp }}/tf-eu-guard.yaml
 ```
@@ -591,7 +591,7 @@ The same pattern works for the other two:
 - run: |
     git show origin/main:.tf-eu-guard-waivers.yaml > "$RUNNER_TEMP/waivers.yaml"
     git show origin/main:.tf-eu-guard-baseline.json > "$RUNNER_TEMP/baseline.json"
-- uses: 44aayush/tf-eu-guard@v0.10.2
+- uses: 44aayush/tf-eu-guard@v0.11.0
   with:
     trusted-waivers: ${{ runner.temp }}/waivers.yaml
     trusted-baseline: ${{ runner.temp }}/baseline.json
@@ -634,7 +634,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: 44aayush/tf-eu-guard@v0.10.2
+      - uses: 44aayush/tf-eu-guard@v0.11.0
         with:
           path: './infra'
           output: sarif
@@ -667,12 +667,12 @@ through the `image` input (a pull failure then fails the step instead of
 falling back to a local build):
 
 ```bash
-docker buildx imagetools inspect ghcr.io/44aayush/tf-eu-guard:v0.10.2 | grep Digest
+docker buildx imagetools inspect ghcr.io/44aayush/tf-eu-guard:v0.11.0 | grep Digest
 gh attestation verify oci://ghcr.io/44aayush/tf-eu-guard@sha256:<digest> --owner 44aayush
 ```
 
 ```yaml
-- uses: 44aayush/tf-eu-guard@v0.10.2
+- uses: 44aayush/tf-eu-guard@v0.11.0
   with:
     image: ghcr.io/44aayush/tf-eu-guard@sha256:<digest>
 ```
@@ -681,7 +681,7 @@ For HTML artifacts, select an HTML-producing output and optionally choose a
 directory for the generated reports:
 
 ```yaml
-- uses: 44aayush/tf-eu-guard@v0.10.2
+- uses: 44aayush/tf-eu-guard@v0.11.0
   with:
     path: './infra'
     output: all
@@ -694,7 +694,7 @@ directory for the generated reports:
 ```yaml
 repos:
   - repo: https://github.com/44aayush/tf-eu-guard
-    rev: v0.10.2
+    rev: v0.11.0
     hooks:
       - id: tf-eu-guard
 ```

@@ -18,7 +18,7 @@ RUN python -m build --wheel --no-isolation --outdir /dist
 
 FROM python:3.12-slim@sha256:191083cdf6c7bda8c76158983163ead5d5cf7b77cf3033e805bb0f5296f51b4b
 
-ARG VERSION=0.10.2
+ARG VERSION=0.11.0
 LABEL org.opencontainers.image.title="tf-eu-guard" \
       org.opencontainers.image.description="EU compliance security linter for Terraform and Kubernetes: NIS2 and GDPR mapping" \
       org.opencontainers.image.source="https://github.com/44aayush/tf-eu-guard" \
