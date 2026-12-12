@@ -51,13 +51,13 @@ def _anchor(framework: Framework, article: str) -> str:
 
 def _build_index(
     findings: list[EnrichedFinding],
-) -> dict[Framework, dict[str, dict]]:
+) -> dict[Framework, dict[str, dict[str, Any]]]:
     """Group findings by framework then article.
 
     Returns ``{framework: {article: {"title": str, "findings": [...]}}}``,
     preserving each article's title from its :class:`ArticleReference`.
     """
-    index: dict[Framework, dict[str, dict]] = {fw: {} for fw in FRAMEWORK_ORDER}
+    index: dict[Framework, dict[str, dict[str, Any]]] = {fw: {} for fw in FRAMEWORK_ORDER}
     for finding in sort_findings(findings):
         for art in finding.articles:
             bucket = index.setdefault(art.framework, {})
@@ -69,14 +69,14 @@ def _build_index(
     return index
 
 
-def _article_sort_key(article: str) -> tuple:
+def _article_sort_key(article: str) -> tuple[tuple[int, ...], str]:
     """Sort article labels numerically where possible (``Art. 21`` < ``Art. 44``)."""
     nums = tuple(int(n) for n in re.findall(r"\d+", article))
     return (nums, article)
 
 
 def _executive_summary(
-    findings: list[EnrichedFinding], index: dict[Framework, dict[str, dict]]
+    findings: list[EnrichedFinding], index: dict[Framework, dict[str, dict[str, Any]]]
 ) -> str:
     """Per-framework control-count table plus an overall line."""
     rows: list[str] = []
@@ -130,7 +130,7 @@ def _requirement_table(rows: list[RequirementResult]) -> str:
     )
 
 
-def _toc(index: dict[Framework, dict[str, dict]]) -> str:
+def _toc(index: dict[Framework, dict[str, dict[str, Any]]]) -> str:
     """Table of contents linking to each article section."""
     blocks: list[str] = []
     for fw in FRAMEWORK_ORDER:
@@ -149,7 +149,9 @@ def _toc(index: dict[Framework, dict[str, dict]]) -> str:
     return '<nav class="toc"><strong>Contents</strong>\n' + "\n".join(blocks) + "\n</nav>"
 
 
-def _article_section(framework: Framework, article: str, entry: dict, version: str) -> str:
+def _article_section(
+    framework: Framework, article: str, entry: dict[str, Any], version: str
+) -> str:
     """Render one article: heading, status, failing-resource table, doc link."""
     anchor = _anchor(framework, article)
     group = sorted(entry["findings"], key=finding_sort_key)
@@ -229,7 +231,6 @@ def _render(
     list_baselined_unmapped: bool = False,
     provenance: dict[str, Any] | None = None,
 ) -> str:
-    """Assemble the complete auditor HTML document."""
     findings = sort_findings(findings)
     suppressed = suppressed or []
     waived = waived or []

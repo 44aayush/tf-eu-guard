@@ -53,7 +53,7 @@ Ruff `ERA` (commented-out code) and `FIX` (FIXME, TODO, XXX, HACK markers) are e
 
 ## Consequences
 
-- The baseline still holds 56 prose lines: region location labels in `tf_eu_guard/regions.py` and `tests/test_custom_checks.py`, fixture-file labels in `tests/test_registry.py` (`EXPANSION_IDS`), the `GDPR_TITLES` note in `tf_eu_guard/mapping/requirements.py`, the usage header of `install_and_test.sh` and the header of `tools/install-git-hooks.sh`. They may only be removed.
+- The baseline holds no prose lines. A later pass in 0.11.0 moved the region location labels to ADR-0002 and the `GDPR_TITLES` note to ADR-0005, turned the fixture labels in `tests/test_registry.py` into data (`EXPANSION_IDS_BY_FIXTURE`), moved the `install_and_test.sh` usage to CONTRIBUTING.md and deleted the rest. Any new prose comment fails the ratchet.
 - Tests must not anchor on comment text. `tests/test_action.py` used to; that coupling is gone.
 - [The issue drafts](https://github.com/44aayush/tf-eu-guard/blob/4f9c76f/docs/comment-cleanup-issues.md) record the hacks behind the removed Excuse comments. All five were resolved in 0.11.0.
 - Changing a ratchet command means changing the CI `lint` job and both git hooks (ADR-0011).

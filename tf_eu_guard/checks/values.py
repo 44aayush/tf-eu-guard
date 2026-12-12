@@ -1,7 +1,9 @@
 """Helpers for values normalized by Checkov."""
 
+from typing import Any
 
-def unwrap_checkov_scalar(value):
+
+def unwrap_checkov_scalar(value: Any) -> Any:
     """Return the value inside Checkov's single-element list wrapper.
 
     Checkov may represent a Terraform attribute as a one-item list. Empty

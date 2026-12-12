@@ -17,8 +17,10 @@ Terraform infrastructure configuration** to the Checkov checks in
 > NIS2 Article 21 is largely about **policies and procedures**: governance,
 > training, supply-chain contracts, incident-response playbooks. No linter
 > can assess these. Passing every check below is necessary evidence but does not
-> prove compliance. Points (a) risk analysis, (d) supply-chain security, and (g) cyber
-> hygiene/training are organisational and are intentionally out of scope here.
+> prove compliance. Point (a) risk analysis is organisational and intentionally out of
+> scope. Points (d) supply-chain security and (g) cyber hygiene/training are mostly
+> organisational and only partly evidenced by configuration checks
+> (see [regulatory-coverage.md](regulatory-coverage.md)).
 
 ---
 

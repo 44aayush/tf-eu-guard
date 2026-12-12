@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Enable the repository's tracked Git hooks for this checkout.
 
 set -euo pipefail
 

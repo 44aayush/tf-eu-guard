@@ -53,6 +53,43 @@ The residency checks decide whether a deployment target is acceptable, and they 
 - **`tests/test_residency.py::test_gcp_region_unset_warning_checkov_json_semantics`**: For `--checkov-json` input with no `EUGUARD_*` result at all, the custom checks may not have run, so `residency.gcp_region_unset_warning` returns None instead of warning. Any `EUGUARD_*` result, even for another cloud, shows that they ran. (C0438)
 - **`tests/test_residency.py::test_region_warning_live_scan_without_any_euguard_result_fires`**: With no provider block every `EUGUARD` check is UNKNOWN and Checkov omits it, so a live scan (which loads the custom checks itself) can legitimately have no `EUGUARD_*` result. `residency.aws_region_unset_warning(custom_checks_loaded=True)` must still fire in that case. (C0437)
 
+### Region locations
+
+The region tables in `tf_eu_guard/regions.py` carry codes only. These are the locations recorded
+for the codes that are easy to misread:
+
+| Code | Location |
+| --- | --- |
+| `eusc-de-east-1` | AWS European Sovereign Cloud (Brandenburg, Germany) |
+| `eu-central-1` | Frankfurt, Germany |
+| `eu-north-1` | Stockholm, Sweden |
+| `eu-south-1` | Milan, Italy |
+| `eu-south-2` | Aragon, Spain |
+| `eu-west-1` | Dublin, Ireland |
+| `eu-west-3` | Paris, France |
+| `northeurope` | Ireland |
+| `westeurope` | Netherlands |
+| `belgiumcentral` | Brussels |
+| `denmarkeast` | Copenhagen |
+| `europe-west1` | Belgium |
+| `europe-west3` | Frankfurt |
+| `europe-west4` | Netherlands |
+| `europe-west8` | Milan |
+| `europe-west9` | Paris |
+| `europe-west10` | Berlin |
+| `europe-west12` | Turin |
+| `europe-north1` | Finland |
+| `europe-north2` | Stockholm |
+| `europe-central2` | Warsaw |
+| `europe-southwest1` | Madrid |
+| `eu` | multi-region |
+| `europe-west2` | London |
+| `europe-west6` | Zurich |
+| `ap-east-2` | Taipei |
+| `ap-southeast-6` | New Zealand |
+| `eu-central-2` | Zurich, Switzerland |
+| `eu-west-2` | London, United Kingdom |
+
 ## Consequences
 
 - Do not change the default policy (`eu-eea`) or the `eusc` narrowing in `regions.py` and `residency.allowed_regions_from_env` without revisiting this ADR.
@@ -601,6 +638,60 @@ The residency checks decide whether a deployment target is acceptable, and they 
 ```text
 # The custom checks did not run (or were not part of this file): the absence of a
 # policy result says nothing about the region.
+```
+
+</details>
+
+<details><summary>Region location labels - <code>tf_eu_guard/regions.py:14-218</code></summary>
+
+[permalink](https://github.com/44aayush/tf-eu-guard/blob/4f9c76fa9250b847cfe16e5a7d2db46ccd764069/tf_eu_guard/regions.py#L14-L218)
+
+```text
+"eusc-de-east-1",  # AWS European Sovereign Cloud (Brandenburg, Germany)
+"eu-central-1",  # Frankfurt, Germany
+"eu-north-1",  # Stockholm, Sweden
+"eu-south-1",  # Milan, Italy
+"eu-south-2",  # Aragon, Spain
+"eu-west-1",  # Dublin, Ireland
+"eu-west-3",  # Paris, France
+"northeurope",  # Ireland
+"westeurope",  # Netherlands
+"belgiumcentral",  # Brussels
+"denmarkeast",  # Copenhagen
+"europe-west1",  # Belgium
+"europe-west3",  # Frankfurt
+"europe-west4",  # Netherlands
+"europe-west8",  # Milan
+"europe-west9",  # Paris
+"europe-west10",  # Berlin
+"europe-west12",  # Turin
+"europe-north1",  # Finland
+"europe-north2",  # Stockholm
+"europe-central2",  # Warsaw
+"europe-southwest1",  # Madrid
+"eu",  # multi-region
+"europe-west2",  # London
+"europe-west6",  # Zurich
+"ap-east-2",  # Taipei
+"ap-southeast-6",  # New Zealand
+"eu-central-2",  # Zurich, Switzerland
+"eu-west-2",  # London, United Kingdom
+```
+
+</details>
+
+<details><summary>Region case labels - <code>tests/test_custom_checks.py:64-72</code></summary>
+
+[permalink](https://github.com/44aayush/tf-eu-guard/blob/4f9c76fa9250b847cfe16e5a7d2db46ccd764069/tests/test_custom_checks.py#L64-L72)
+
+```text
+("eusc-de-east-1", CheckResult.PASSED),  # Brandenburg, Germany
+("eu-central-1", CheckResult.FAILED),  # Frankfurt
+("eu-west-1", CheckResult.FAILED),  # Ireland
+("eu-west-3", CheckResult.FAILED),  # Paris
+("eu-north-1", CheckResult.FAILED),  # Stockholm
+("eu-south-1", CheckResult.FAILED),  # Milan
+("eu-south-2", CheckResult.FAILED),  # Spain
 ```
 
 </details>

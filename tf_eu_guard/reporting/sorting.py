@@ -11,7 +11,7 @@ import json
 from math import inf
 from typing import Any
 
-from tf_eu_guard.models import EnrichedFinding
+from tf_eu_guard.models import ArticleReference, EnrichedFinding
 
 
 def _line_numbers(value: object) -> tuple[int | float, int | float]:
@@ -90,7 +90,7 @@ def sort_unmapped_findings(checks: list[dict[str, Any]]) -> list[dict[str, Any]]
     return sorted(checks, key=unmapped_sort_key)
 
 
-def sorted_articles(finding: EnrichedFinding):
+def sorted_articles(finding: EnrichedFinding) -> list[ArticleReference]:
     """Return article references in a stable presentation order."""
     return sorted(
         finding.articles,

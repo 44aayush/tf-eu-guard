@@ -90,7 +90,6 @@ def _render(
     baselined_unmapped: list[dict[str, Any]] | None = None,
     list_baselined_unmapped: bool = False,
 ) -> str:
-    """Assemble the complete HTML document."""
     findings = sort_findings(findings)
     suppressed = suppressed or []
     waived = waived or []

@@ -20,6 +20,7 @@ import re
 import sys
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -31,7 +32,7 @@ TF_CLOUD_REGISTRIES = ("registry-aws", "registry-azure", "registry-gcp")
 
 def compute_counts() -> dict[str, int]:
     """Count registry entries per file, per framework, and per severity."""
-    entries: dict[str, dict] = {}
+    entries: dict[str, dict[str, Any]] = {}
     for path in sorted(MAPPING_DIR.glob("registry-*.yaml")):
         entries[path.stem] = yaml.safe_load(path.read_text()) or {}
 

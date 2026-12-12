@@ -9,6 +9,10 @@ break by accident carries a one-line `# ADR-NNNN` pointer to the relevant record
 Format: Context / Decision / Consequences, plus the verbatim source comments with
 permalinks. New ADRs take the next free number.
 
+Review labels in these records refer to two reviews kept in git history: `TEG-nn` and `E13`
+to the [v0.9.0 review](https://github.com/44aayush/tf-eu-guard/blob/5916b3d617b2c6ea0897bde8f3031179c2c06f27/REVIEW.md), `F-nn` to the
+[v0.10.2 review](https://github.com/44aayush/tf-eu-guard/blob/4f9c76fa9250b847cfe16e5a7d2db46ccd764069/REVIEW.md).
+
 | ADR | Title |
 | --- | --- |
 | [0001](0001-checkov-integration-constraints.md) | Checkov integration constraints |

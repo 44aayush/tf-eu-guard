@@ -256,8 +256,8 @@ CKV_AZURE_84:
       article: "Art. 21(2)(b)"
       title: "Incident handling"
     - framework: GDPR
-      article: "Art. 32(1)(d)"
-      title: "Regularly testing, assessing and evaluating effectiveness"
+      article: "Art. 32(1)(b)"
+      title: "Confidentiality, integrity, availability and resilience of processing systems"
   risk: "A Storage Accounts security center pricing tier below Standard omits Azure Defender threat detection, leaving attacks on storage workloads less likely to be detected."
   remediation: |
     resource "azurerm_security_center_subscription_pricing" "example" {

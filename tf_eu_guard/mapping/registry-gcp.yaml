@@ -367,8 +367,8 @@ CKV_GCP_16:
       article: "Art. 21(2)(h)"
       title: "Policies and procedures on the use of cryptography and encryption"
     - framework: GDPR
-      article: "Art. 32(1)(a)"
-      title: "Pseudonymisation and encryption of personal data"
+      article: "Art. 32(1)(b)"
+      title: "Confidentiality, integrity, availability and resilience of processing systems"
   risk: "Without DNSSEC, DNS responses for the zone can be spoofed, redirecting users to attacker-controlled hosts."
   remediation: |
     resource "google_dns_managed_zone" "example" {

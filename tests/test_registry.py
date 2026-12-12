@@ -494,54 +494,42 @@ def test_end2end_findings_are_all_mapped(repo_root, registry):
     )
 
 
-EXPANSION_IDS = {
-    # cloudtrail.tf
-    "CKV_AWS_67",
-    "CKV_AWS_36",
-    "CKV_AWS_35",
-    "CKV_AWS_252",
-    "CKV2_AWS_10",
-    # codebuild.tf
-    "CKV_AWS_316",
-    "CKV_AWS_147",
-    "CKV_AWS_314",
-    # ecs.tf
-    "CKV_AWS_333",
-    "CKV_AWS_65",
-    "CKV_AWS_223",
-    "CKV_AWS_224",
-    "CKV_AWS_332",
-    "CKV_AWS_336",
-    "CKV_AWS_249",
-    # elasticache.tf
-    "CKV_AWS_29",
-    "CKV_AWS_30",
-    "CKV_AWS_31",
-    "CKV_AWS_191",
-    "CKV2_AWS_50",
-    # rds-cluster.tf (all pre-existing)
-    "CKV_AWS_96",
-    "CKV_AWS_139",
-    "CKV_AWS_313",
-    "CKV_AWS_324",
-    "CKV_AWS_325",
-    "CKV_AWS_326",
-    "CKV_AWS_327",
-    "CKV_AWS_162",
-    "CKV2_AWS_8",
-    # redshift.tf
-    "CKV_AWS_87",
-    "CKV_AWS_64",
-    "CKV_AWS_71",
-    "CKV_AWS_321",
-    "CKV_AWS_142",
-    "CKV_AWS_154",
-    "CKV_AWS_391",
-    # waf.tf
-    "CKV_AWS_192",
-    "CKV_AWS_175",
-    "CKV2_AWS_31",
+EXPANSION_IDS_BY_FIXTURE = {
+    "cloudtrail.tf": ("CKV_AWS_67", "CKV_AWS_36", "CKV_AWS_35", "CKV_AWS_252", "CKV2_AWS_10"),
+    "codebuild.tf": ("CKV_AWS_316", "CKV_AWS_147", "CKV_AWS_314"),
+    "ecs.tf": (
+        "CKV_AWS_333",
+        "CKV_AWS_65",
+        "CKV_AWS_223",
+        "CKV_AWS_224",
+        "CKV_AWS_332",
+        "CKV_AWS_336",
+        "CKV_AWS_249",
+    ),
+    "elasticache.tf": ("CKV_AWS_29", "CKV_AWS_30", "CKV_AWS_31", "CKV_AWS_191", "CKV2_AWS_50"),
+    "rds-cluster.tf": (
+        "CKV_AWS_96",
+        "CKV_AWS_139",
+        "CKV_AWS_313",
+        "CKV_AWS_324",
+        "CKV_AWS_325",
+        "CKV_AWS_326",
+        "CKV_AWS_327",
+        "CKV_AWS_162",
+        "CKV2_AWS_8",
+    ),
+    "redshift.tf": (
+        "CKV_AWS_87",
+        "CKV_AWS_64",
+        "CKV_AWS_71",
+        "CKV_AWS_321",
+        "CKV_AWS_142",
+        "CKV_AWS_154",
+        "CKV_AWS_391",
+    ),
+    "waf.tf": ("CKV_AWS_192", "CKV_AWS_175", "CKV2_AWS_31"),
 }
+EXPANSION_IDS = {cid for ids in EXPANSION_IDS_BY_FIXTURE.values() for cid in ids}
 
 
 def test_registry_expansion_ids_are_mapped(registry):

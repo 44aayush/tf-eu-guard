@@ -35,7 +35,7 @@ from tf_eu_guard.reporting.sorting import (
 )
 
 SARIF_SCHEMA_URI = (
-    "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json"
+    "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json"
 )
 
 _ERROR = (Severity.CRITICAL, Severity.HIGH)

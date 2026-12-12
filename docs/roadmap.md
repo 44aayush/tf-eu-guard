@@ -92,48 +92,12 @@ README; DORA's technical controls appear above only as a mapping layer.
 ## Open items
 
 Unfinished work from the
-[0.10.2 review](https://github.com/44aayush/tf-eu-guard/blob/4f9c76f/REVIEW.md)
-and the 0.11.0 comment cleanup. The F-xx labels are finding IDs from that review.
-C0025 and C0057 are comment IDs cited in the [ADRs](adr/README.md).
-
-### Mappings and coverage
+[0.10.2 review](https://github.com/44aayush/tf-eu-guard/blob/4f9c76fa9250b847cfe16e5a7d2db46ccd764069/REVIEW.md).
+The F-xx labels are finding IDs from that review.
 
 - Counsel sign-off on the article mappings (F-06)
-- Re-review the other mapping verdicts that section 4 of the review marks
-  Debatable; only its (j) rows were re-reviewed (F-06). The Overreaching
-  articles have been corrected. The Debatable entries still unchanged are
-  `EUGUARD_GDPR_002` to `005`, `CKV_AZURE_84`, `CKV_AZURE_11`, `CKV_GCP_16`,
-  `CKV_K8S_15`, `CKV_K8S_16` and `CKV_SECRET_6`
 - Grow the Azure and GCP registries (F-07)
-
-### Code and tooling
-
-- Strict mypy (F-14)
-- Remove the 56 prose comment lines still in `tools/comment-baseline.json`
-- Delete the seven tautological docstrings (the `__init__.py` files of
-  `checks`, `mapping` and `reporting`, `cli/app.py::main`, and `_render` in the
-  auditor, dev HTML and security reports)
-- Reword the Checkov 3.3.29 history note in the
-  `tests/test_registry_semantics.py` docstring
-- Correct "Checkov 3.3.x" inside the `CHECKOV_BOOTSTRAP` string in
-  `tf_eu_guard/checkov/process.py`
-
-### Claims to verify
-
-- C0025 (ADR-0012): two Action invocations in one run cannot reuse an artifact
-  name with the pinned upload-artifact release
-- C0057 (ADR-0007): LocalStack 4.9 is the last community tag that runs without
-  an auth token
-
-### Behaviour and documentation
-
-- Mount only the scan inputs into the Action container instead of the whole
-  workspace; a checkout with `path:` is not covered by the `.git` tmpfs (F-04)
-- Review the baseline keys used for unmapped suppressions (the detail was lost
-  with the review ledger; re-check before acting)
-- The `docker run` recipe in `SECURITY.md` needs a `.git` directory in the
-  scanned path
-- The `--unmapped-severity` help text says the flag has no effect without
-  `--fail-on-severity` or `--fail-on-any`, but it also makes
-  `--fail-on-suppressed` count suppressed unmapped findings
+- The Action mounts the whole workspace read-only into the scan container. Mounting
+  only the scan inputs (the F-04 remainder) needs a design first: local modules
+  outside `path` would stop resolving and their findings would be lost
 - `--fail-on-weakening` is deferred until there is a source-trust model

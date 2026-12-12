@@ -115,6 +115,7 @@ ignore = ["E501"]
 [tool.mypy]
 python_version = "3.11"
 ignore_missing_imports = true
+strict = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

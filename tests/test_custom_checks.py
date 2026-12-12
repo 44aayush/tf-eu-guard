@@ -63,15 +63,15 @@ _EUSC_REGIONS = {"eusc-de-east-1"}
 @pytest.mark.parametrize(
     "region, expected",
     [
-        ("eusc-de-east-1", CheckResult.PASSED),  # Brandenburg, Germany
+        ("eusc-de-east-1", CheckResult.PASSED),
         ("EUSC-DE-EAST-1", CheckResult.PASSED),
         ("  eusc-de-east-1  ", CheckResult.PASSED),
-        ("eu-central-1", CheckResult.FAILED),  # Frankfurt
-        ("eu-west-1", CheckResult.FAILED),  # Ireland
-        ("eu-west-3", CheckResult.FAILED),  # Paris
-        ("eu-north-1", CheckResult.FAILED),  # Stockholm
-        ("eu-south-1", CheckResult.FAILED),  # Milan
-        ("eu-south-2", CheckResult.FAILED),  # Spain
+        ("eu-central-1", CheckResult.FAILED),
+        ("eu-west-1", CheckResult.FAILED),
+        ("eu-west-3", CheckResult.FAILED),
+        ("eu-north-1", CheckResult.FAILED),
+        ("eu-south-1", CheckResult.FAILED),
+        ("eu-south-2", CheckResult.FAILED),
         ("EU-WEST-1", CheckResult.FAILED),
         ("eu-west-2", CheckResult.FAILED),
         ("eu-central-2", CheckResult.FAILED),

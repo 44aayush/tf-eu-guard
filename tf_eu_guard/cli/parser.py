@@ -247,8 +247,9 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="FILE",
         help="Reviewed waiver file (YAML). Waived mapped findings leave the gate but "
         "stay listed in every report with owner, reason and expiry; expired waivers "
-        "are ignored with a warning. Default: .tf-eu-guard-waivers.yaml in the scan "
-        "root (source scans only; not used with --checkov-json). See docs/waivers.md.",
+        "are ignored with a warning. Without this flag, .tf-eu-guard-waivers.yaml in the "
+        "scan root is read only with --discover, and never with --checkov-json. See "
+        "docs/waivers.md.",
     )
     parser.add_argument(
         "--max-waiver-days",
@@ -352,7 +353,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="Count every active (not inline-suppressed) unmapped Checkov finding as a "
         "finding of this severity (CRITICAL, HIGH, MEDIUM, LOW, INFO, case-insensitive) for "
         "--fail-on-severity and --fail-on-any. Reports are unchanged: unmapped findings "
-        "stay unmapped and carry no severity. Has no effect without one of those gates. "
+        "stay unmapped and carry no severity. Has no effect without one of those gates or "
+        "--fail-on-suppressed, which then also counts suppressed unmapped findings. "
         "Unmapped findings are never waived, but --baseline covers them, so only unmapped "
         "findings new since the baseline count; use an inline checkov:skip to exempt one. Default: unset. An empty value also leaves it unset.",
     )

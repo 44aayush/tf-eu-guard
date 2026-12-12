@@ -506,6 +506,21 @@ runs:
           args+=(--output-file /out/tf-eu-guard.sarif)
         fi
 
+        git_dirs="$(mktemp)"
+        find -H "$GITHUB_WORKSPACE" -type d -name .git -prune -print0 >"$git_dirs" ||
+          echo "::warning::some directories could not be searched for .git; the scan cannot read them either"
+        while IFS= read -r -d '' git_dir; do
+          case "$git_dir" in
+            *,* | *'"'* | *$'\n'*)
+              echo "::error::cannot hide a .git directory whose path contains a comma, quote or newline"
+              rm -f "$git_dirs"
+              exit 3
+              ;;
+          esac
+          mounts+=(--mount "type=tmpfs,destination=$git_dir,tmpfs-size=65536,tmpfs-mode=0555")
+        done <"$git_dirs"
+        rm -f "$git_dirs"
+
         set +e
         # ADR-0008
         stop_token="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
@@ -518,9 +533,6 @@ runs:
         fi
         echo "::stop-commands::$stop_token"
         # ADR-0008
-        if [ -d "$GITHUB_WORKSPACE/.git" ] && [ ! -L "$GITHUB_WORKSPACE/.git" ]; then
-          mounts+=(--mount "type=tmpfs,destination=$GITHUB_WORKSPACE/.git,tmpfs-size=65536,tmpfs-mode=0555")
-        fi
         docker run --rm \
           --network none \
           --read-only \

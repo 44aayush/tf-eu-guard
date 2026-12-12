@@ -30,6 +30,8 @@ release point.
   CKV_AZURE_103 (Data Factory Git): NIS2 21(2)(d) to 21(2)(e), GDPR 32(1)(d) to 32(1)(b).
   CKV_GCP_13, CKV_AZURE_49 and CKV2_AWS_51 (authentication that is not MFA): NIS2 21(2)(j) to 21(2)(i).
   CKV_K8S_10 and CKV_K8S_12 (resource requests): NIS2 21(2)(c) to 21(2)(e), GDPR 32(1)(c) to 32(1)(b).
+  CKV_AZURE_84 (Defender for Storage): GDPR 32(1)(d) to 32(1)(b). No check maps to 32(1)(d) any more.
+  CKV_GCP_16 (DNSSEC): GDPR 32(1)(a) to 32(1)(b).
   CKV_K8S_8 and CKV_K8S_9 (probes): GDPR 32(1)(c) to 32(1)(b); NIS2 stays 21(2)(c). Severities are unchanged.
 - CKV_GCP_51 (`log_checkpoints`) is no longer mapped: it is a performance diagnostic, not security logging, so it is now listed as intentionally unmapped (F-06). The GCP registry has 24 mappings.
 - The README says that Azure and GCP have few mappings, so most of their Checkov failures are unmapped and do not gate unless `--fail-on-unmapped` or `--unmapped-severity` is set (F-07).
@@ -73,6 +75,7 @@ release point.
 - The pre-commit hook runs the comment ratchet on the staged files, and a new pre-push hook (`.githooks/pre-push`) runs it
   on the tip commit of each pushed ref. Both point to `/delete-comment` when it finds new comments.
 - Ruff `ERA` (commented-out code) and `FIX` (FIXME/TODO markers) rules enabled.
+- The package and `tools/` are checked with strict mypy (`strict = true` in `[tool.mypy]`) (F-14).
 
 ### Removed
 
@@ -89,12 +92,16 @@ release point.
 - `EUGUARD_POLICY_004` now reports `message_storage_policy` (not `replication`) as the evaluated key for a `google_pubsub_topic` without a storage policy (F-12).
 - The "hidden directory not scanned" warning no longer lists a hidden directory that a local module call (`./` or `../`) from a scanned
   directory evaluates, including targets reached through other local modules; a hidden directory nothing scanned calls is still listed (F-11).
+- `--baseline` with `--fail-on-suppressed` recognises a known suppression after the check gained or lost a mapping, instead of failing the gate on it.
+- SARIF reports point `$schema` at the published OASIS SARIF 2.1.0 schema; the old URL returned 404.
+- `--unmapped-severity` and `--waivers` help text describe when they apply, and the terminal report says how to list known unmapped findings.
+- The `docker run` recipe in `SECURITY.md` works on a path without `.git`.
+- CHANGELOG version links for releases that were never tagged point at commits.
 
 ### Security
 
-- The Action now mounts an empty read-only tmpfs over `$GITHUB_WORKSPACE/.git` in the scan container when it is a real directory (not a
-  symlink or a worktree pointer file), so credentials persisted by `actions/checkout` into that `.git` are hidden from scanned code; a checkout with `path:` puts
-  its `.git` elsewhere and is not covered. `persist-credentials: false` on the checkout is the primary fix, and the README
+- The Action now mounts an empty read-only tmpfs over every `.git` directory in the workspace (not symlinks or worktree pointer
+  files), including those of checkouts with `path:`, so credentials persisted by `actions/checkout` are hidden from scanned code. `persist-credentials: false` on the checkout is the primary fix, and the README
   `actions/checkout` examples now set it (F-04).
 - Markdown reports now backslash-escape `\` \` * _ { } [ ] ( ) # + ! | ~` in every table cell and list item built from scanner or
   repository text, so a resource name or message can no longer inject links, images or emphasis into a pull request comment or
@@ -933,19 +940,19 @@ registries.**
 [Unreleased]: https://github.com/44aayush/tf-eu-guard/compare/v0.11.0...HEAD
 [0.11.0]: https://github.com/44aayush/tf-eu-guard/compare/v0.10.2...v0.11.0
 [0.10.2]: https://github.com/44aayush/tf-eu-guard/compare/v0.10.1...v0.10.2
-[0.10.0]: https://github.com/44aayush/tf-eu-guard/compare/v0.9.0...v0.10.0
+[0.10.0]: https://github.com/44aayush/tf-eu-guard/compare/v0.9.0...5916b3d617b2c6ea0897bde8f3031179c2c06f27
 [0.9.0]: https://github.com/44aayush/tf-eu-guard/compare/v0.8.1...v0.9.0
-[0.8.1]: https://github.com/44aayush/tf-eu-guard/compare/v0.8.0...v0.8.1
-[0.8.0]: https://github.com/44aayush/tf-eu-guard/compare/v0.7.1...v0.8.0
+[0.8.1]: https://github.com/44aayush/tf-eu-guard/compare/005f2cdc9c0a056afc2241872e523fc360db9018...v0.8.1
+[0.8.0]: https://github.com/44aayush/tf-eu-guard/compare/v0.7.1...005f2cdc9c0a056afc2241872e523fc360db9018
 [0.7.1]: https://github.com/44aayush/tf-eu-guard/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/44aayush/tf-eu-guard/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/44aayush/tf-eu-guard/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/44aayush/tf-eu-guard/compare/v0.4.2...v0.5.0
-[0.4.2]: https://github.com/44aayush/tf-eu-guard/compare/v0.4.1...v0.4.2
-[0.4.1]: https://github.com/44aayush/tf-eu-guard/compare/v0.4.0...v0.4.1
+[0.4.2]: https://github.com/44aayush/tf-eu-guard/compare/v0.4.0...v0.4.2
+[0.4.1]: https://github.com/44aayush/tf-eu-guard/compare/v0.4.0...v0.4.2
 [0.4.0]: https://github.com/44aayush/tf-eu-guard/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/44aayush/tf-eu-guard/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/44aayush/tf-eu-guard/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/44aayush/tf-eu-guard/compare/v0.2.0...v0.2.1
-[0.2.0]: https://github.com/44aayush/tf-eu-guard/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/44aayush/tf-eu-guard/releases/tag/v0.1.0
+[0.2.0]: https://github.com/44aayush/tf-eu-guard/compare/a17ade614df87d11ea5eda8e81ffbf99fe6922ae...v0.2.0
+[0.1.0]: https://github.com/44aayush/tf-eu-guard/tree/a17ade614df87d11ea5eda8e81ffbf99fe6922ae

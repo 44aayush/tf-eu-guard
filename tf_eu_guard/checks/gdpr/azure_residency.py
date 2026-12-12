@@ -18,6 +18,7 @@ Only the top-level ``location`` argument is evaluated.
 """
 
 import os
+from typing import Any
 
 from checkov.common.models.enums import CheckCategories, CheckResult
 from checkov.terraform.checks.resource.base_resource_check import BaseResourceCheck
@@ -31,7 +32,7 @@ from tf_eu_guard.regions import (
 from tf_eu_guard.residency import allowed_regions_from_env
 
 
-def _location(conf):
+def _location(conf: dict[str, Any]) -> str | None:
     """Return the normalised ``location``, or None when there is no usable value."""
     value = unwrap_checkov_scalar(conf.get("location"))
     if not isinstance(value, str) or not value.strip():
@@ -42,7 +43,7 @@ def _location(conf):
 class AzureLocationPolicy(BaseResourceCheck):
     """Flag Azure resource locations outside the configured residency policy."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(
             name="Ensure Azure resource locations are within the configured residency policy",
             id="EUGUARD_POLICY_003",
@@ -50,7 +51,7 @@ class AzureLocationPolicy(BaseResourceCheck):
             supported_resources=["azurerm_*"],
         )
 
-    def scan_resource_conf(self, conf):
+    def scan_resource_conf(self, conf: dict[str, Any]) -> CheckResult:
         """PASSED for an allowlisted location, FAILED otherwise; no location is UNKNOWN."""
         location = _location(conf)
         if location is None:
@@ -65,7 +66,7 @@ class AzureLocationPolicy(BaseResourceCheck):
 class AzureLocationTransferReview(BaseResourceCheck):
     """Flag known non-EU/EEA Azure locations for a hedged Chapter V review."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(
             name=(
                 "Review Azure resource locations outside the EU/EEA for GDPR Chapter V "
@@ -76,7 +77,7 @@ class AzureLocationTransferReview(BaseResourceCheck):
             supported_resources=["azurerm_*"],
         )
 
-    def scan_resource_conf(self, conf):
+    def scan_resource_conf(self, conf: dict[str, Any]) -> CheckResult:
         """FAILED only for a known third-country location; EU/EEA PASSED; else UNKNOWN."""
         location = _location(conf)
         if location is None:

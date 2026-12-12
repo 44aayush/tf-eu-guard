@@ -299,7 +299,7 @@ CKV_AZURE_84:
   supported_resource: azurerm_security_center_subscription_pricing
   articles:
     - [NIS2, "Art. 21(2)(b)"]
-    - [GDPR, "Art. 32(1)(d)"]
+    - [GDPR, "Art. 32(1)(b)"]
   severity: MEDIUM
   remediation_contains: [resource_type, StorageAccounts, Standard]
   fail_conf:
@@ -611,7 +611,7 @@ CKV_GCP_16:
   supported_resource: google_dns_managed_zone
   articles:
     - [NIS2, "Art. 21(2)(h)"]
-    - [GDPR, "Art. 32(1)(a)"]
+    - [GDPR, "Art. 32(1)(b)"]
   severity: MEDIUM
   remediation_contains: [dnssec_config, 'state = "on"']
   fail_conf:

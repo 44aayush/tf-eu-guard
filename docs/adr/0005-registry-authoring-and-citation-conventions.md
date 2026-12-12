@@ -54,6 +54,8 @@ The registry files under tf_eu_guard/mapping/ map Checkov check IDs to NIS2 and 
 - **`tests/test_cli_scan.py::test_region_policy_and_transfer_review_are_distinct_live_cli_findings`**: A GDPR-only report contains the third-country transfer review, not the separate project-policy finding for a commercial EU region. (C0239)
 - **`tests/test_custom_checks.py::test_k8s_checks_identity`**: The container-env check `K8sContainerEnvHardcodedSecrets` has its own ID (`EUGUARD_NIS2_003`), distinct from the Secret-manifest check (`EUGUARD_NIS2_002`), so a report can tell the rules apart. (C0319)
 - **`tests/test_registry_rubric.py::test_query_logging_remediations_clear_checkov`**: The query-logging remediations (`CKV2_AWS_27`, `CKV2_AWS_30`) start with a prose line followed by the HCL snippet. The live test (`TFEG_RUN_CHECKOV=1`) drops the first (prose) line, and the snippet alone, written to a `.tf` file, must pass the check it is attached to. (C0396)
+- **`tf_eu_guard/mapping/requirements.py::GDPR_TITLES`**: GDPR requirement keys map to canonical short titles: Art. 32(1)(a) to (d), the Art. 4(12) and Art. 33 breach references, and Art. 44 (transfers), which the custom checks `EUGUARD_GDPR_002` to `EUGUARD_GDPR_005` map to.
+- **Debatable mappings from the v0.10.2 review (re-judged 2026-12-12)**: Kept as mapped, because each reading is defensible against the legal text: `EUGUARD_GDPR_002` to `005` (Art. 44 covers any transfer to a third country; adequacy satisfies Chapter V, and HIGH matches the top fine tier), `CKV_AZURE_11` on 21(2)(g) (recital 89 names network segmentation as cyber hygiene), `CKV_K8S_15` on 21(2)(d) (integrity of third-party images, LOW), `CKV_K8S_16` on 21(2)(i) (least privilege) and `CKV_SECRET_6` at HIGH (on IaC files it flags secret-named literals, like `CKV_SECRET_1` to `5`). Changed: `CKV_AZURE_84` and `CKV_GCP_16` GDPR mappings moved to Art. 32(1)(b). Counsel sign-off is still open.
 
 ## Consequences
 
@@ -456,6 +458,18 @@ The registry files under tf_eu_guard/mapping/ map Checkov check IDs to NIS2 and 
 # control and is intentionally not part of this regulatory inventory.
 # Deliberately the honest mid category: the config is evaluable, the
 # lawful-transfer analysis is not (docs/gdpr-mapping.md standard).
+```
+
+</details>
+
+<details><summary>GDPR_TITLES note - <code>tf_eu_guard/mapping/requirements.py:41-43</code></summary>
+
+[permalink](https://github.com/44aayush/tf-eu-guard/blob/4f9c76fa9250b847cfe16e5a7d2db46ccd764069/tf_eu_guard/mapping/requirements.py#L41-L43)
+
+```text
+#: GDPR requirement key -> canonical short title. Art. 32(1)(a)–(d) plus
+#: the breach-notification/definition references used by registry risk text and
+#: Art. 44 (transfers — covered by the custom EUGUARD_GDPR_002 check).
 ```
 
 </details>

@@ -382,3 +382,9 @@ def test_baselined_suppressed_keys_are_not_counted(capsys):
         capsys.readouterr().err
     )
     assert apply_scan_gate(args, [], [], suppressed[:1], known) == EXIT_OK
+
+
+def test_help_states_when_unmapped_severity_and_waivers_apply():
+    helps = {a.option_strings[0]: a.help for a in build_parser()._actions if a.option_strings}
+    assert "--fail-on-suppressed" in helps["--unmapped-severity"]
+    assert "--discover" in helps["--waivers"]

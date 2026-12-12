@@ -48,7 +48,10 @@ def test_changelog_compare_links_use_v_prefixed_tags():
     links = re.findall(r"^\[[^\]]+\]: \S*/compare/(\S+)$", text, re.MULTILINE)
     assert links
     tag = r"v\d+\.\d+\.\d+"
+    commit = r"[0-9a-f]{40}"
+    never_tagged = {"v0.1.0", "v0.4.1", "v0.8.0", "v0.10.0"}
     for spec in links:
         base, _, head = spec.partition("...")
-        assert re.fullmatch(tag, base), spec
-        assert re.fullmatch(f"{tag}|HEAD", head), spec
+        assert re.fullmatch(f"{tag}|{commit}", base), spec
+        assert re.fullmatch(f"{tag}|{commit}|HEAD", head), spec
+        assert not {base, head} & never_tagged, spec

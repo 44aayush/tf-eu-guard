@@ -114,7 +114,7 @@ import checkov.common.util.config_utils as config_utils
 import checkov.main as checkov_main
 
 
-# Checkov 3.3.x discovers .checkov.yml/.checkov.yaml from the scan directory,
+# Checkov discovers .checkov.yml/.checkov.yaml from the scan directory,
 # cwd, and HOME. tf-eu-guard owns the checks that are required for its report,
 # so user configuration must not be able to remove them silently.
 config_utils.get_default_config_paths = lambda argv: []
@@ -456,7 +456,7 @@ def _module_sources(path: Path) -> list[tuple[str, str]]:
         return []
     try:
         with path.open(encoding="utf-8") as handle:
-            parsed = hcl2.load(handle)
+            parsed = hcl2.load(handle)  # type: ignore[attr-defined]
     except Exception:  # noqa: BLE001 - parse problems are Checkov's to report
         return []
     calls: list[tuple[str, str]] = []

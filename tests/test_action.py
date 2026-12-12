@@ -1518,6 +1518,48 @@ def test_container_hides_workspace_git_dir(tmp_path):
     )
 
 
+def test_container_hides_nested_checkout_git_dirs(tmp_path):
+    bash = _bash_or_skip()
+    ws = tmp_path / "ws"
+    git_dirs = [ws / ".git", ws / "app" / ".git", ws / "with space" / "deep" / ".git"]
+    for git_dir in git_dirs:
+        git_dir.mkdir(parents=True)
+    result, argv, _ = _run_action(tmp_path, bash)
+    assert result.returncode == 0, result.stderr
+    mounted = {a for a in argv if a.startswith("type=tmpfs")}
+    assert mounted == {
+        f"type=tmpfs,destination={git_dir},tmpfs-size=65536,tmpfs-mode=0555" for git_dir in git_dirs
+    }
+
+
+@pytest.mark.parametrize("name", ["a,b", "x,destination=", 'q"uote'])
+def test_container_refuses_git_dir_path_that_would_split_the_mount(tmp_path, name):
+    bash = _bash_or_skip()
+    (tmp_path / "ws" / name / ".git").mkdir(parents=True)
+    result, argv, _ = _run_action(tmp_path, bash)
+    assert result.returncode == 3
+    assert "cannot hide a .git directory" in result.stdout
+    assert not argv
+
+
+def test_container_masks_top_git_dir_when_another_directory_is_unreadable(tmp_path):
+    bash = _bash_or_skip()
+    if os.geteuid() == 0:
+        pytest.skip("root can read any directory")
+    ws = tmp_path / "ws"
+    (ws / ".git").mkdir(parents=True)
+    locked = ws / "locked"
+    locked.mkdir()
+    locked.chmod(0)
+    try:
+        result, argv, _ = _run_action(tmp_path, bash)
+    finally:
+        locked.chmod(0o755)
+    assert result.returncode == 0, result.stderr
+    assert "::warning::some directories could not be searched" in result.stdout
+    assert f"type=tmpfs,destination={ws}/.git,tmpfs-size=65536,tmpfs-mode=0555" in argv
+
+
 def test_container_skips_git_tmpfs_for_git_file(tmp_path):
     bash = _bash_or_skip()
     ws = tmp_path / "ws"

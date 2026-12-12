@@ -22,7 +22,7 @@ def main() -> None:
     )
     ansi = src.read_text()
 
-    events: list[list] = []
+    events: list[list[float | str]] = []
     t = 0.0
 
     def emit(data: str, dt: float) -> None:

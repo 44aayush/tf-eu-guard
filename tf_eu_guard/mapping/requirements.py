@@ -11,6 +11,7 @@ importing it from ``coverage`` would create a cycle.
 """
 
 from enum import StrEnum
+from typing import Any
 
 from tf_eu_guard.models import Framework
 
@@ -38,9 +39,6 @@ NIS2_TITLES: dict[str, str] = {
     "j": "Multi-factor or continuous authentication and secured communications",
 }
 
-#: GDPR requirement key -> canonical short title. Art. 32(1)(a)–(d) plus
-#: the breach-notification/definition references used by registry risk text and
-#: Art. 44 (transfers — covered by the custom EUGUARD_GDPR_002 check).
 GDPR_TITLES: dict[str, str] = {
     "4(12)": "Personal data breach",
     "32(1)(a)": "Pseudonymisation and encryption of personal data",
@@ -63,7 +61,7 @@ def canonical_article_title(framework: Framework, article: str) -> str | None:
     return ARTICLE_TITLES.get((framework, article))
 
 
-REQUIREMENTS: tuple[dict, ...] = (
+REQUIREMENTS: tuple[dict[str, Any], ...] = (
     dict(
         framework=Framework.NIS2,
         letter="a",
@@ -217,8 +215,7 @@ REQUIREMENTS: tuple[dict, ...] = (
             "Same shape as NIS2 21(2)(f): the evidence is the tool's own use. "
             "Continuous scanning in CI produces repeatable evidence that "
             "testing happens, which is process evidence rather than an "
-            "evaluated control; the few mapped checks (Azure Data Factory and Defender "
-            "settings) do not evidence the requirement itself. The testing "
+            "evaluated control, so no resource check maps to it. The testing "
             "*process* (pen tests, review cadence) is organisational."
         ),
     ),

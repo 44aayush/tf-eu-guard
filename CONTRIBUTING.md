@@ -90,8 +90,9 @@ Run the full suite before opening a PR:
 bash install_and_test.sh
 ```
 
-(creates a venv, installs dev extras, runs pytest with coverage, and smoke-tests
-a scan of `examples/vulnerable-aws/`).
+(creates a venv, installs dev extras, runs pytest with coverage, smoke-tests
+a scan of `examples/vulnerable-aws/` and exits non-zero on any failure). Choose the
+interpreter with `PYTHON=python3.12 bash install_and_test.sh`.
 
 ## Emulator tests (opt-in)
 

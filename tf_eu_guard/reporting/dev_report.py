@@ -26,7 +26,7 @@ def _group_findings_by_file(
     return findings_by_file
 
 
-def _finding_severity_sort_key(finding: EnrichedFinding) -> tuple[int, tuple]:
+def _finding_severity_sort_key(finding: EnrichedFinding) -> tuple[int, tuple[Any, ...]]:
     """Return the presentation order for findings within one file."""
     severity_rank = (
         SEVERITY_ORDER.index(finding.severity)

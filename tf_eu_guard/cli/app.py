@@ -111,7 +111,6 @@ def run_scan(
 
 
 def main(registry_path: Path | None = None) -> int:
-    """Run the command-line interface."""
     handled = run_subcommand(sys.argv[1:], registry_path)
     if handled is not None:
         return handled

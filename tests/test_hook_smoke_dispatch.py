@@ -27,7 +27,7 @@ TERRAFORM_TYPES = ["terraform", "terraform_plan"]
 
 
 def test_checkov_and_cli_route_to_all_types():
-    """Documented: checkov/ / cli/ -> all types (the class of file
+    """Documented: ``checkov/*.py`` and ``cli/`` -> all types (the class of file
     that broke terraform_plan in c7e68f6 while leaving Kubernetes untouched)."""
     assert hook_smoke_dispatch.types_for_path("tf_eu_guard/cli/app.py") == ALL_TYPES
     assert hook_smoke_dispatch.types_for_path("tf_eu_guard/checkov/process.py") == ALL_TYPES

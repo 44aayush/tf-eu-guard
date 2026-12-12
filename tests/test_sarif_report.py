@@ -22,7 +22,7 @@ from tf_eu_guard.models import (
     Framework,
     Severity,
 )
-from tf_eu_guard.reporting.sarif_report import build_sarif, sarif_level
+from tf_eu_guard.reporting.sarif_report import SARIF_SCHEMA_URI, build_sarif, sarif_level
 
 SCHEMA_PATH = Path(__file__).parent / "schemas" / "sarif-2.1.0.json"
 
@@ -563,3 +563,9 @@ def test_outside_path_key_without_scan_root_hashes_absolute_path(tmp_path):
     first = _fingerprints(build("/../a/x.tf", "/../b/x.tf"))
     assert first[0] != first[1]
     assert first == _fingerprints(build("/../a/x.tf", "/../b/x.tf"))
+
+
+def test_sarif_schema_uri_is_the_published_oasis_schema():
+    assert SARIF_SCHEMA_URI == (
+        "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json"
+    )

@@ -49,9 +49,20 @@ evaluates Terraform expressions from it in a restricted interpreter (asteval),
 and remote Terraform modules are not downloaded unless
 --download-external-modules is given. Scan untrusted code, such as pull requests
 from forks, with the GitHub Action, which runs the container without network access, with a
-read-only filesystem and with all capabilities dropped, and with an empty tmpfs over `$GITHUB_WORKSPACE/.git`, which hides credentials that `actions/checkout` persisted there (a checkout with `path:` puts
-`.git` elsewhere and is not covered; `persist-credentials: false` on the checkout is the primary fix). To do the same locally, run the image with
-`docker run --rm --network none --read-only --tmpfs /tmp --mount type=tmpfs,destination=/scan/.git,tmpfs-size=65536,tmpfs-mode=0555 --cap-drop ALL --security-opt no-new-privileges -v "$PWD:/scan:ro" ghcr.io/44aayush/tf-eu-guard:<version> /scan`.
+read-only filesystem and with all capabilities dropped, and with an empty tmpfs over every `.git` directory in the workspace, including those of
+checkouts with `path:`, which hides credentials that `actions/checkout` persisted there
+(`persist-credentials: false` on the checkout is the primary fix). To do the same locally:
+
+```bash
+hide_git=()
+[ -d .git ] && hide_git=(--mount type=tmpfs,destination=/scan/.git,tmpfs-size=65536,tmpfs-mode=0555)
+docker run --rm --network none --read-only --tmpfs /tmp "${hide_git[@]}" \
+  --cap-drop ALL --security-opt no-new-privileges \
+  -v "$PWD:/scan:ro" ghcr.io/44aayush/tf-eu-guard:<version> /scan
+```
+
+Docker cannot create the mount point on a read-only volume, so the `.git` mask is added only
+when the directory exists. Nested repositories need one `--mount` each.
 
 ## Safe handling of credentials and live infrastructure
 

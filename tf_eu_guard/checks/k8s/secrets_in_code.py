@@ -24,6 +24,8 @@ the secret guards personal data, a confidentiality risk under GDPR
 Art. 32(1)(b).
 """
 
+from typing import Any
+
 from checkov.common.models.enums import CheckCategories, CheckResult
 from checkov.kubernetes.checks.resource.base_container_check import BaseK8sContainerCheck
 from checkov.kubernetes.checks.resource.base_spec_check import BaseK8Check
@@ -37,7 +39,7 @@ from tf_eu_guard.checks.nis2.secret_names import (
 class K8sSecretManifestHardcodedSecrets(BaseK8Check):
     """Flag Secret manifests whose data/stringData values are committed literals."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         name = "Ensure Kubernetes Secrets do not contain hardcoded literal values (use a secrets manager)"
         check_id = "EUGUARD_NIS2_002"
         supported_entities = ("Secret",)
@@ -49,7 +51,7 @@ class K8sSecretManifestHardcodedSecrets(BaseK8Check):
             supported_entities=supported_entities,
         )
 
-    def scan_spec_conf(self, conf):
+    def scan_spec_conf(self, conf: dict[str, Any]) -> CheckResult:
         if _is_sops_encrypted(conf):
             return CheckResult.PASSED
         self.evaluated_keys = ["data", "stringData"]
@@ -65,7 +67,7 @@ class K8sSecretManifestHardcodedSecrets(BaseK8Check):
 class K8sContainerEnvHardcodedSecrets(BaseK8sContainerCheck):
     """Flag literal values in env vars whose names mark them as sensitive."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         name = "Ensure containers use secretKeyRef instead of literal sensitive env values"
         check_id = "EUGUARD_NIS2_003"
         categories = [CheckCategories.SECRETS]
@@ -75,7 +77,7 @@ class K8sContainerEnvHardcodedSecrets(BaseK8sContainerCheck):
             categories=categories,
         )
 
-    def scan_container_conf(self, metadata, conf):
+    def scan_container_conf(self, metadata: dict[str, Any], conf: dict[str, Any]) -> CheckResult:
         env = conf.get("env")
         if not isinstance(env, list):
             return CheckResult.PASSED
@@ -98,7 +100,7 @@ class K8sContainerEnvHardcodedSecrets(BaseK8sContainerCheck):
         return CheckResult.PASSED
 
 
-def _is_sops_encrypted(conf: dict) -> bool:
+def _is_sops_encrypted(conf: dict[str, Any]) -> bool:
     """True for a SOPS-encrypted Secret: top-level ``sops`` block or ``ENC[`` values.
 
     Encrypted values are safe to commit; only the key holder can read them.
@@ -115,7 +117,7 @@ def _is_sops_encrypted(conf: dict) -> bool:
     return bool(values) and all(v.strip().startswith("ENC[") for v in values)
 
 
-def _values_look_committed(values: dict) -> bool:
+def _values_look_committed(values: dict[str, Any]) -> bool:
     """True when any Secret value is a literal (vs. an operator placeholder).
 
     A Secret managed by external-secrets/sealed-secrets carries no literal

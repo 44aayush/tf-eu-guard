@@ -1,4 +1,4 @@
-"""Regression probes for the Azure/GCP checks reconciled with Checkov 3.3.29."""
+"""Regression probes for the Azure/GCP checks against the installed Checkov."""
 
 from pathlib import Path
 
@@ -79,6 +79,8 @@ F06_REMAPS = [
     ("CKV_AWS_157", "GDPR", "Art. 32(1)(b)"),
     ("CKV_AZURE_103", "NIS2", "Art. 21(2)(e)"),
     ("CKV_AZURE_103", "GDPR", "Art. 32(1)(b)"),
+    ("CKV_AZURE_84", "GDPR", "Art. 32(1)(b)"),
+    ("CKV_GCP_16", "GDPR", "Art. 32(1)(b)"),
     ("CKV_GCP_13", "NIS2", "Art. 21(2)(i)"),
     ("CKV_GCP_13", "GDPR", "Art. 32(1)(b)"),
     ("CKV_AZURE_49", "NIS2", "Art. 21(2)(i)"),

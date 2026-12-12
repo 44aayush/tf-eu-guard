@@ -1,13 +1,4 @@
 #!/usr/bin/env bash
-# =============================================================================
-# tf-eu-guard — install, test, and smoke-check in one pass
-# =============================================================================
-# Creates a virtualenv (if not already in one), installs the package with dev
-# extras, runs the full test suite with coverage, and runs an end-to-end smoke
-# scan against the bundled vulnerable example. Exits non-zero on any failure.
-#
-# Usage:            bash install_and_test.sh
-# Override python:  PYTHON=python3.12 bash install_and_test.sh
 
 set -euo pipefail
 

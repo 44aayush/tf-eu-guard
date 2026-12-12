@@ -49,7 +49,7 @@ The repository carries developer tooling that has to stay aligned with CI and wi
 - **`tools/hook_smoke_dispatch.py::main`**: Malformed hook input is never a finding and must not block the user. (C0821)
 - **`tools/hook_smoke_dispatch.py::main`**: The PostToolUse payload is `{"tool_name": ..., "tool_input": {"file_path": ...}, "tool_response": ...}`. Older MultiEdit payloads used `"edits"`, so the hook accepts both shapes. (C0822)
 - **`tools/hook_smoke_dispatch.py::main`**: `smoke_check.py` runs once per IaC type. This keeps the "scoped to one `--iac-type`" contract: each check scans only that type's examples. (C0827)
-- **`tests/test_hook_smoke_dispatch.py::test_runner_and_cli_route_to_all_types`**: The test asserts that `types_for_path("tf_eu_guard/cli.py")` is `None`: that module no longer exists (the CLI is now the `tf_eu_guard/cli/` package). (C0326)
+- **`tests/test_hook_smoke_dispatch.py::test_checkov_and_cli_route_to_all_types`**: The test asserts that `types_for_path("tf_eu_guard/cli.py")` is `None`: that module no longer exists (the CLI is now the `tf_eu_guard/cli/` package). (C0326)
 
 ## Consequences
 

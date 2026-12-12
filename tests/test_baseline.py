@@ -379,6 +379,7 @@ def test_dev_report_with_only_baselined_unmapped_is_not_clean(monkeypatch, tmp_p
     out = _known_unmapped_scan(monkeypatch, tmp_path, capsys, "--output", "dev").out
     assert "No mapped findings (not a compliance determination)" not in out
     assert "Known unmapped (in baseline) (1)" in out
+    assert "Pass --show-unmapped to list them." in out
     assert "CKV_ZZZ_999" not in out
     listed = _known_unmapped_scan(
         monkeypatch, tmp_path, capsys, "--output", "dev", "--show-unmapped"
@@ -720,3 +721,61 @@ def test_fail_on_suppressed_unmapped_not_excluded_by_array_baseline(
         "Fail: 1 unmapped Checkov finding(s) suppressed by inline Checkov comments and not in "
         "the baseline (--fail-on-suppressed)" in capsys.readouterr().err
     )
+
+
+@pytest.mark.parametrize(
+    "baseline_list,current_skip",
+    [
+        ("findings", ("CKV_AWS_13", "aws_iam_account_password_policy.p", "/iam.tf")),
+        ("unmapped", ("CKV_AWS_18", "aws_s3_bucket.logs", "/storage.tf")),
+    ],
+    ids=["mapping-removed", "mapping-added"],
+)
+def test_baseline_suppression_survives_mapping_change(
+    monkeypatch, tmp_path, capsys, baseline_list, current_skip
+):
+    check_id, resource, path = current_skip
+    checkov = {
+        "check_type": "terraform",
+        "results": {
+            "passed_checks": [],
+            "failed_checks": [],
+            "skipped_checks": [
+                {
+                    "check_id": check_id,
+                    "check_name": check_id,
+                    "check_result": {"result": "SKIPPED", "suppress_comment": "known"},
+                    "file_path": path,
+                    "file_line_range": [1, 6],
+                    "resource": resource,
+                }
+            ],
+            "parsing_errors": [],
+        },
+        "summary": {
+            "passed": 0,
+            "failed": 0,
+            "skipped": 1,
+            "parsing_errors": 0,
+            "resource_count": 1,
+        },
+    }
+    _write(tmp_path, "cur.json", checkov)
+    base = {"schema_version": "2", "findings": [], "unmapped": []}
+    base[baseline_list] = [_entry(check_id, resource, path, suppressed=True)]
+    _write(tmp_path, "base.json", base)
+    code = run_cli(
+        monkeypatch,
+        tmp_path,
+        "--checkov-json",
+        "cur.json",
+        "--baseline",
+        "base.json",
+        "--fail-on-suppressed",
+        "--fail-on-unmapped",
+        "--output",
+        "json",
+        "--output-file",
+        "out.json",
+    )
+    assert code == 0, capsys.readouterr().err

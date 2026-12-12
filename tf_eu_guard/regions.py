@@ -9,21 +9,22 @@ them inline, so the policy is reviewable — and pin-able by tests — on its ow
 
 import re
 
+# ADR-0002
 EUSC_REGIONS = frozenset(
     {
-        "eusc-de-east-1",  # AWS European Sovereign Cloud (Brandenburg, Germany)
+        "eusc-de-east-1",
     }
 )
 
 EU_EEA_REGIONS = (
     frozenset(
         {
-            "eu-central-1",  # Frankfurt, Germany
-            "eu-north-1",  # Stockholm, Sweden
-            "eu-south-1",  # Milan, Italy
-            "eu-south-2",  # Aragon, Spain
-            "eu-west-1",  # Dublin, Ireland
-            "eu-west-3",  # Paris, France
+            "eu-central-1",
+            "eu-north-1",
+            "eu-south-1",
+            "eu-south-2",
+            "eu-west-1",
+            "eu-west-3",
         }
     )
     | EUSC_REGIONS
@@ -32,8 +33,8 @@ EU_EEA_REGIONS = (
 # ADR-0002
 AZURE_EU_EEA_LOCATIONS = frozenset(
     {
-        "northeurope",  # Ireland
-        "westeurope",  # Netherlands
+        "northeurope",
+        "westeurope",
         "francecentral",
         "francesouth",
         "germanywestcentral",
@@ -46,8 +47,8 @@ AZURE_EU_EEA_LOCATIONS = frozenset(
         "norwayeast",
         "norwaywest",
         "austriaeast",
-        "belgiumcentral",  # Brussels
-        "denmarkeast",  # Copenhagen
+        "belgiumcentral",
+        "denmarkeast",
     }
 )
 
@@ -108,26 +109,26 @@ def normalise_azure_location(value: str) -> str:
 # ADR-0002
 GCP_EU_EEA_LOCATIONS = frozenset(
     {
-        "europe-west1",  # Belgium
-        "europe-west3",  # Frankfurt
-        "europe-west4",  # Netherlands
-        "europe-west8",  # Milan
-        "europe-west9",  # Paris
-        "europe-west10",  # Berlin
-        "europe-west12",  # Turin
-        "europe-north1",  # Finland
-        "europe-north2",  # Stockholm
-        "europe-central2",  # Warsaw
-        "europe-southwest1",  # Madrid
-        "eu",  # multi-region
+        "europe-west1",
+        "europe-west3",
+        "europe-west4",
+        "europe-west8",
+        "europe-west9",
+        "europe-west10",
+        "europe-west12",
+        "europe-north1",
+        "europe-north2",
+        "europe-central2",
+        "europe-southwest1",
+        "eu",
         "europe",
     }
 )
 
 GCP_KNOWN_LOCATIONS = frozenset(
     {
-        "europe-west2",  # London
-        "europe-west6",  # Zurich
+        "europe-west2",
+        "europe-west6",
         "us",
         "asia",
         "us-central1",
@@ -180,7 +181,7 @@ KNOWN_AWS_REGIONS = frozenset(
     {
         "af-south-1",
         "ap-east-1",
-        "ap-east-2",  # Taipei
+        "ap-east-2",
         "ap-northeast-1",
         "ap-northeast-2",
         "ap-northeast-3",
@@ -191,7 +192,7 @@ KNOWN_AWS_REGIONS = frozenset(
         "ap-southeast-3",
         "ap-southeast-4",
         "ap-southeast-5",
-        "ap-southeast-6",  # New Zealand
+        "ap-southeast-6",
         "ap-southeast-7",
         "ca-central-1",
         "ca-west-1",
@@ -214,8 +215,8 @@ KNOWN_AWS_REGIONS = frozenset(
         "us-isob-east-1",
         "us-west-1",
         "us-west-2",
-        "eu-central-2",  # Zurich, Switzerland
-        "eu-west-2",  # London, United Kingdom
+        "eu-central-2",
+        "eu-west-2",
         *EU_EEA_REGIONS,
     }
 )

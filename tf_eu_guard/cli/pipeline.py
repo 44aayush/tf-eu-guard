@@ -17,17 +17,13 @@ from tf_eu_guard.baseline import (
     load_baseline_suppressed_unmapped,
 )
 from tf_eu_guard.changed import changed_files, in_changed_scope
-from tf_eu_guard.checkov.json import allow_partial_results, checkov_version_of
 from tf_eu_guard.cli.parser import ignored_note
 from tf_eu_guard.cli.paths import sarif_scan_root, scope_risk_text
 from tf_eu_guard.constants import DEFAULT_CHECKOV_TIMEOUT
 from tf_eu_guard.errors import InvalidInputError
 from tf_eu_guard.mapping.coverage import RequirementResult
-from tf_eu_guard.mapping.loader import (
-    LoadedRegistry,
-    load_registry_with_overlays,
-    split_findings,
-)
+from tf_eu_guard.mapping.enrichment import split_findings
+from tf_eu_guard.mapping.loader import LoadedRegistry, load_registry_with_overlays
 from tf_eu_guard.models import EnrichedFinding, Framework, Severity
 from tf_eu_guard.reporting.untrusted import sanitize
 from tf_eu_guard.residency import (
@@ -87,7 +83,7 @@ def _waiver_path(args: argparse.Namespace) -> Path | None:
         return None
     if args.checkov_json or not args.path:
         return None
-    root = args.path if args.path.is_dir() else args.path.parent
+    root: Path = args.path if args.path.is_dir() else args.path.parent
     candidate = root / WAIVER_FILENAME
     if not candidate.is_file():
         return None
@@ -194,7 +190,7 @@ def load_scan_findings(
             file=sys.stderr,
         )
     extra_types = ("secrets",) if getattr(args, "secrets", False) else ()
-    with allow_partial_results(getattr(args, "allow_partial", False)):
+    with checkov_json.allow_partial_results(getattr(args, "allow_partial", False)):
         if args.checkov_json:
             checkov_output = checkov_json.load_checkov_json(
                 args.checkov_json,
@@ -273,8 +269,10 @@ def load_scan_findings(
     baseline_path = getattr(args, "baseline", None)
     if baseline_path:
         baseline = load_baseline(baseline_path)
-        baselined_suppressed_keys = load_baseline_suppressed(baseline_path)
-        baselined_suppressed_unmapped_keys = load_baseline_suppressed_unmapped(baseline_path)
+        baselined_suppressed_keys = load_baseline_suppressed(
+            baseline_path
+        ) | load_baseline_suppressed_unmapped(baseline_path)
+        baselined_suppressed_unmapped_keys = baselined_suppressed_keys
         known_keys = baseline.keys | baseline.unmapped_keys
         baseline_covers_unmapped = baseline.covers_unmapped
         if not baseline_covers_unmapped:
@@ -355,7 +353,7 @@ def load_scan_findings(
         unmapped,
         suppressed,
         suppressed_unmapped,
-        checkov_version_of(checkov_output),
+        checkov_json.checkov_version_of(checkov_output),
         loaded,
         passed,
         waived,
