@@ -16,8 +16,6 @@ from pathlib import Path
 
 import pytest
 
-# tools/ is not a package; put it on sys.path to import its modules (and let
-# ``--cov=tools`` measure them).
 TOOLS_DIR = Path(__file__).resolve().parents[1] / "tools"
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
@@ -47,9 +45,6 @@ def fake_scan(monkeypatch):
 
     monkeypatch.setattr(smoke_check, "_scan", _scan)
     return counts
-
-
-# --- vulnerable examples: min is a floor ------------------------------------------
 
 
 def test_vulnerable_below_min_fails(baseline_file, fake_scan):
@@ -93,9 +88,6 @@ def test_vulnerable_above_expected_passes_with_note(baseline_file, fake_scan, ca
     assert "returned 60 findings; baseline says 52" in capsys.readouterr().err
 
 
-# --- compliant examples: max is a ceiling -----------------------------------------
-
-
 def test_compliant_above_max_fails(baseline_file, fake_scan):
     baseline = json.loads(baseline_file.read_text())
     baseline["terraform"]["compliant"]["examples/clean"] = {"expected": 0, "max": 0}
@@ -117,9 +109,6 @@ def test_compliant_at_max_passes(baseline_file, fake_scan):
 def test_unknown_iac_type_is_an_error(baseline_file, fake_scan):
     with pytest.raises(RuntimeError, match="no baseline entry"):
         smoke_check.check_iac_type("dockerfile")
-
-
-# --- main() exit codes ------------------------------------------------------------
 
 
 def _run_main(monkeypatch, argv):
@@ -144,7 +133,7 @@ def test_main_failure_exits_two(monkeypatch, baseline_file, fake_scan, capsys):
     assert _run_main(monkeypatch, ["--iac-type", "terraform"]) == 2
     err = capsys.readouterr().err
     assert "SMOKE CHECK FAILED:" in err
-    assert "examples/vuln" in err  # specific, with counts — never just "failed"
+    assert "examples/vuln" in err
 
 
 def test_main_error_exits_one(monkeypatch, baseline_file, fake_scan, capsys):
@@ -177,14 +166,13 @@ def test_main_requires_iac_type(monkeypatch):
         _run_main(monkeypatch, [])
 
 
-# --- _scan: the CLI subprocess wrapper (mocked subprocess) -----------------------
-
-
 def test_scan_counts_json_findings(monkeypatch):
     def fake_run(cmd, **kwargs):
         assert cmd[:4] == [sys.executable, "-m", "tf_eu_guard.cli", "scan"]
         assert "--iac-type" in cmd and "--output" in cmd
-        return subprocess.CompletedProcess(cmd, 0, stdout='[{"a": 1}, {"a": 2}]', stderr="")
+        return subprocess.CompletedProcess(
+            cmd, 0, stdout='{"findings": [{"a": 1}, {"a": 2}]}', stderr=""
+        )
 
     monkeypatch.setattr(subprocess, "run", fake_run)
     assert smoke_check._scan("some/path", "terraform") == 2
@@ -208,12 +196,12 @@ def test_scan_invalid_json_raises(monkeypatch):
         smoke_check._scan("some/path", "terraform")
 
 
-def test_scan_non_array_json_raises(monkeypatch):
-    """A JSON object (not an array) is a contract violation, not a count."""
+def test_scan_non_object_json_raises(monkeypatch):
+    """A bare array (not the report object) is a contract violation, not a count."""
 
     def fake_run(cmd, **kwargs):
-        return subprocess.CompletedProcess(cmd, 0, stdout='{"results": {}}', stderr="")
+        return subprocess.CompletedProcess(cmd, 0, stdout='[{"a": 1}]', stderr="")
 
     monkeypatch.setattr(subprocess, "run", fake_run)
-    with pytest.raises(RuntimeError, match="expected a JSON array"):
+    with pytest.raises(RuntimeError, match="expected a JSON object"):
         smoke_check._scan("some/path", "terraform")

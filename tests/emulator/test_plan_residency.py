@@ -1,4 +1,4 @@
-"""Plan-mode residency against a real Terraform plan (REVIEW.md section 6).
+"""Plan-mode residency against a real Terraform plan.
 
 The fixture has no region in source; the region arrives through AWS_REGION at
 plan time, so only a plan scan can see it.
@@ -11,7 +11,6 @@ from tf_eu_guard import scan
 
 FIXTURE = "no-provider-region"
 
-# botocore (a locked Checkov dependency) still calls datetime.utcnow() when signing.
 pytestmark = pytest.mark.filterwarnings("ignore:datetime.datetime.utcnow:DeprecationWarning")
 
 

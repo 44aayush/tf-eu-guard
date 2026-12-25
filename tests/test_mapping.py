@@ -55,9 +55,6 @@ def test_frameworks_property_reflects_articles(registry, sample_finding):
     assert out[0].frameworks <= {Framework.NIS2, Framework.GDPR}
 
 
-# --- split_findings: unmapped findings are kept aside, not dropped ---------------
-
-
 def test_split_findings_keeps_unmapped_aside(registry, sample_finding):
     """The regression this guards: an unmapped Checkov finding must come back
     from split_findings (so reports can surface it), even though

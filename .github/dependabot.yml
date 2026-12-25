@@ -4,7 +4,6 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
-    # Let new releases age before proposing them (supply-chain hygiene).
     cooldown:
       default-days: 7
     open-pull-requests-limit: 10
@@ -12,7 +11,6 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
-    # Let new releases age before proposing them (supply-chain hygiene).
     cooldown:
       default-days: 7
     open-pull-requests-limit: 10
@@ -21,7 +19,6 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
-    # Let new releases age before proposing them (supply-chain hygiene).
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5

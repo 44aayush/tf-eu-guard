@@ -40,6 +40,58 @@
       "review_date": "2026-12-17",
       "expiry_date": "2027-02-17",
       "reachability": "Not assessed as reachable from scanned code: tf-eu-guard does not import ecdsa and no path from scanned Terraform or Kubernetes content to it has been identified (not exhaustively verified). If one exists, the Action's container sandboxing (no network, read-only filesystems, dropped capabilities, read-only workspace) limits the impact."
+    },
+    {
+      "advisory": "PYSEC-2026-4403",
+      "owner": "tf-eu-guard maintainers",
+      "package": "orjson",
+      "locked_version": "3.12.0",
+      "introduced_by": "checkov==3.4.5",
+      "fix_version": null,
+      "rationale": "CVE-2026-111182, a key-cache hash collision in orjson.loads(). No fixed orjson release exists as of 2026-12-12 (3.13.0, the latest, is affected). orjson arrives through checkov -> cloudsplaining -> policy-sentry, and every policy-sentry release that Checkov 3.4.5 allows requires it.",
+      "mitigation": "tf-eu-guard does not import orjson. The runtime lock stays hash-pinned and audited on every CI build. Re-check for a fixed orjson release at the review date; if a traced call starts to receive scanned content, replace orjson instead of extending this exception.",
+      "review_date": "2026-12-17",
+      "expiry_date": "2027-01-17",
+      "reachability": "Not reached in the traced scans: it needs attacker-chosen JSON keys parsed by orjson. Traced on 2026-12-12 with Checkov 3.4.5 (terraform with secrets, terraform_plan and kubernetes scans, including hand-written IAM policies): the only orjson call was orjson.loads on the IAM definition file bundled with policy_sentry. Traced paths only, not exhaustively verified. The Action's container sandboxing (no network, read-only filesystems, dropped capabilities, read-only workspace) limits the impact if another path exists."
+    },
+    {
+      "advisory": "PYSEC-2026-4404",
+      "owner": "tf-eu-guard maintainers",
+      "package": "orjson",
+      "locked_version": "3.12.0",
+      "introduced_by": "checkov==3.4.5",
+      "fix_version": null,
+      "rationale": "CVE-2026-111186, a heap overflow in orjson.dumps(). No fixed orjson release exists as of 2026-12-12 (3.13.0, the latest, is affected). orjson arrives through checkov -> cloudsplaining -> policy-sentry, and every policy-sentry release that Checkov 3.4.5 allows requires it.",
+      "mitigation": "tf-eu-guard does not import orjson. The runtime lock stays hash-pinned and audited on every CI build. Re-check for a fixed orjson release at the review date; if a traced call starts to receive scanned content, replace orjson instead of extending this exception.",
+      "review_date": "2026-12-17",
+      "expiry_date": "2027-01-17",
+      "reachability": "Not reached in the traced scans: orjson.dumps was never called. Traced on 2026-12-12 with Checkov 3.4.5 (terraform with secrets, terraform_plan and kubernetes scans, including hand-written IAM policies): the only orjson call was orjson.loads on the IAM definition file bundled with policy_sentry. Traced paths only, not exhaustively verified. The Action's container sandboxing (no network, read-only filesystems, dropped capabilities, read-only workspace) limits the impact if another path exists."
+    },
+    {
+      "advisory": "PYSEC-2026-4405",
+      "owner": "tf-eu-guard maintainers",
+      "package": "orjson",
+      "locked_version": "3.12.0",
+      "introduced_by": "checkov==3.4.5",
+      "fix_version": null,
+      "rationale": "CVE-2026-111189, a use-after-free in orjson.loads() on a released memoryview. No fixed orjson release exists as of 2026-12-12 (3.13.0, the latest, is affected). orjson arrives through checkov -> cloudsplaining -> policy-sentry, and every policy-sentry release that Checkov 3.4.5 allows requires it.",
+      "mitigation": "tf-eu-guard does not import orjson. The runtime lock stays hash-pinned and audited on every CI build. Re-check for a fixed orjson release at the review date; if a traced call starts to receive scanned content, replace orjson instead of extending this exception.",
+      "review_date": "2026-12-17",
+      "expiry_date": "2027-01-17",
+      "reachability": "Not reached in the traced scans: the only input was bytes read from a file, not a memoryview. Traced on 2026-12-12 with Checkov 3.4.5 (terraform with secrets, terraform_plan and kubernetes scans, including hand-written IAM policies): the only orjson call was orjson.loads on the IAM definition file bundled with policy_sentry. Traced paths only, not exhaustively verified. The Action's container sandboxing (no network, read-only filesystems, dropped capabilities, read-only workspace) limits the impact if another path exists."
+    },
+    {
+      "advisory": "PYSEC-2026-4406",
+      "owner": "tf-eu-guard maintainers",
+      "package": "orjson",
+      "locked_version": "3.12.0",
+      "introduced_by": "checkov==3.4.5",
+      "fix_version": null,
+      "rationale": "CVE-2026-120506, a heap overflow in orjson.dumps() on nested arrays. No fixed orjson release exists as of 2026-12-12 (3.13.0, the latest, is affected). orjson arrives through checkov -> cloudsplaining -> policy-sentry, and every policy-sentry release that Checkov 3.4.5 allows requires it.",
+      "mitigation": "tf-eu-guard does not import orjson. The runtime lock stays hash-pinned and audited on every CI build. Re-check for a fixed orjson release at the review date; if a traced call starts to receive scanned content, replace orjson instead of extending this exception.",
+      "review_date": "2026-12-17",
+      "expiry_date": "2027-01-17",
+      "reachability": "Not reached in the traced scans: orjson.dumps was never called. Traced on 2026-12-12 with Checkov 3.4.5 (terraform with secrets, terraform_plan and kubernetes scans, including hand-written IAM policies): the only orjson call was orjson.loads on the IAM definition file bundled with policy_sentry. Traced paths only, not exhaustively verified. The Action's container sandboxing (no network, read-only filesystems, dropped capabilities, read-only workspace) limits the impact if another path exists."
     }
   ]
 }

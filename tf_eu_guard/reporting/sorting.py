@@ -11,7 +11,7 @@ import json
 from math import inf
 from typing import Any
 
-from tf_eu_guard.models import EnrichedFinding
+from tf_eu_guard.models import ArticleReference, EnrichedFinding
 
 
 def _line_numbers(value: object) -> tuple[int | float, int | float]:
@@ -73,8 +73,6 @@ def sort_findings(findings: list[EnrichedFinding]) -> list[EnrichedFinding]:
 def unmapped_sort_key(check: dict[str, Any]) -> tuple[Any, ...]:
     """Return the corresponding deterministic key for a raw Checkov finding."""
     start, end = _line_numbers(check.get("file_line_range"))
-    # JSON with sorted keys is a deterministic final tie-breaker for any custom
-    # fields Checkov may add to a raw result.
     serialized = json.dumps(check, sort_keys=True, default=str, separators=(",", ":"))
     return (
         str(check.get("file_path") or "").replace("\\", "/"),
@@ -92,7 +90,7 @@ def sort_unmapped_findings(checks: list[dict[str, Any]]) -> list[dict[str, Any]]
     return sorted(checks, key=unmapped_sort_key)
 
 
-def sorted_articles(finding: EnrichedFinding):
+def sorted_articles(finding: EnrichedFinding) -> list[ArticleReference]:
     """Return article references in a stable presentation order."""
     return sorted(
         finding.articles,

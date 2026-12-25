@@ -30,7 +30,6 @@ def require_endpoint(endpoint: str, timeout: float = 5.0) -> None:
     """Raise EmulatorUnavailable unless LocalStack answers 200 on its health URL."""
     url = f"{endpoint}/_localstack/health"
     try:
-        # No proxy: the endpoint is local and an ambient http_proxy must not intercept it.
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with opener.open(url, timeout=timeout) as response:
             status = response.status

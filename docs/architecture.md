@@ -35,7 +35,7 @@ target ─▶ 1. run_checkov() ─▶ 2. extract_failed_checks() ─▶ 3. load_
                                                      → exit code 0/1
 ```
 
-### 1. Obtain Checkov results — `tf_eu_guard/checkov_runner.py` and `tf_eu_guard/checkov/`
+### 1. Obtain Checkov results — `tf_eu_guard/checkov/`
 
 Two entry paths, same output shape:
 
@@ -96,8 +96,8 @@ residency-policy findings; those controls are not included in a GDPR-only filter
 ### 6. Report — `tf_eu_guard/reporting/`
 
 One scan, five formats (plus `all`): `dev` (terminal table, severity
-sorted), `json` (pure mapped-findings array on stdout, unmapped count on
-stderr), `sarif` (SARIF 2.1.0 for GitHub Code Scanning, including mapped and
+sorted), `json` (the versioned report object on stdout, with mapped findings under `findings` and unmapped
+ones under `unmapped`; the deprecated `--json-format array` prints a bare mapped-findings array instead), `sarif` (SARIF 2.1.0 for GitHub Code Scanning, including mapped and
 unmapped results), `security` and `auditor` (HTML; the auditor report is
 article-by-article for audit preparation). All formats use the same mapped
 findings list, with the unmapped list surfaced according to each format's
@@ -107,7 +107,8 @@ contract.
 
 `--fail-on-severity` / `--fail-on-any` set exit code 1 when mapped
 active findings meet the threshold (unmapped findings count only when `--unmapped-severity` sets a severity for them); `--fail-on-suppressed` sets it when any
-mapped finding was suppressed by an inline Checkov comment. The other exit codes are documented in the
+mapped finding was suppressed by an inline Checkov comment (with `--fail-on-unmapped` or `--unmapped-severity`, an unmapped one too);
+with `--baseline`, suppressions the baseline already records as suppressed do not count. The other exit codes are documented in the
 README's CI/CD Gating section: 0 clean, 1 findings, 2 invalid
 input/configuration, 3 scanner/runtime failure. A pipeline can then fail
 the build on findings and page someone different when the tool
@@ -118,7 +119,6 @@ itself is broken.
 | Path | Role |
 | --- | --- |
 | `tf_eu_guard/cli/` | Command line: `parser.py` (arguments), `pipeline.py` (obtain results, filter), `reports.py` (format dispatch), `gating.py` (exit-code gates), `paths.py`, `errors.py` (exception to exit code), `app.py` (orchestration), `__main__.py` |
-| `tf_eu_guard/checkov_runner.py` | Compatibility facade that re-exports the names below for older callers |
 | `tf_eu_guard/checkov/process.py` | Checkov subprocess, scrubbed environment, scan-root and symlink validation |
 | `tf_eu_guard/checkov/json.py` | Validation and normalisation of Checkov JSON (`load_checkov_json`, failed and skipped checks) |
 | `tf_eu_guard/checkov/types.py` | `CheckovRuntimeError`, `CheckovInputError` |

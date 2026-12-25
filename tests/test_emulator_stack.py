@@ -30,26 +30,26 @@ class StubStack(Stack):
 
 def test_stack_destroys_after_failed_apply(tmp_path):
     stack = StubStack(tmp_path, fail={"apply"})
-    with pytest.raises(RuntimeError, match="apply failed"):
-        with stack.applied():
-            pytest.fail("body must not run after a failed apply")
+    with pytest.raises(RuntimeError, match="apply failed"), stack.applied():
+        pytest.fail("body must not run after a failed apply")
     assert stack.calls == ["apply", "destroy"]
 
 
 def test_failed_destroy_does_not_hide_the_original_error(tmp_path, caplog):
     stack = StubStack(tmp_path, fail={"destroy"})
-    with caplog.at_level(logging.ERROR):
-        with pytest.raises(AssertionError, match="original"):
-            with stack.applied():
-                raise AssertionError("original")
+    with (
+        caplog.at_level(logging.ERROR),
+        pytest.raises(AssertionError, match="original"),
+        stack.applied(),
+    ):
+        raise AssertionError("original")
     assert "terraform destroy" in caplog.text
 
 
 def test_failed_destroy_after_success_is_raised(tmp_path):
     stack = StubStack(tmp_path, fail={"destroy"})
-    with pytest.raises(RuntimeError, match="destroy failed"):
-        with stack.applied():
-            pass
+    with pytest.raises(RuntimeError, match="destroy failed"), stack.applied():
+        pass
 
 
 def test_bucket_name_is_unique_per_stack(tmp_path):

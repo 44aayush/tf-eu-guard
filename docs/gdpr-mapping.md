@@ -132,7 +132,6 @@ configurable residency *policy* from the GDPR Chapter V review signal:
 |-------|---------|
 | EUGUARD_POLICY_001 | AWS provider `region` is within the configured residency policy (**project policy** custom check) |
 | EUGUARD_POLICY_002 | Resource-level regions (`region` argument, replicas, copy destinations) are within the policy (**project policy** custom check) |
-| EUGUARD_GDPR_001 | **Deprecated** alias of EUGUARD_POLICY_001 so 0.7.x `--checkov-json` files still map; removed in the next release |
 | EUGUARD_GDPR_002 | A known AWS provider region outside the EU/EEA receives a Chapter V review signal (**custom** check) |
 | EUGUARD_GDPR_003 | A known resource-level region outside the EU/EEA receives a Chapter V review signal (**custom** check) |
 | EUGUARD_POLICY_003 | Azure `azurerm_*` resource `location` is within the configured residency policy (**project policy** custom check) |

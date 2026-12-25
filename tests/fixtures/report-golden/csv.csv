@@ -515,11 +515,11 @@ active,HIGH,CKV_AWS_133,Ensure that RDS instances has backup policy,aws_db_insta
   backup_retention_period = 7
   backup_window           = ""03:00-04:00""
 ",,,
-active,MEDIUM,CKV_AWS_157,Ensure that RDS instances have Multi-AZ enabled,aws_db_instance.app_db,/rds.tf,6,32,GDPR,Art. 32(1)(c),Ability to restore availability and access to personal data in a timely manner,"A single-AZ database has no standby: an availability-zone failure takes the data offline until manual recovery. Multi-AZ provides automatic failover, supporting the availability obligation of GDPR Art. 32(1)(c) and business continuity under NIS2 Art. 21(2)(c).
+active,MEDIUM,CKV_AWS_157,Ensure that RDS instances have Multi-AZ enabled,aws_db_instance.app_db,/rds.tf,6,32,GDPR,Art. 32(1)(b),"Confidentiality, integrity, availability and resilience of processing systems","A single-AZ database has no standby: an availability-zone failure takes the data offline until manual recovery. Multi-AZ provides automatic failover, supporting the availability and resilience of processing systems under GDPR Art. 32(1)(b) and business continuity under NIS2 Art. 21(2)(c).
 ","Enable Multi-AZ deployment:
   multi_az = true
 ",,,
-active,MEDIUM,CKV_AWS_157,Ensure that RDS instances have Multi-AZ enabled,aws_db_instance.app_db,/rds.tf,6,32,NIS2,Art. 21(2)(c),"Business continuity, backup management and disaster recovery","A single-AZ database has no standby: an availability-zone failure takes the data offline until manual recovery. Multi-AZ provides automatic failover, supporting the availability obligation of GDPR Art. 32(1)(c) and business continuity under NIS2 Art. 21(2)(c).
+active,MEDIUM,CKV_AWS_157,Ensure that RDS instances have Multi-AZ enabled,aws_db_instance.app_db,/rds.tf,6,32,NIS2,Art. 21(2)(c),"Business continuity, backup management and disaster recovery","A single-AZ database has no standby: an availability-zone failure takes the data offline until manual recovery. Multi-AZ provides automatic failover, supporting the availability and resilience of processing systems under GDPR Art. 32(1)(b) and business continuity under NIS2 Art. 21(2)(c).
 ","Enable Multi-AZ deployment:
   multi_az = true
 ",,,

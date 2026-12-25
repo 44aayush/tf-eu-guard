@@ -1,6 +1,6 @@
 [project]
 name = "tf-eu-guard"
-version = "0.10.2"
+version = "0.11.0"
 description = "EU compliance security linter for Terraform and Kubernetes — NIS2 and GDPR mapping"
 authors = [
     {name = "44aayush", email = "k44aayush.official@gmail.com"}
@@ -105,12 +105,17 @@ line-length = 100
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "W", "UP"]
+select = ["E", "F", "I", "N", "W", "UP", "B", "S", "SIM", "ERA", "FIX"]
 ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S603", "S607"]
+"tools/**" = ["S603", "S607"]
 
 [tool.mypy]
 python_version = "3.11"
 ignore_missing_imports = true
+strict = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

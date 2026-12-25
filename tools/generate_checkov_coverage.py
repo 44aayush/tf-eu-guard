@@ -39,7 +39,6 @@ from tf_eu_guard.mapping.loader import load_registry  # noqa: E402
 DOC_PATH = REPO_ROOT / "docs" / "checkov-coverage.md"
 TRIAGE_PATH = Path(__file__).resolve().parent / "checkov_triage.yaml"
 
-# Prefix -> provider heading. Order is the order of the per-provider sections.
 PROVIDERS = {
     "AWS": ("CKV_AWS_", "CKV2_AWS_"),
     "Azure": ("CKV_AZURE_", "CKV2_AZURE_"),
@@ -75,8 +74,7 @@ def _natural_key(check_id: str) -> list[object]:
 
 def catalogue() -> dict[str, str]:
     """Check ID -> check name for the installed Checkov, restricted to the mapped prefixes."""
-    # Imported here so the pure functions work without Checkov installed.
-    # Importing the registries alone does not load the check modules.
+    # ADR-0001
     import checkov.kubernetes.checks.resource  # noqa: F401
     import checkov.terraform.checks.data  # noqa: F401
     import checkov.terraform.checks.module  # noqa: F401
@@ -144,7 +142,6 @@ def problems(
             found.append(f"{check_id}: in a registry but not in this Checkov release")
     for name, ids in (("intentionally_unmapped", triage), ("known_stale", known_stale)):
         for check_id in sorted(ids, key=_natural_key):
-            # A known_stale ID may still be mapped; it only has to be accounted for somewhere.
             if check_id not in catalogue and check_id not in mapped_ids:
                 found.append(f"{check_id}: listed in {name} but not in this Checkov release")
     for check_id in sorted(set(triage) & mapped_ids, key=_natural_key):

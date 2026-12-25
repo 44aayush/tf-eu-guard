@@ -15,12 +15,26 @@ from tf_eu_guard.reporting.untrusted import sanitize
 
 if TYPE_CHECKING:
     from tf_eu_guard.cli.pipeline import ScanFindings
+    from tf_eu_guard.models import ArticleReference
 
-COLUMNS = (
-    "status,severity,check_id,check_name,resource,file_path,line_start,line_end,"
-    "framework,article,article_title,risk,remediation,suppression_reason,"
-    "waiver_owner,waiver_expires"
-).split(",")
+COLUMNS = [
+    "status",
+    "severity",
+    "check_id",
+    "check_name",
+    "resource",
+    "file_path",
+    "line_start",
+    "line_end",
+    "framework",
+    "article",
+    "article_title",
+    "risk",
+    "remediation",
+    "suppression_reason",
+    "waiver_owner",
+    "waiver_expires",
+]
 
 
 def _cell(value: Any) -> Any:
@@ -64,7 +78,8 @@ def render_csv(result: ScanFindings) -> str:
                 _u(waiver.owner) if waiver else "",
                 waiver.expires.isoformat() if waiver else "",
             ]  # fmt: skip
-            for a in sorted_articles(f) or [None]:
+            articles: list[ArticleReference] | list[None] = sorted_articles(f) or [None]
+            for a in articles:
                 art = [a.framework.value, a.article, a.title] if a else ["", "", ""]
                 writer.writerow([_cell(c) for c in [*base, *art, *tail]])
     unmapped = [("unmapped", c) for c in sort_unmapped_findings(result.unmapped)]

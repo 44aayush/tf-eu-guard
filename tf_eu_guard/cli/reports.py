@@ -12,6 +12,7 @@ from uuid import uuid4
 from tf_eu_guard import __version__
 from tf_eu_guard.cli.paths import find_repository_root, sarif_scan_root
 from tf_eu_guard.cli.report_context import ReportContext
+from tf_eu_guard.errors import InvalidInputError
 from tf_eu_guard.json_layout import resolve_json_format
 from tf_eu_guard.models import EnrichedFinding
 from tf_eu_guard.reporting.auditor_report import generate_auditor_report
@@ -32,10 +33,8 @@ if TYPE_CHECKING:
     from tf_eu_guard.cli.pipeline import ScanFindings
 
 JSON_SCHEMA_VERSION = "3"
-_IMPLICIT_JSON_FORMAT_WARNING = (
-    "Warning: --json-format not given; using the deprecated 'array' layout. "
-    "Pass --json-format object (recommended) or --json-format array to silence "
-    "this warning; the default changes to 'object' in a future release."
+_ARRAY_JSON_FORMAT_WARNING = (
+    "Warning: --json-format array is deprecated and will be removed in a future release"
 )
 _SEVERITY_ORDER = ("CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO")
 
@@ -189,13 +188,12 @@ def render_json_report(ctx: ReportContext) -> None:
     """Print the JSON report, or write it to ``--output-file`` (UTF-8)."""
     args = ctx.args
     output_file = getattr(args, "output_file", None)
-    if getattr(args, "json_format", None) is None:
-        print(_IMPLICIT_JSON_FORMAT_WARNING, file=sys.stderr)
+    if resolve_json_format(args) == "array":
+        print(_ARRAY_JSON_FORMAT_WARNING, file=sys.stderr)
     if resolve_json_format(args) == "object":
         document: Any = build_json_object(ctx)
     else:
         document = _json_array(ctx.findings, ctx.suppressed, ctx.waived, ctx.baselined)
-        # The bare array has no room for metadata; stdout must stay pure.
         print_weakening_to_stderr(ctx.weakening_settings)
     text = json.dumps(document, indent=2, sort_keys=True, ensure_ascii=False)
     if output_file:
@@ -209,10 +207,8 @@ def render_json_report(ctx: ReportContext) -> None:
         return
     print(text)
     if resolve_json_format(args) == "object":
-        return  # the object carries unmapped findings itself
-    # Machine-readable stdout stays a pure findings array; the unmapped count
-    # goes to stderr so pipelines parsing stdout are unaffected while humans
-    # still see it.
+        return
+    # ADR-0004
     if ctx.unmapped:
         print(
             f"Note: {len(ctx.unmapped)} unmapped Checkov finding(s) not shown above "
@@ -265,8 +261,6 @@ def render_sarif_report(ctx: ReportContext) -> None:
         return
 
     print(json.dumps(document, indent=2, sort_keys=True))
-    # Same stdout-purity policy as --output json: the unmapped note goes to
-    # stderr.
     if ctx.unmapped:
         print(
             f"Note: {len(ctx.unmapped)} unmapped Checkov finding(s) included "
@@ -280,14 +274,8 @@ def render_html_reports(ctx: ReportContext) -> None:
     args = ctx.args
     now = datetime.now(UTC)
     timestamp = now.strftime("%Y-%m-%d %H:%M UTC")
-    # Microseconds sort chronologically; the random suffix prevents concurrent
-    # scans in the same clock tick from sharing a name.
     timestamp_suffix = f"{now:%Y%m%dT%H%M%S%fZ}_{uuid4().hex}"
 
-    # Default to reports/ directory. Unique names prevent scans running
-    # concurrently from overwriting one another.
-    # The directory is created only when a default path is actually used, so
-    # an explicit --output-file leaves no empty reports/ behind.
     output_directory = args.output_dir or Path("reports")
 
     report_generators = {
@@ -300,13 +288,10 @@ def render_html_reports(ctx: ReportContext) -> None:
     written_paths = []
     for report_kind in report_kinds:
         default_name, generator = report_generators[report_kind]
-        # --output-file only overrides the destination for a single format.
         if args.output == "all" or not args.output_file:
             output_path = output_directory / default_name
         else:
             output_path = args.output_file
-        # Keep --output-file behavior consistent across report formats: custom
-        # HTML destinations may point into a directory that does not exist yet.
         output_path.parent.mkdir(parents=True, exist_ok=True)
         extra = (
             {"requirements": ctx.requirements or None, "provenance": ctx.provenance}
@@ -360,7 +345,7 @@ def render_markdown_csv_outputs(args: argparse.Namespace, result: "ScanFindings"
             print(f"{args.output.capitalize()} report written to {args.output_file}.")
         else:
             sys.stdout.write(text)
-        if args.output == "csv":  # CSV has no room for metadata; markdown carries its own section
+        if args.output == "csv":
             print_weakening_to_stderr(result.weakening_settings)
 
 
@@ -389,9 +374,11 @@ def render_scan_output(ctx: ReportContext) -> None:
 
 
 def check_evidence_dir(directory: Path) -> None:
-    """Refuse an existing file or non-empty directory (``ValueError``: exit 2)."""
+    """Refuse an existing file or non-empty directory (``InvalidInputError``: exit 2)."""
     if directory.is_file() or (directory.is_dir() and any(directory.iterdir())):
-        raise ValueError(f"--evidence-dir {directory} must not exist or must be an empty directory")
+        raise InvalidInputError(
+            f"--evidence-dir {directory} must not exist or must be an empty directory"
+        )
 
 
 def write_evidence_bundle(ctx: ReportContext, result: "ScanFindings") -> None:

@@ -24,9 +24,9 @@ Kubernetes check namespace:
 
 | File | Namespace |
 |------|-----------|
-| `registry-aws.yaml` | AWS (189 mappings — covers Terraform source *and* plan JSON, since the same `CKV_AWS_*` IDs fire in both modes) |
+| `registry-aws.yaml` | AWS (188 mappings — covers Terraform source *and* plan JSON, since the same `CKV_AWS_*` IDs fire in both modes) |
 | `registry-azure.yaml` | Azure (25 mappings) |
-| `registry-gcp.yaml` | GCP (25 mappings) |
+| `registry-gcp.yaml` | GCP (24 mappings) |
 | `registry-kubernetes.yaml` | Kubernetes `CKV_K8S_*` (26 mappings) |
 
 Check IDs are globally unique keys, so a mapping works for every IaC type its
@@ -90,8 +90,9 @@ Run the full suite before opening a PR:
 bash install_and_test.sh
 ```
 
-(creates a venv, installs dev extras, runs pytest with coverage, and smoke-tests
-a scan of `examples/vulnerable-aws/`).
+(creates a venv, installs dev extras, runs pytest with coverage, smoke-tests
+a scan of `examples/vulnerable-aws/` and exits non-zero on any failure). Choose the
+interpreter with `PYTHON=python3.12 bash install_and_test.sh`.
 
 ## Emulator tests (opt-in)
 
@@ -188,8 +189,8 @@ Do all three in the same commit. Skipping them brings back the silent 0 the guar
 The repo ships a `PostToolUse` hook (`.claude/settings.json`) that runs
 `tools/hook_smoke_dispatch.py` after every `Edit`/`Write`/`MultiEdit`. The
 dispatcher maps the edited file path to the IaC types it can affect
-(`checkov_runner.py`, `tf_eu_guard/checkov/*.py` and `tf_eu_guard/cli/*.py` →
-all types; `registry-kubernetes.yaml` →
+(`tf_eu_guard/checkov/*.py` and `tf_eu_guard/cli/*.py` → all types;
+`tf_eu_guard/validators.py` → all types; `registry-kubernetes.yaml` →
 kubernetes only; `examples/vulnerable-aws-plan/**` → terraform_plan; etc.)
 and runs only those smoke checks. A failing check exits `2`, which surfaces
 the failure message in the Claude Code session even though the edit already
@@ -217,6 +218,29 @@ Custom `EUGUARD_*` checks live in `tf_eu_guard/checks/`. They must:
 - target an EU-specific requirement stock Checkov doesn't cover,
 - have a registry mapping (severity, articles, risk, remediation), and
 - fire against a fixture in `examples/`.
+
+## Comments
+
+Code explains itself. A comment that says *what* the code does is deleted; a
+comment that says *why not* something else goes to an ADR in `docs/adr/`.
+
+Allowed in code: tool directives (`noqa`, `type: ignore`, `shellcheck`, shebangs and
+so on, listed in `ALLOWLIST` in `tools/check_comments.py`) and a one-line
+`# ADR-NNNN` pointer where the code is easy to break by accident. Everything else
+is a prose comment and is counted by the comment ratchet, which runs in CI, in the
+pre-commit hook (on the staged files) and in the pre-push hook (on the tip commit
+of each pushed ref). Enable both hooks with `bash tools/install-git-hooks.sh`.
+
+- Lower the baseline after removing comments:
+  `python tools/check_comments.py --update`. It only ever lowers.
+- Request an exception: explain why in the PR, run
+  `python tools/check_comments.py --update --allow-increase` and let the reviewer
+  approve the `tools/comment-baseline.json` diff. Alternatively propose a new
+  directive pattern in `ALLOWLIST`.
+
+See [ADR-0013](docs/adr/0013-comment-policy-and-ratchet.md) for the rubric. The
+`/delete-comment` skill (`.claude/skills/delete-comment/SKILL.md`) walks through
+classifying and removing comments.
 
 ## Labels
 

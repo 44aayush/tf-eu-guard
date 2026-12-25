@@ -260,7 +260,7 @@ def _unmapped_doc(section):
         "file_path": "/a.tf",
         "file_line_range": [1, 2],
     }
-    euguard = dict(check, check_id="EUGUARD_GDPR_001", resource="aws_s3_bucket.x")
+    euguard = dict(check, check_id="EUGUARD_GDPR_002", resource="aws_s3_bucket.x")
     region = dict(check, check_id="EUGUARD_POLICY_001", resource="aws.default")
     results = {"passed_checks": [euguard, region], "failed_checks": [], "skipped_checks": []}
     results[section] = [check]
@@ -309,7 +309,6 @@ def test_unmapped_severity_with_baseline_only_new_fail(monkeypatch, tmp_path, ca
     assert rc == 0
     report = json.loads((tmp_path / "n.json").read_text())
     assert any(s.endswith("1 unmapped)") for s in report["scan"]["weakening_settings"])
-    # the array format keeps stdout pure and prints the settings list on stderr
     rc = run_cli(
         monkeypatch, tmp_path, "--checkov-json", str(tmp_path / "in.json"), "--no-config",
         "--output", "json", "--json-format", "array", "--baseline", base, *_UNMAPPED_GATE,
@@ -364,3 +363,28 @@ def test_one_fail_line_when_both_unmapped_gates_trip(capsys):
     fail_lines = [ln for ln in capsys.readouterr().err.splitlines() if ln.startswith("Fail:")]
     assert len(fail_lines) == 1
     assert "(--fail-on-unmapped)" in fail_lines[0]
+
+
+def _suppressed_finding(check_id="CKV_AWS_18"):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(check_id=check_id, resource="aws_s3_bucket.logs", file_path="/s3.tf")
+
+
+def test_baselined_suppressed_keys_are_not_counted(capsys):
+    from tf_eu_guard.baseline import finding_key
+
+    args = _gate_args(fail_on_suppressed=True, baseline="base.json")
+    known = frozenset({finding_key("CKV_AWS_18", "aws_s3_bucket.logs", "/s3.tf")})
+    suppressed = [_suppressed_finding(), _suppressed_finding("CKV_AWS_19")]
+    assert apply_scan_gate(args, [], [], suppressed, known) == EXIT_FINDINGS
+    assert "Fail: 1 mapped finding(s) suppressed by inline Checkov comments and not in" in (
+        capsys.readouterr().err
+    )
+    assert apply_scan_gate(args, [], [], suppressed[:1], known) == EXIT_OK
+
+
+def test_help_states_when_unmapped_severity_and_waivers_apply():
+    helps = {a.option_strings[0]: a.help for a in build_parser()._actions if a.option_strings}
+    assert "--fail-on-suppressed" in helps["--unmapped-severity"]
+    assert "--discover" in helps["--waivers"]

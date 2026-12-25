@@ -23,6 +23,9 @@ as compliant indirections. Unset values are also treated as compliant; a
 literal value that reaches a supported field is still rejected.
 """
 
+from collections.abc import Iterator
+from typing import Any
+
 from checkov.common.models.enums import CheckCategories, CheckResult
 from checkov.terraform.checks.resource.base_resource_check import BaseResourceCheck
 
@@ -32,8 +35,6 @@ from tf_eu_guard.checks.nis2.secret_names import (
 )
 from tf_eu_guard.checks.values import unwrap_checkov_scalar
 
-# Resource types that carry a plaintext-secret argument, mapped to the
-# argument name(s) that must never hold a literal value.
 _SECRET_FIELDS_BY_RESOURCE = {
     "aws_db_instance": ("password",),
     "aws_rds_cluster": ("master_password",),
@@ -47,7 +48,7 @@ _SECRET_REFERENCE_TYPES = {"SECRETS_MANAGER", "PARAMETER_STORE"}
 class HardcodedSecrets(BaseResourceCheck):
     """Flag resources whose sensitive arguments contain a literal secret."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         name = "Ensure secrets are not hardcoded in Terraform (use variables/Secrets Manager)"
         check_id = "EUGUARD_NIS2_001"
         supported_resources = tuple((*_SECRET_FIELDS_BY_RESOURCE, "aws_codebuild_project"))
@@ -59,7 +60,7 @@ class HardcodedSecrets(BaseResourceCheck):
             supported_resources=supported_resources,
         )
 
-    def scan_resource_conf(self, conf):
+    def scan_resource_conf(self, conf: dict[str, Any]) -> CheckResult:
         """FAILED if any sensitive argument holds a literal string; else PASSED.
 
         The resource type is read from ``self.entity_type`` (set by Checkov's
@@ -79,7 +80,7 @@ class HardcodedSecrets(BaseResourceCheck):
         return CheckResult.PASSED
 
 
-def _scan_codebuild_env(conf: dict) -> bool:
+def _scan_codebuild_env(conf: dict[str, Any]) -> bool:
     """Return whether CodeBuild contains a literal sensitive PLAINTEXT value.
 
     Checkov wraps nested Terraform blocks in one-element lists, so the
@@ -101,7 +102,7 @@ def _scan_codebuild_env(conf: dict) -> bool:
     return False
 
 
-def _iter_mapping_values(value):
+def _iter_mapping_values(value: Any) -> Iterator[dict[str, Any]]:
     """Yield mappings from Checkov's nested list/mapping representation."""
     if isinstance(value, dict):
         yield value
@@ -110,7 +111,7 @@ def _iter_mapping_values(value):
             yield from _iter_mapping_values(item)
 
 
-def _is_hardcoded_secret(value) -> bool:
+def _is_hardcoded_secret(value: Any) -> bool:
     """Backward-compatible alias for the shared secret-value predicate."""
     return is_literal_secret_value(value)
 

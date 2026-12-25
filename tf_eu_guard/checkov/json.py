@@ -11,11 +11,10 @@ from pathlib import Path
 from typing import Any
 
 from tf_eu_guard.checkov.types import CheckovInputError, CheckovRuntimeError
+from tf_eu_guard.errors import InvalidInputError
 
-#: Set by the CLI for ``--allow-partial``: parsing errors then warn instead of fail.
 _ALLOW_PARTIAL: ContextVar[bool] = ContextVar("tf_eu_guard_allow_partial", default=False)
 
-#: Directory of the package's custom ``EUGUARD_*`` checks.
 CUSTOM_CHECKS_DIR = Path(__file__).resolve().parent.parent / "checks"
 CUSTOM_CHECK_PREFIX = "EUGUARD_"
 
@@ -57,8 +56,6 @@ def parsing_error_message(checkov_output: dict[str, Any]) -> str | None:
             "the scan cannot be trusted as complete"
         )
 
-    # The summary is authoritative for the count. A non-empty details list is
-    # also a failure if an output variant reports an inconsistent count.
     if parsing_errors <= 0 and not result_errors:
         return None
 
@@ -93,10 +90,7 @@ def validate_scan_output(
             f"but the requested IaC type was {iac_type!r}"
         )
 
-    # Checkov emits only summary fields when a source directory contains no
-    # files it can scan. Treat that as a scanner failure rather than a clean
-    # result, because the wrapper cannot claim that the requested source was
-    # inspected.
+    # ADR-0001
     if "results" not in checkov_output:
         raise CheckovRuntimeError(
             f"Checkov returned no {iac_type} scan results; the target may be "
@@ -124,7 +118,7 @@ def decode_json_bytes(raw: bytes, source: str = "input") -> str:
     if raw.startswith(codecs.BOM_UTF8):
         encoding = "utf-8-sig"
     elif raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
-        encoding = "utf-16"  # consumes the BOM and picks the byte order
+        encoding = "utf-16"
     else:
         encoding = "utf-8"
     try:
@@ -162,7 +156,12 @@ def load_checkov_json(
                 f"Cannot read Checkov JSON input '{path}': {exc.strerror or exc}"
             ) from exc
 
-    data = json.loads(text)
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        raise
+    except ValueError as exc:
+        raise CheckovInputError(f"Checkov JSON input cannot be parsed: {exc}") from exc
     _check_parsing_errors(data)
     output = normalize_checkov_output(data, iac_type, extra_check_types)
     _warn_installed_version_mismatch(output)
@@ -273,9 +272,7 @@ def _check_input_completeness(output: dict[str, Any], require_complete: bool) ->
         )
 
 
-#: The only fields copied from an extra (secrets) result. Checkov's secrets
-#: records also carry ``code_block``, ``details`` and a hash in ``resource``,
-#: all derived from the secret value, so anything not listed here is dropped.
+# ADR-0003
 _EXTRA_CHECK_FIELDS = ("check_id", "check_name", "file_path", "file_line_range", "guideline")
 
 
@@ -285,7 +282,6 @@ def _sanitize_extra_check(check: Any) -> Any:
         return check
     clean = {k: check[k] for k in _EXTRA_CHECK_FIELDS if k in check}
     if "resource" in check:
-        # Checkov's secrets ``resource`` is a hash of the secret; use the location.
         line_range = check.get("file_line_range")
         line = line_range[0] if isinstance(line_range, list) and line_range else 0
         clean["resource"] = f"secret@{check.get('file_path')}:{line}"
@@ -321,7 +317,6 @@ def _merge_extra_element(merged: dict[str, Any], extra: dict[str, Any]) -> None:
         return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
     summary = merged["summary"]
-    # Keep the totals (provenance) in step with the merged findings.
     for key in ("parsing_errors", "passed", "failed", "skipped", "resource_count"):
         if key == "parsing_errors" and not count(extra_summary, key):
             continue
@@ -339,7 +334,7 @@ def normalize_checkov_output(
     """
     if isinstance(data, dict):
         if "check_type" in data and data["check_type"] != iac_type:
-            raise ValueError(
+            raise InvalidInputError(
                 f"Checkov JSON declares check_type {data['check_type']!r}, "
                 f"but --iac-type is {iac_type!r}"
             )
@@ -364,13 +359,13 @@ def normalize_checkov_output(
                         if isinstance(extra, dict) and extra.get("check_type") in extra_check_types:
                             _merge_extra_element(merged, extra)
                 return merged
-        raise ValueError(
+        raise InvalidInputError(
             f"Checkov JSON array contained no result object with "
             f"check_type {iac_type!r}; refusing to use a result for another "
             "IaC framework"
         )
 
-    raise ValueError(
+    raise InvalidInputError(
         f"Unexpected Checkov JSON shape: expected an object or array, got {type(data).__name__}."
     )
 
@@ -379,7 +374,7 @@ def validate_checkov_output(checkov_output: dict[str, Any]) -> None:
     """Validate the fields required by downstream reporters."""
     if not isinstance(checkov_output, dict) or "results" not in checkov_output:
         got = describe_json_shape(checkov_output)
-        raise ValueError(
+        raise InvalidInputError(
             "Input does not look like Checkov output: expected an object with "
             f"a 'results' key, got {got}. If this is a raw "
             "'terraform show -json' plan file, scan it directly: "
@@ -388,7 +383,7 @@ def validate_checkov_output(checkov_output: dict[str, Any]) -> None:
     results = checkov_output["results"]
     if not isinstance(results, dict) or "failed_checks" not in results:
         got = describe_json_shape(checkov_output)
-        raise ValueError(
+        raise InvalidInputError(
             "Input does not look like Checkov output: expected "
             f"'results.failed_checks', got {got}. If this is a raw "
             "'terraform show -json' plan file, scan it directly: "
@@ -396,34 +391,30 @@ def validate_checkov_output(checkov_output: dict[str, Any]) -> None:
         )
     failed_checks = results["failed_checks"]
     if not isinstance(failed_checks, list):
-        raise ValueError(
+        raise InvalidInputError(
             "Input does not look like Checkov output: "
             "'results.failed_checks' must be a list of objects"
         )
     for index, check in enumerate(failed_checks):
         if not isinstance(check, dict):
-            raise ValueError(
+            raise InvalidInputError(
                 "Input does not look like Checkov output: "
                 f"'results.failed_checks[{index}]' must be an object"
             )
         validate_failed_check(check, index)
 
-    # ``skipped_checks`` holds findings suppressed by inline comments. Older
-    # outputs and fixtures omit it, so a missing key is accepted; a present
-    # one is validated as strictly as ``failed_checks``.
-    # ``passed_checks`` (the requirement evidence matrix) is validated the same way.
     for section in ("skipped_checks", "passed_checks"):
         checks = results.get(section)
         if checks is None:
             continue
         if not isinstance(checks, list):
-            raise ValueError(
+            raise InvalidInputError(
                 f"Input does not look like Checkov output: 'results.{section}' "
                 "must be a list of objects"
             )
         for index, check in enumerate(checks):
             if not isinstance(check, dict):
-                raise ValueError(
+                raise InvalidInputError(
                     "Input does not look like Checkov output: "
                     f"'results.{section}[{index}]' must be an object"
                 )
@@ -444,19 +435,19 @@ def validate_failed_check(
     )
     missing = [field for field in required_fields if field not in check]
     if missing:
-        raise ValueError(f"{prefix} missing required field(s): {', '.join(missing)}")
+        raise InvalidInputError(f"{prefix} missing required field(s): {', '.join(missing)}")
 
     check_id = check["check_id"]
     if not isinstance(check_id, str) or not check_id.strip():
-        raise ValueError(f"{prefix}.check_id must be a non-empty string")
+        raise InvalidInputError(f"{prefix}.check_id must be a non-empty string")
 
     check_name = check["check_name"]
     if not isinstance(check_name, str) or not check_name.strip():
-        raise ValueError(f"{prefix}.check_name must be a non-empty string")
+        raise InvalidInputError(f"{prefix}.check_name must be a non-empty string")
 
     for field in ("resource", "file_path"):
         if not isinstance(check[field], str):
-            raise ValueError(f"{prefix}.{field} must be a string")
+            raise InvalidInputError(f"{prefix}.{field} must be a string")
 
     line_range = check["file_line_range"]
     if (
@@ -466,7 +457,9 @@ def validate_failed_check(
         or line_range[0] < 0
         or line_range[1] < line_range[0]
     ):
-        raise ValueError(f"{prefix}.file_line_range must contain two ordered non-negative integers")
+        raise InvalidInputError(
+            f"{prefix}.file_line_range must contain two ordered non-negative integers"
+        )
 
 
 def describe_json_shape(data: Any) -> str:
@@ -484,7 +477,6 @@ def extract_failed_checks(checkov_output: dict[str, Any]) -> list[dict[str, Any]
     validate_checkov_output(checkov_output)
     failed = []
 
-    # Checkov JSON structure: results -> failed_checks (list)
     for check in checkov_output.get("results", {}).get("failed_checks", []):
         failed.append(
             {
@@ -500,7 +492,6 @@ def extract_failed_checks(checkov_output: dict[str, Any]) -> list[dict[str, Any]
     return failed
 
 
-#: Checkov's placeholder when a skip comment carries no reason.
 _NO_COMMENT_PLACEHOLDER = "No comment provided"
 
 

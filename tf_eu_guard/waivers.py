@@ -5,6 +5,7 @@ only cover *mapped* findings (active or inline-suppressed); unmapped findings
 cannot be waived.
 """
 
+import contextlib
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from fnmatch import fnmatchcase
@@ -13,6 +14,7 @@ from typing import Any
 
 import yaml
 
+from tf_eu_guard.errors import InvalidInputError
 from tf_eu_guard.mapping.loader import RegistryValidationError, _UniqueKeyLoader
 from tf_eu_guard.models import EnrichedFinding, Waiver
 
@@ -30,7 +32,7 @@ _REQUIRED = ("check_id", "resource", "owner", "reason", "expires")
 _ALLOWED = {*_REQUIRED, "file"}
 
 
-class WaiverError(ValueError):
+class WaiverError(InvalidInputError):
     """The waiver file is unreadable or invalid (exit code 2)."""
 
 
@@ -42,7 +44,6 @@ class WaiverResult:
     waived: list[EnrichedFinding]
     expired: list[Waiver] = field(default_factory=list)
     unused: list[Waiver] = field(default_factory=list)
-    # Matched a finding but expire beyond ``today + max_days``; not applied.
     too_long: list[Waiver] = field(default_factory=list)
 
 
@@ -87,8 +88,10 @@ def load_waivers(path: Path) -> list[Waiver]:
     try:
         text = Path(path).read_text(encoding="utf-8")
     except FileNotFoundError:
-        raise  # exit 2 via the existing handler
+        raise
     except OSError as error:
+        raise WaiverError(f"{path}: cannot read waiver file: {error}") from error
+    except ValueError as error:
         raise WaiverError(f"{path}: cannot read waiver file: {error}") from error
     try:
         data = yaml.load(text, Loader=_UniqueKeyLoader)  # noqa: S506 (SafeLoader subclass)
@@ -133,10 +136,8 @@ def apply_waivers(
     """
     limit = date.max
     if max_days is not None:
-        try:
+        with contextlib.suppress(OverflowError):
             limit = today + timedelta(days=max_days)
-        except OverflowError:
-            pass  # the limit lies beyond every representable date: nothing is too long
     result = WaiverResult([], [])
     matched: set[Waiver] = set()
     too_long: set[Waiver] = set()
@@ -148,7 +149,6 @@ def apply_waivers(
             result.waived.append(replace(finding, waiver=valid))
         else:
             result.active.append(finding)
-            # Only a waiver that decided the outcome (nothing else in range applied) counts.
             too_long.update(w for w in hits if w.expires > limit)
     result.expired = [w for w in waivers if w.expires < today]
     result.too_long = [w for w in waivers if w in too_long]

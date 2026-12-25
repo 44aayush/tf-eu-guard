@@ -121,6 +121,6 @@ def test_check_identities():
 
 def test_azure_end_to_end_live(monkeypatch, tmp_path, repo_root, capsys):
     run_cli(monkeypatch, tmp_path, str(repo_root / FIXTURE), "--output", "json")
-    findings = json.loads(capsys.readouterr().out)
+    findings = json.loads(capsys.readouterr().out)["findings"]
     ids = {f["check_id"] for f in findings if f["resource"] == "azurerm_resource_group.us"}
     assert {"EUGUARD_POLICY_003", "EUGUARD_GDPR_004"} <= ids

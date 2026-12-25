@@ -1,6 +1,6 @@
 # Emulator fixture: deliberately has no provider block and no region. The AWS
 # region comes from AWS_REGION at plan time, which source scanning cannot see
-# but plan scanning can (REVIEW.md section 6). The endpoint wiring lives in
+# but plan scanning can. The endpoint wiring lives in
 # tests/emulator/localstack_override.tf and is copied in at test time only.
 terraform {
   required_providers {

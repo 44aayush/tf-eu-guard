@@ -12,7 +12,7 @@ generator has no packaging/template-loading surface. See ``docs/DECISIONS.md`` Â
 from pathlib import Path
 from typing import Any
 
-from tf_eu_guard.models import EnrichedFinding, Framework
+from tf_eu_guard.models import EnrichedFinding, Framework, Severity
 from tf_eu_guard.reporting.baselined import baselined_html, baselined_unmapped_html
 from tf_eu_guard.reporting.html_common import (
     distinct_files,
@@ -112,7 +112,6 @@ def _render(
     baselined_unmapped: list[dict[str, Any]] | None = None,
     list_baselined_unmapped: bool = False,
 ) -> str:
-    """Assemble the complete HTML document."""
     findings = sort_findings(findings)
     suppressed = suppressed or []
     waived = waived or []
@@ -175,8 +174,7 @@ def _render(
                 "Checkov finding(s) have no current EU regulatory mapping and are not "
                 "shown in this report.</p>"
             )
-        # Group findings by severity (CRITICAL -> INFO); sort within by file then check id.
-        by_sev: dict = {s: [] for s in SEVERITY_ORDER}
+        by_sev: dict[Severity, list[EnrichedFinding]] = {s: [] for s in SEVERITY_ORDER}
         for f in findings:
             by_sev.setdefault(f.severity, []).append(f)
         detail = ["<h2>Findings by severity</h2>"]

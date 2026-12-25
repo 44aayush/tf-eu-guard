@@ -13,7 +13,6 @@ from tf_eu_guard.models import EnrichedFinding
 from tf_eu_guard.reporting.html_common import esc
 from tf_eu_guard.reporting.sorting import _line_numbers
 
-#: Wording used wherever a skip comment carries no reason.
 NO_REASON_TEXT = "no reason given"
 
 

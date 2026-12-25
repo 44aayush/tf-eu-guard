@@ -1,6 +1,6 @@
 # Dependency advisory exceptions
 
-The runtime lock is audited in CI with `pip-audit --strict`. Three advisory
+The runtime lock is audited in CI with `pip-audit --strict`. Seven advisory
 IDs currently require bounded exceptions because they arrive through the
 Checkov scanner dependency tree:
 
@@ -9,6 +9,10 @@ Checkov scanner dependency tree:
 | `PYSEC-2026-3807` | `asteval` | `1.0.6` | tf-eu-guard maintainers | 2026-12-17 | 2027-02-17 |
 | `GHSA-9w56-46f6-3qhx` | `asteval` | `1.0.6` | tf-eu-guard maintainers | 2026-12-17 | 2027-02-17 |
 | `PYSEC-2026-1325` | `ecdsa` | `0.19.2` | tf-eu-guard maintainers | 2026-12-17 | 2027-02-17 |
+| `PYSEC-2026-4403` | `orjson` | `3.12.0` | tf-eu-guard maintainers | 2026-12-17 | 2027-01-17 |
+| `PYSEC-2026-4404` | `orjson` | `3.12.0` | tf-eu-guard maintainers | 2026-12-17 | 2027-01-17 |
+| `PYSEC-2026-4405` | `orjson` | `3.12.0` | tf-eu-guard maintainers | 2026-12-17 | 2027-01-17 |
+| `PYSEC-2026-4406` | `orjson` | `3.12.0` | tf-eu-guard maintainers | 2026-12-17 | 2027-01-17 |
 
 The machine-readable source of truth is
 [`dependency-exceptions.json`](../dependency-exceptions.json). It records the
@@ -17,6 +21,33 @@ Checkov provenance for every CI ignore. `tools/check_dependency_exceptions.py`
 fails CI when a required field is missing, an exception is expired, a locked
 version changes without updating the record, or the workflow ignore list drifts
 from the record.
+
+## orjson (2026-12-12)
+
+Four advisories were published against `orjson` between 2026-12-08 and 2026-12-10:
+`PYSEC-2026-4403` to `4406`, covering 3.12.0 and also 3.13.0, the latest release. No
+fixed release exists, and Trail of Bits, who
+[published the disclosure](https://blog.trailofbits.com/2026/12/10/unpatched-critical-vulnerabilities-in-orjson/)
+(found with OpenAI), advises against downgrading.
+
+`orjson` arrives through `checkov` to `cloudsplaining` to `policy-sentry`. Every
+`policy-sentry` release that Checkov 3.4.5 allows requires it, so the lock cannot drop it
+without breaking the dependency contract.
+
+Reachability was traced by wrapping `orjson.loads` and `orjson.dumps` during Checkov
+scans (terraform with secrets, including hand-written IAM policies, terraform_plan and
+kubernetes). The only call was `loads` on the IAM definition file bundled with
+`policy-sentry`; `dumps` was never called. This covers the traced paths only.
+
+`policy-sentry` prefers `$HOME/.policy_sentry/iam-definition.json` over its bundled file, so
+the CLI now pins the bundled file in the Checkov subprocess.
+`tests/test_orjson_reachability.py` checks that a planted file never reaches `orjson`.
+
+Trail of Bits publishes a patched fork, [meteorjson](https://github.com/trailofbits/meteorjson),
+which they say they will maintain until 2027-05-31. It is not used here: `policy-sentry`
+depends on `orjson` by name, so it would take a dependency override and a new native
+package that has not been reviewed. These exceptions expire on 2027-01-17, sooner than the
+others, so that the choice is revisited.
 
 ## Resolution test (2026-11-17)
 

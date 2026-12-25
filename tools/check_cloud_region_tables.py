@@ -19,6 +19,7 @@ be loaded.
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT))
@@ -29,15 +30,14 @@ SNAPSHOT_DIR = REPO_ROOT / "tools" / "region_snapshots"
 LIST_KEYS = ("eu_eea", "third_country", "unclassified")
 REQUIRED_KEYS = ("source", "verified", *LIST_KEYS)
 
-# provider -> (snapshot file, EU/EEA table name, known table name) in tf_eu_guard.regions
 PROVIDERS = {
     "azure": ("azure.json", "AZURE_EU_EEA_LOCATIONS", "AZURE_KNOWN_LOCATIONS"),
     "gcp": ("gcp.json", "GCP_EU_EEA_LOCATIONS", "GCP_KNOWN_LOCATIONS"),
 }
 
 
-def load_snapshot(path: Path) -> dict:
-    document = json.loads(path.read_text(encoding="utf-8"))
+def load_snapshot(path: Path) -> dict[str, Any]:
+    document: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
     missing = [key for key in REQUIRED_KEYS if key not in document]
     if missing:
         raise ValueError(f"{path.name}: missing keys {', '.join(missing)}")
@@ -48,7 +48,7 @@ def load_snapshot(path: Path) -> dict:
     return document
 
 
-def find_drift(provider: str, snapshot: dict) -> list[str]:
+def find_drift(provider: str, snapshot: dict[str, Any]) -> list[str]:
     """Return human-readable drift lines for one provider (empty = in sync)."""
     _, eu_name, known_name = PROVIDERS[provider]
     eu_eea = set(getattr(regions, eu_name))

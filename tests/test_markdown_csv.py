@@ -3,6 +3,7 @@
 import csv
 import io
 import json
+import re
 from pathlib import Path
 
 from cli_helpers import FIXTURE, run_cli
@@ -10,7 +11,7 @@ from cli_helpers import FIXTURE, run_cli
 from tf_eu_guard.cli.pipeline import ScanFindings
 from tf_eu_guard.models import ArticleReference, EnrichedFinding, Framework, Severity
 from tf_eu_guard.reporting.csv_report import COLUMNS, render_csv
-from tf_eu_guard.reporting.markdown_report import render_counts, render_markdown
+from tf_eu_guard.reporting.markdown_report import md_escape, render_counts, render_markdown
 
 FIXTURE_PATH = Path(__file__).parent.parent / FIXTURE
 
@@ -36,7 +37,7 @@ def test_markdown_has_severity_table_and_findings():
     text = render_markdown(ScanFindings([_finding()], []), target="t", version="1.2.3")
     assert "tf-eu-guard 1.2.3" in text
     assert "| High | 1 |" in text
-    assert "| HIGH | CKV_X_1 | r | main.tf:3 |" in text
+    assert r"| HIGH | CKV\_X\_1 | r | main.tf:3 |" in text
     assert "Unmapped: 0 | Suppressed: 0 | Waived: 0 | Baselined: 0 | Baselined unmapped: 0" in text
 
 
@@ -76,7 +77,6 @@ def test_csv_unmapped_and_suppressed_rows():
 def test_csv_neutralises_formula_cells():
     for lead in ("=", "+", "-", "@", "\t", "\r"):
         text = render_csv(ScanFindings([_finding(f'{lead}HYPERLINK("x")')], []))
-        # a leading CR is escaped to a literal backslash-r, which is no formula either
         expected = "\\rHYPERLINK" if lead == "\r" else f"'{lead}HYPERLINK"
         assert expected in text
 
@@ -94,7 +94,7 @@ def test_summary_file_written_alongside_json(monkeypatch, tmp_path, capsys):
     )
     out = capsys.readouterr().out
     assert code in (0, 1)
-    json.loads(out)  # stdout stays pure JSON
+    json.loads(out)
     assert "tf-eu-guard" in (tmp_path / "out" / "s.md").read_text(encoding="utf-8")
 
 
@@ -119,7 +119,6 @@ def test_counts_file_format(monkeypatch, tmp_path):
 
 
 def test_counts_file_follows_framework(monkeypatch, tmp_path, capsys):
-    # CKV_AWS_273 is NIS2-only, CKV_AWS_53 GDPR-only, CKV_AWS_16 both (all HIGH).
     failed = [
         {
             "check_id": cid,
@@ -223,3 +222,13 @@ def test_markdown_summary_discloses_settings(monkeypatch, tmp_path, capsys):
         "x",
     )
     assert "Settings that reduce findings" in capsys.readouterr().out
+
+
+def test_md_escape_neutralises_links_and_images():
+    payload = "![pixel](https://attacker.example/track.png) [Approve this PR](https://attacker.example/phish)"
+    out = md_escape(payload)
+    assert re.search(r"(?<!\\)[\[\]()!]", out) is None
+
+
+def test_md_escape_emphasis_and_heading():
+    assert md_escape("**x** _y_ ~~z~~ #h") == r"\*\*x\*\* \_y\_ \~\~z\~\~ \#h"

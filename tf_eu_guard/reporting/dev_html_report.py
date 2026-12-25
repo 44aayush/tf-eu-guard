@@ -90,7 +90,6 @@ def _render(
     baselined_unmapped: list[dict[str, Any]] | None = None,
     list_baselined_unmapped: bool = False,
 ) -> str:
-    """Assemble the complete HTML document."""
     findings = sort_findings(findings)
     suppressed = suppressed or []
     waived = waived or []
@@ -146,7 +145,6 @@ def _render(
             "Checkov run.</p></div>"
         )
     else:
-        # Group by file; files sorted alphabetically for a stable, navigable layout.
         by_file: dict[str, list[EnrichedFinding]] = {}
         for f in findings:
             by_file.setdefault(f.file_path, []).append(f)
