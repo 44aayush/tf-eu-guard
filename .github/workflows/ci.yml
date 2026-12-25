@@ -153,7 +153,11 @@ jobs:
           .ci-tools/bin/pip-audit --strict --disable-pip --no-deps -r requirements.lock \
             --ignore-vuln PYSEC-2026-3807 \
             --ignore-vuln GHSA-9w56-46f6-3qhx \
-            --ignore-vuln PYSEC-2026-1325
+            --ignore-vuln PYSEC-2026-1325 \
+            --ignore-vuln PYSEC-2026-4403 \
+            --ignore-vuln PYSEC-2026-4404 \
+            --ignore-vuln PYSEC-2026-4405 \
+            --ignore-vuln PYSEC-2026-4406
       - name: Generate CycloneDX SBOM
         run: .ci-tools/bin/cyclonedx-py requirements requirements.lock --of JSON --output-reproducible -o sbom.json
       - name: Verify SBOM matches the runtime lock

@@ -100,6 +100,8 @@ release point.
 
 ### Security
 
+- Time-limited `pip-audit` exceptions for `PYSEC-2026-4403` to `4406` in `orjson` 3.12.0, which Checkov pulls in through `policy-sentry`. No fixed release exists. Traced scans pass `orjson` only the data bundled with `policy-sentry`; see docs/dependency-advisories.md.
+- The scan ignores `$HOME/.policy_sentry/iam-definition.json`, which could change IAM check results and was parsed by `orjson`.
 - The Action now mounts an empty read-only tmpfs over every `.git` directory in the workspace (not symlinks or worktree pointer
   files), including those of checkouts with `path:`, so credentials persisted by `actions/checkout` are hidden from scanned code. `persist-credentials: false` on the checkout is the primary fix, and the README
   `actions/checkout` examples now set it (F-04).

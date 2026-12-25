@@ -51,7 +51,7 @@ tf-eu-guard runs a pinned Checkov (`checkov==3.4.5` in `pyproject.toml`) as a su
 - **`tests/test_registry.py::test_registry_ids_exist_in_checkov`**: Graph checks may sit directly in `graph_checks/` (Kubernetes) or in per-provider subdirectories (Terraform), so the test walks the directory recursively. (C0384)
 - **`tests/test_registry.py::test_registry_ids_exist_in_checkov`**: Secrets check IDs are taken from `checkov.secrets.runner.SECRET_TYPE_TO_ID`, because Checkov generates its secrets checks from that table. (C0385)
 - **`tools/generate_checkov_coverage.py::catalogue`**: Checkov is imported inside the function so the pure functions work without Checkov installed. The check-package imports are needed because importing the registries alone does not load the check modules. (C0800) Marked in code with `# ADR-0001`.
-- **`action-e2e.yml::docker-action-e2e::Assert specific check IDs in the plan SARIF`**: Checkov's `terraform_plan` runner does not run provider-level checks, so `EUGUARD_POLICY_001` only fires on Terraform source and is not asserted for the plan fixture. The README coverage table documents that the provider-block checks do not run in plan mode. (C0023)
+- **`action-e2e.yml::docker-action-e2e::Assert specific check IDs in the plan SARIF`**: Checkov passes provider blocks to checks in plan mode only for root-module providers, and only `constant_value` expressions. The fixture's region is `var.region`, so `EUGUARD_POLICY_001` does not fire. The README coverage table documents this limit. (Corrected 2026-12-25: this entry used to say that provider-level checks never run in plan mode.) (C0023)
 
 ## Consequences
 

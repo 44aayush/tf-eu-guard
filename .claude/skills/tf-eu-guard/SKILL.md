@@ -132,15 +132,16 @@ When reporting back to the user:
 
 ## Notes
 - The compliance mappings live in `tf_eu_guard/mapping/`, split per namespace: `registry-aws.yaml`
-  (covers Terraform source *and* plan), `registry-azure.yaml`, `registry-gcp.yaml`, and
-  `registry-kubernetes.yaml` (the `CKV_K8S_*` namespace).
+  (covers Terraform source *and* plan), `registry-azure.yaml`, `registry-gcp.yaml`,
+  `registry-kubernetes.yaml` (the `CKV_K8S_*` namespace), and `registry-secrets.yaml`.
 - `examples/vulnerable-aws/` (and the broader `examples/end2end/` suite), `examples/vulnerable-kubernetes/`,
   and `examples/unmapped-aws/` (deliberately includes findings with no registry mapping, useful
   for demonstrating the unmapped-count behavior above) are intentionally-insecure stacks for
   demoing the tool. `examples/vulnerable-aws-plan/plan.json` is a committed plan-JSON fixture.
-- The EUSC-only sovereignty policy accepts only AWS European Sovereign Cloud
-  (`eusc-*`) regions, so commercial EU regions like `eu-central-1` are reported as
-  out-of-policy without a GDPR Chapter V citation. Known third-country regions like
+- The default residency policy, `eu-eea`, accepts commercial EU regions like `eu-central-1`.
+  With `--residency-policy eusc`, AWS accepts only the European Sovereign Cloud (currently
+  `eusc-de-east-1`), so `eu-central-1` is reported as out-of-policy without a GDPR Chapter V
+  citation; Azure and GCP still use their EU/EEA tables. Known third-country regions like
   `us-east-1` additionally receive the hedged `EUGUARD_GDPR_002` GDPR Art. 44 review
   signal; that signal is not a legal conclusion. Kubernetes has no equivalent check;
   manifests are cloud-agnostic and region is a cluster-level concern (see `docs/DECISIONS.md`).

@@ -111,6 +111,11 @@ except (ImportError, AttributeError):
     sys.exit(97)
 
 import checkov.common.util.config_utils as config_utils
+import policy_sentry.shared.constants as policy_sentry_constants
+
+# policy-sentry would otherwise read IAM data from $HOME/.policy_sentry.
+policy_sentry_constants.DATASTORE_FILE_PATH = policy_sentry_constants.BUNDLED_DATASTORE_FILE_PATH
+
 import checkov.main as checkov_main
 
 

@@ -32,7 +32,7 @@ working notes; the descriptions here are the short form.
 - Configurable residency policy (`--residency-policy`, `--allowed-regions`),
   with `eu-eea` as the new default
 - Versioned JSON object format (`--json-format object`, schema in
-  `tests/schemas/report.schema.json`); the array format is deprecated
+  `tf_eu_guard/schemas/report.schema.json`); the array format is deprecated
 - `--exclude` / `--skip-path`, `--allow-partial`, and `--online` for Checkov
 - Checks on `--checkov-json` input (parsing errors, version mismatch, missing
   custom checks)
@@ -59,14 +59,38 @@ working notes; the descriptions here are the short form.
 - Stable Python API (`tf_eu_guard.scan`)
 - `explain` subcommand for registry entries
 
+### 0.10.0
+
+- Azure and GCP region residency checks; the resource-level ones also run in
+  plan mode
+- `--unmapped-severity` counts unmapped findings at a chosen severity in the
+  severity gates, and `--max-waiver-days` refuses waivers that expire too far ahead
+- Generated Checkov coverage inventory ([`checkov-coverage.md`](checkov-coverage.md))
+- Opt-in emulator tests against LocalStack
+
+### 0.10.2
+
+- Debian security updates applied when the container image is built
+
+### 0.11.0
+
+- `--output json` prints the versioned object by default
+- Config and waiver files in the scan root are read only with `--discover`
+- Trusted waiver and baseline inputs for the Action, and suppression gating on
+  pull requests by default
+- Release images also tagged by commit SHA, so an Action pinned to a commit can
+  verify its image
+- Corrected NIS2 and GDPR article mappings; the `EUGUARD_GDPR_001` alias is removed
+
 ## Planned
 
 These items were deferred from 0.9.0. The N-xx labels are feature IDs from the 0.7.1 review.
 
 ### Compliance depth
 
-- Residency engine for Azure, GCP and plan mode, with adequacy-decision
-  classification (N-06)
+- Residency checks in plan mode for provider regions set through variables or in
+  child modules (literal root-module regions are already checked), and
+  adequacy-decision classification (N-06)
 - More regulatory frameworks: Implementing Regulation (EU) 2024/2690, ENISA
   guidance, DORA technical controls, ISO/IEC 27001 Annex A, BSI C5, national
   NIS2 profiles (N-07). Earlier notes listed ISO 27001 and NIST CSF; NIST CSF is
